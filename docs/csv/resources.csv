@@ -1,0 +1,157 @@
+resource_id,category,subcategory,name,source_ref,used_in,recommended_path,priority,status,description,gen_prompt,notes
+chr_guardian_concept,character,concept,ガーディアンナイト 設定画（手前3/4・奥3/4）,guardian,制作用,docs/art/imageboard/02_knight_sheet.png,★★★,仮,"パーツ分けの元。chibi holy knight (3.5 heads), heavy silver armor with cyan accents, tower shield with triangle emblem, short sword, blonde ponytail","Character turnaround sheet, chibi holy knight (3.5 heads), heavy silver armor with cyan accents, tower shield with triangle emblem, short sword, blonde ponytail, front three-quarter and back three-quarter full body side by side, same scale, flat dark navy background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_guardian_parts,character,parts,ガーディアンナイト パーツ画像,guardian,制作用（Skeleton2D リグ）,assets/characters/guardian/guardian_parts.png,★★★,未着手,頭・胴・腕・脚・武器などに分けた透過 PNG のアトラス（手前・奥の2方向）,,
+chr_guardian_sheet_front,character,sprite_sheet,ガーディアンナイト スプライトシート（手前向き）,guardian,S07 戦闘・S12 リプレイ,assets/characters/guardian/guardian_front.png,★★★,未着手,モーション：idle/walk/attack/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_guardian_sheet_back,character,sprite_sheet,ガーディアンナイト スプライトシート（奥向き）,guardian,S07 戦闘・S12 リプレイ,assets/characters/guardian/guardian_back.png,★★★,未着手,モーション：idle/walk/attack/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_guardian_face,character,face_icon,ガーディアンナイト 顔アイコン,guardian,S06 配置・S08 MVP,assets/characters/guardian/guardian_face.png,★★,未着手,正方形 256px、透過,,
+card_guardian,card_art,unit,ガーディアンナイト カード絵,card_guardian,S03 デッキ・S05 VS・S06 手札,assets/cards/card_guardian.png,★★★,未着手,縦長の胸像（3:4）。背景は光と紋様、下 30% は暗めに（名前を重ねる）,"Card illustration, bust-up portrait, holy knight (3.5 heads), heavy silver armor with cyan accents, tower shield with triangle emblem, short sword, blonde ponytail, normal proportions, dramatic light behind, darker bottom area, portrait 3:4, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_healer_concept,character,concept,エンシェントヒーラー 設定画（手前3/4・奥3/4）,healer,制作用,docs/art/characters/healer_sheet.png,★★,未着手,"パーツ分けの元。chibi ancient healer priestess, white and jade robes, golden staff with triangle crystal, long green hair","Character turnaround sheet, chibi ancient healer priestess, white and jade robes, golden staff with triangle crystal, long green hair, front three-quarter and back three-quarter full body side by side, same scale, flat dark navy background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_healer_parts,character,parts,エンシェントヒーラー パーツ画像,healer,制作用（Skeleton2D リグ）,assets/characters/healer/healer_parts.png,★★,未着手,頭・胴・腕・脚・武器などに分けた透過 PNG のアトラス（手前・奥の2方向）,,
+chr_healer_sheet_front,character,sprite_sheet,エンシェントヒーラー スプライトシート（手前向き）,healer,S07 戦闘・S12 リプレイ,assets/characters/healer/healer_front.png,★★,未着手,モーション：idle/walk/heal/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_healer_sheet_back,character,sprite_sheet,エンシェントヒーラー スプライトシート（奥向き）,healer,S07 戦闘・S12 リプレイ,assets/characters/healer/healer_back.png,★★,未着手,モーション：idle/walk/heal/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_healer_face,character,face_icon,エンシェントヒーラー 顔アイコン,healer,S06 配置・S08 MVP,assets/characters/healer/healer_face.png,★★,未着手,正方形 256px、透過,,
+card_healer,card_art,unit,エンシェントヒーラー カード絵,card_healer,S03 デッキ・S05 VS・S06 手札,assets/cards/card_healer.png,★★,未着手,縦長の胸像（3:4）。背景は光と紋様、下 30% は暗めに（名前を重ねる）,"Card illustration, bust-up portrait, ancient healer priestess, white and jade robes, golden staff with triangle crystal, long green hair, normal proportions, dramatic light behind, darker bottom area, portrait 3:4, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_wizard_concept,character,concept,ハイウィザード 設定画（手前3/4・奥3/4）,wizard,制作用,docs/art/characters/wizard_sheet.png,★★,未着手,"パーツ分けの元。chibi high wizard, deep violet robe and wide hat with gold trim, staff with glowing orb, long silver hair","Character turnaround sheet, chibi high wizard, deep violet robe and wide hat with gold trim, staff with glowing orb, long silver hair, front three-quarter and back three-quarter full body side by side, same scale, flat dark navy background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_wizard_parts,character,parts,ハイウィザード パーツ画像,wizard,制作用（Skeleton2D リグ）,assets/characters/wizard/wizard_parts.png,★★,未着手,頭・胴・腕・脚・武器などに分けた透過 PNG のアトラス（手前・奥の2方向）,,
+chr_wizard_sheet_front,character,sprite_sheet,ハイウィザード スプライトシート（手前向き）,wizard,S07 戦闘・S12 リプレイ,assets/characters/wizard/wizard_front.png,★★,未着手,モーション：idle/walk/cast/attack/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_wizard_sheet_back,character,sprite_sheet,ハイウィザード スプライトシート（奥向き）,wizard,S07 戦闘・S12 リプレイ,assets/characters/wizard/wizard_back.png,★★,未着手,モーション：idle/walk/cast/attack/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_wizard_face,character,face_icon,ハイウィザード 顔アイコン,wizard,S06 配置・S08 MVP,assets/characters/wizard/wizard_face.png,★★,未着手,正方形 256px、透過,,
+card_wizard,card_art,unit,ハイウィザード カード絵,card_wizard,S03 デッキ・S05 VS・S06 手札,assets/cards/card_wizard.png,★★,未着手,縦長の胸像（3:4）。背景は光と紋様、下 30% は暗めに（名前を重ねる）,"Card illustration, bust-up portrait, high wizard, deep violet robe and wide hat with gold trim, staff with glowing orb, long silver hair, normal proportions, dramatic light behind, darker bottom area, portrait 3:4, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_assassin_concept,character,concept,ダークアサシン 設定画（手前3/4・奥3/4）,assassin,制作用,docs/art/characters/assassin_sheet.png,★★,未着手,"パーツ分けの元。chibi dark assassin, hooded black cloak with crimson lining, twin curved daggers, glowing eyes, shadow mist","Character turnaround sheet, chibi dark assassin, hooded black cloak with crimson lining, twin curved daggers, glowing eyes, shadow mist, front three-quarter and back three-quarter full body side by side, same scale, flat dark navy background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_assassin_parts,character,parts,ダークアサシン パーツ画像,assassin,制作用（Skeleton2D リグ）,assets/characters/assassin/assassin_parts.png,★★,未着手,頭・胴・腕・脚・武器などに分けた透過 PNG のアトラス（手前・奥の2方向）,,
+chr_assassin_sheet_front,character,sprite_sheet,ダークアサシン スプライトシート（手前向き）,assassin,S07 戦闘・S12 リプレイ,assets/characters/assassin/assassin_front.png,★★,未着手,モーション：idle/run/attack/tp_out/tp_in/special/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_assassin_sheet_back,character,sprite_sheet,ダークアサシン スプライトシート（奥向き）,assassin,S07 戦闘・S12 リプレイ,assets/characters/assassin/assassin_back.png,★★,未着手,モーション：idle/run/attack/tp_out/tp_in/special/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_assassin_face,character,face_icon,ダークアサシン 顔アイコン,assassin,S06 配置・S08 MVP,assets/characters/assassin/assassin_face.png,★★,未着手,正方形 256px、透過,,
+card_assassin,card_art,unit,ダークアサシン カード絵,card_assassin,S03 デッキ・S05 VS・S06 手札,assets/cards/card_assassin.png,★★,未着手,縦長の胸像（3:4）。背景は光と紋様、下 30% は暗めに（名前を重ねる）,"Card illustration, bust-up portrait, dark assassin, hooded black cloak with crimson lining, twin curved daggers, glowing eyes, shadow mist, normal proportions, dramatic light behind, darker bottom area, portrait 3:4, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_archer_concept,character,concept,トライデントアーチャー 設定画（手前3/4・奥3/4）,archer,制作用,docs/art/characters/archer_sheet.png,★★,未着手,"パーツ分けの元。chibi archer girl, white and blue tunic, ornate bow that fires three arrows, ponytail with blue ribbon","Character turnaround sheet, chibi archer girl, white and blue tunic, ornate bow that fires three arrows, ponytail with blue ribbon, front three-quarter and back three-quarter full body side by side, same scale, flat dark navy background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_archer_parts,character,parts,トライデントアーチャー パーツ画像,archer,制作用（Skeleton2D リグ）,assets/characters/archer/archer_parts.png,★★,未着手,頭・胴・腕・脚・武器などに分けた透過 PNG のアトラス（手前・奥の2方向）,,
+chr_archer_sheet_front,character,sprite_sheet,トライデントアーチャー スプライトシート（手前向き）,archer,S07 戦闘・S12 リプレイ,assets/characters/archer/archer_front.png,★★,未着手,モーション：idle/walk/attack/triple_shot/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_archer_sheet_back,character,sprite_sheet,トライデントアーチャー スプライトシート（奥向き）,archer,S07 戦闘・S12 リプレイ,assets/characters/archer/archer_back.png,★★,未着手,モーション：idle/walk/attack/triple_shot/hit/death/victory。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_archer_face,character,face_icon,トライデントアーチャー 顔アイコン,archer,S06 配置・S08 MVP,assets/characters/archer/archer_face.png,★★,未着手,正方形 256px、透過,,
+card_archer,card_art,unit,トライデントアーチャー カード絵,card_archer,S03 デッキ・S05 VS・S06 手札,assets/cards/card_archer.png,★★,未着手,縦長の胸像（3:4）。背景は光と紋様、下 30% は暗めに（名前を重ねる）,"Card illustration, bust-up portrait, archer girl, white and blue tunic, ornate bow that fires three arrows, ponytail with blue ribbon, normal proportions, dramatic light behind, darker bottom area, portrait 3:4, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_slime_concept,character,concept,レギオンスライム 設定画（手前3/4・奥3/4）,slime,制作用,docs/art/characters/slime_sheet.png,★★,未着手,"パーツ分けの元。small cute gel slime with big eyes, translucent crimson/blue variants, simple shape for 10-body swarms","Character turnaround sheet, small cute gel slime with big eyes, translucent crimson/blue variants, simple shape for 10-body swarms, front three-quarter and back three-quarter full body side by side, same scale, flat dark navy background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_slime_parts,character,parts,レギオンスライム パーツ画像,slime,制作用（Skeleton2D リグ）,assets/characters/slime/slime_parts.png,★★,未着手,頭・胴・腕・脚・武器などに分けた透過 PNG のアトラス（手前・奥の2方向）,,
+chr_slime_sheet_front,character,sprite_sheet,レギオンスライム スプライトシート（手前向き）,slime,S07 戦闘・S12 リプレイ,assets/characters/slime/slime_front.png,★★,未着手,モーション：idle/move/attack/hit/death。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_slime_sheet_back,character,sprite_sheet,レギオンスライム スプライトシート（奥向き）,slime,S07 戦闘・S12 リプレイ,assets/characters/slime/slime_back.png,★★,未着手,モーション：idle/move/attack/hit/death。12fps、2倍解像度、足元原点,,tools/bake_sprites.gd で書き出す
+chr_slime_face,character,face_icon,レギオンスライム 顔アイコン,slime,S06 配置・S08 MVP,assets/characters/slime/slime_face.png,★★,未着手,正方形 256px、透過,,
+card_slime,card_art,unit,レギオンスライム カード絵,card_slime,S03 デッキ・S05 VS・S06 手札,assets/cards/card_slime.png,★★,未着手,縦長の胸像（3:4）。背景は光と紋様、下 30% は暗めに（名前を重ねる）,"Card illustration, bust-up portrait, small cute gel slime with big eyes, translucent crimson/blue variants, simple shape for 10-body swarms, normal proportions, dramatic light behind, darker bottom area, portrait 3:4, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+chr_assassin_cutin,character,cutin,ダークアサシン カットイン（目元）,assassin,S07 奥義カットイン,assets/characters/assassin/assassin_cutin.png,★,未着手,横長 4:1。目元のアップ、赤く光る瞳,"Extreme close-up of eyes of a hooded dark assassin, glowing crimson eyes, wide 4:1 banner crop, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+ldr_luminous_paladin_keyart,leader,keyart,ルミナス・パラディン キービジュアル,luminous_paladin,S01 ホーム・S02 リーダー,assets/leaders/luminous_paladin/keyart.png,★★★,未着手,全身・剣を掲げる。透過または背景分離版。イメージボード：docs/art/imageboard/01_leader_keyart.png,,イメージボード版あり（背景込み）
+ldr_luminous_paladin_vs,leader,pose,ルミナス・パラディン 構えポーズ,luminous_paladin,S05 VS・S11 チャレンジ,assets/leaders/luminous_paladin/pose_vs.png,★★,未着手,剣を構えた上半身〜全身、透過,,
+ldr_luminous_paladin_victory,leader,pose,ルミナス・パラディン 勝利ポーズ,luminous_paladin,S09 最終結果,assets/leaders/luminous_paladin/pose_victory.png,★★,未着手,勝利の決めポーズ、透過,,
+ldr_luminous_paladin_face,leader,face_icon,ルミナス・パラディン 顔アイコン,luminous_paladin,S02 リーダー一覧,assets/leaders/luminous_paladin/face.png,★★,未着手,正方形 256px,,
+card_luminous_paladin,card_art,leader,ルミナス・パラディン リーダーカード絵,card_luminous_paladin,S02 リーダー,assets/cards/card_luminous_paladin.png,★★,未着手,縦長 3:4,,
+ldr_ancient_wizard_silhouette,leader,silhouette,エンシェント・ウィザード シルエット,ancient_wizard,S02 COMING SOON,assets/leaders/ancient_wizard/silhouette.png,★,未着手,黒いシルエット＋縁の光,,
+ldr_shadow_lord_silhouette,leader,silhouette,シャドウ・ロード シルエット,shadow_lord,S02 COMING SOON,assets/leaders/shadow_lord/silhouette.png,★,未着手,黒いシルエット＋縁の光,,
+ldr_beast_king_silhouette,leader,silhouette,ビースト・キング シルエット,beast_king,S02 COMING SOON,assets/leaders/beast_king/silhouette.png,★,未着手,黒いシルエット＋縁の光,,
+ldr_iron_emperor_silhouette,leader,silhouette,アイアン・エンペラー シルエット,iron_emperor,S02 COMING SOON,assets/leaders/iron_emperor/silhouette.png,★,未着手,黒いシルエット＋縁の光,,
+twr_side_intact,tower,intact,サイドタワー（無傷）,lp_side,S06 配置・S07 戦闘,assets/towers/side_intact.png,★★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy side tower, white stone with gold trim and cyan crystal on top, triangle motifs, intact, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_side_damaged,tower,damaged,サイドタワー（損傷）,lp_side,S06 配置・S07 戦闘,assets/towers/side_damaged.png,★★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy side tower, white stone with gold trim and cyan crystal on top, triangle motifs, cracked and damaged, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_side_ruin,tower,ruin,サイドタワー（瓦礫）,lp_side,S06 配置・S07 戦闘,assets/towers/side_ruin.png,★★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy side tower, white stone with gold trim and cyan crystal on top, triangle motifs, collapsed into rubble, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_center_intact,tower,intact,中央タワー（無傷）,lp_center,S06 配置・S07 戦闘,assets/towers/center_intact.png,★★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy center tower, white stone with gold trim and cyan crystal on top, triangle motifs, intact, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_center_damaged,tower,damaged,中央タワー（損傷）,lp_center,S06 配置・S07 戦闘,assets/towers/center_damaged.png,★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy center tower, white stone with gold trim and cyan crystal on top, triangle motifs, cracked and damaged, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_center_ruin,tower,ruin,中央タワー（瓦礫）,lp_center,S06 配置・S07 戦闘,assets/towers/center_ruin.png,★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy center tower, white stone with gold trim and cyan crystal on top, triangle motifs, collapsed into rubble, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_main_intact,tower,intact,メインタワー（無傷）,lp_main,S06 配置・S07 戦闘,assets/towers/main_intact.png,★★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy main tower, white stone with gold trim and cyan crystal on top, triangle motifs, intact, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_main_damaged,tower,damaged,メインタワー（損傷）,lp_main,S06 配置・S07 戦闘,assets/towers/main_damaged.png,★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy main tower, white stone with gold trim and cyan crystal on top, triangle motifs, cracked and damaged, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+twr_main_ruin,tower,ruin,メインタワー（瓦礫）,lp_main,S06 配置・S07 戦闘,assets/towers/main_ruin.png,★★,未着手,斜め上視点の立ち画、透過、足元原点。白＋シアン基調で描き、敵側は色シェーダーでクリムゾンに,"Elegant fantasy main tower, white stone with gold trim and cyan crystal on top, triangle motifs, collapsed into rubble, viewed from 50 degree elevated angle, isolated on transparent background, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+arena_concept,arena,concept,アリーナ俯瞰（イメージボード）,,制作用,docs/art/imageboard/03_arena.png,★★★,仮,3レーン・川・橋3本・塔の配置見本,,
+arena_ground,arena,texture,地面（草地）,,S06・S07,assets/arena/ground_grass.png,★★★,未着手,真上視点、タイル可能 1024px,"Seamless tileable top-down lush grass texture with small flowers, painterly anime style, 1024x1024",
+arena_lane,arena,texture,レーン（石畳）,,S06・S07,assets/arena/lane_stone.png,★★★,未着手,真上視点、縦方向にタイル可能、金の縁取り線,"Seamless vertically tileable top-down stone paved road with thin gold inlay lines and subtle triangle patterns, painterly anime style",
+arena_bridge,arena,prop,橋,,S06・S07,assets/arena/bridge.png,★★★,未着手,真上視点の石橋、灯籠付き、透過,,
+arena_water_noise,arena,texture,水面ノイズ,,S06・S07（シェーダー）,assets/arena/water_noise.png,★★,未着手,タイル可能なノイズ（水面シェーダー用）,,
+arena_backdrop,arena,background,遠景（敵の城と空）,,S06・S07,assets/arena/backdrop.png,★★,未着手,横長、敵陣の奥の城のシルエットと黄昏の空,"Wide panoramic fantasy dark crimson-and-gold castle silhouette on distant cliffs under twilight purple sky, high-end Japanese anime game art, clean cel shading with crisp line art, luminous lighting, palette deep navy / pale gold / cyan accents, triangle motif, original design, no text",
+arena_cloud_noise,arena,texture,雲ノイズ,,背景シェーダー,assets/arena/cloud_noise.png,★,未着手,タイル可能な雲ノイズ,,
+ui_logo,ui,logo,タイトルロゴ,,S01 ホーム,assets/ui/logo.svg,★★★,未着手,三角の紋章＋ TRINITY SIEGE（Cinzel）,,
+ui_emblem,ui,emblem,三角の紋章,,全画面,assets/ui/emblem.svg,★★★,未着手,外三角＋塗りの内三角,,
+ui_magic_circle,ui,decoration,魔法陣（背景用）,,S01・S02・S09・S11,assets/ui/magic_circle.svg,★★,未着手,同心円＋三角＋点線。回転させて使う,,
+ui_icon_back,ui,icon,アイコン：戻る,,各画面,assets/ui/icons/back.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_settings,ui,icon,アイコン：設定,,各画面,assets/ui/icons/settings.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_pause,ui,icon,アイコン：一時停止,,各画面,assets/ui/icons/pause.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_play,ui,icon,アイコン：再生,,各画面,assets/ui/icons/play.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_step_back,ui,icon,アイコン：1ステップ戻る,,各画面,assets/ui/icons/step_back.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_step_forward,ui,icon,アイコン：1ステップ進む,,各画面,assets/ui/icons/step_forward.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_speed,ui,icon,アイコン：速度,,各画面,assets/ui/icons/speed.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_close,ui,icon,アイコン：閉じる・外す,,各画面,assets/ui/icons/close.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_replay,ui,icon,アイコン：リプレイ,,各画面,assets/ui/icons/replay.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_history,ui,icon,アイコン：履歴,,各画面,assets/ui/icons/history.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_deck,ui,icon,アイコン：デッキ,,各画面,assets/ui/icons/deck.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_challenge,ui,icon,アイコン：チャレンジ,,各画面,assets/ui/icons/challenge.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_cost_gem,ui,icon,アイコン：コストの宝石,,各画面,assets/ui/icons/cost_gem.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_attempt,ui,icon,アイコン：挑戦回数（三角）,,各画面,assets/ui/icons/attempt.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_tower_alive,ui,icon,アイコン：タワー（健在）,,各画面,assets/ui/icons/tower_alive.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_tower_broken,ui,icon,アイコン：タワー（破壊）,,各画面,assets/ui/icons/tower_broken.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_lane,ui,icon,アイコン：レーン,,各画面,assets/ui/icons/lane.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_warning,ui,icon,アイコン：警告,,各画面,assets/ui/icons/warning.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_check,ui,icon,アイコン：完了,,各画面,assets/ui/icons/check.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_icon_sound,ui,icon,アイコン：サウンド,,各画面,assets/ui/icons/sound.svg,★★,未着手,線 1.8px の SVG（色はコードで指定）,,
+ui_rank_beginner,ui,rank_badge,ランク章：ビギナー,,S01・S05・S09,assets/ui/ranks/beginner.png,★★,未着手,三角を基調にした章、256px、透過,"Game rank badge emblem, triangle-shaped simple wooden insignia with gems, front view, transparent background, polished game UI icon, no text",
+ui_rank_bronze,ui,rank_badge,ランク章：ブロンズ,,S01・S05・S09,assets/ui/ranks/bronze.png,★★,未着手,三角を基調にした章、256px、透過,"Game rank badge emblem, triangle-shaped bronze insignia with gems, front view, transparent background, polished game UI icon, no text",
+ui_rank_silver,ui,rank_badge,ランク章：シルバー,,S01・S05・S09,assets/ui/ranks/silver.png,★★,未着手,三角を基調にした章、256px、透過,"Game rank badge emblem, triangle-shaped silver insignia with gems, front view, transparent background, polished game UI icon, no text",
+ui_rank_gold,ui,rank_badge,ランク章：ゴールド,,S01・S05・S09,assets/ui/ranks/gold.png,★★,未着手,三角を基調にした章、256px、透過,"Game rank badge emblem, triangle-shaped gold insignia with gems, front view, transparent background, polished game UI icon, no text",
+ui_rank_platinum,ui,rank_badge,ランク章：プラチナ,,S01・S05・S09,assets/ui/ranks/platinum.png,★★,未着手,三角を基調にした章、256px、透過,"Game rank badge emblem, triangle-shaped platinum insignia with gems, front view, transparent background, polished game UI icon, no text",
+ui_rank_master,ui,rank_badge,ランク章：マスター,,S01・S05・S09,assets/ui/ranks/master.png,★★,未着手,三角を基調にした章、256px、透過,"Game rank badge emblem, triangle-shaped master insignia with gems, front view, transparent background, polished game UI icon, no text",
+font_cinzel,font,ttf,Cinzel,,全画面,assets/fonts/Cinzel-Variable.ttf,★★★,未着手,Google Fonts（SIL OFL）。ライセンス文も assets/fonts/ に同梱,,
+font_oswald,font,ttf,Oswald,,全画面,assets/fonts/Oswald-Variable.ttf,★★★,未着手,Google Fonts（SIL OFL）。ライセンス文も assets/fonts/ に同梱,,
+font_dela_gothic_one,font,ttf,Dela Gothic One,,全画面,assets/fonts/DelaGothicOne-Regular.ttf,★★★,未着手,Google Fonts（SIL OFL）。ライセンス文も assets/fonts/ に同梱,,
+font_zen_kaku_gothic_new,font,ttf,Zen Kaku Gothic New,,全画面,assets/fonts/ZenKakuGothicNew-Regular.ttf,★★★,未着手,Google Fonts（SIL OFL）。ライセンス文も assets/fonts/ に同梱,,
+vfx_slash_arc,vfx,texture,VFX：斬撃の弧,,S07 戦闘,assets/vfx/slash_arc.png,★★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_spark,vfx,texture,VFX：火花の粒子,,S07 戦闘,assets/vfx/spark.png,★★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_soft_particle,vfx,texture,VFX：柔らかい光の粒,,S07 戦闘,assets/vfx/soft_particle.png,★★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_flare,vfx,texture,VFX：閃光（フレア）,,S07 戦闘,assets/vfx/flare.png,★★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_magic_circle_ground,vfx,texture,VFX：地面の魔法陣（三角入り）,,S07 戦闘,assets/vfx/magic_circle_ground.png,★★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_shockwave_ring,vfx,texture,VFX：衝撃波リング,,S07 戦闘,assets/vfx/shockwave_ring.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_light_pillar,vfx,texture,VFX：光の柱グラデーション,,S07 戦闘,assets/vfx/light_pillar.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_light_rays,vfx,texture,VFX：光条,,S07 戦闘,assets/vfx/light_rays.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_noise_perlin,vfx,texture,VFX：汎用ノイズ,,S07 戦闘,assets/vfx/noise_perlin.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_mist,vfx,texture,VFX：影の霧,,S07 戦闘,assets/vfx/mist.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_arrow_trail,vfx,texture,VFX：矢の光跡,,S07 戦闘,assets/vfx/arrow_trail.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_shard,vfx,texture,VFX：破片,,S07 戦闘,assets/vfx/shard.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_smoke,vfx,texture,VFX：煙,,S07 戦闘,assets/vfx/smoke.png,★★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_triangle_rune,vfx,texture,VFX：三角のルーン,,S07 戦闘,assets/vfx/triangle_rune.png,★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+vfx_slime_splash,vfx,texture,VFX：スライムの飛沫,,S07 戦闘,assets/vfx/slime_splash.png,★,未着手,白黒または白基調の透過 PNG（色はシェーダーで付ける）,,
+bgm_title,bgm,loop,BGM：ホーム,,ホーム,assets/audio/bgm/bgm_title.ogg,★★★,未着手,壮大・希望。金管とストリングス、三角モチーフの3音（テンポ 90）,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_deck,bgm,loop,BGM：リーダー・デッキ・設定・履歴,,リーダー・デッキ・設定・履歴,assets/audio/bgm/bgm_deck.ogg,★★,未着手,静かな戦略、ハープとピアノ（テンポ 80）,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_vs,bgm,loop,BGM：マッチング,,マッチング,assets/audio/bgm/bgm_vs.ogg,★★,未着手,鼓動のような打楽器、緊張の上昇（テンポ 120）,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_place,bgm,loop,BGM：配置,,配置,assets/audio/bgm/bgm_place.ogg,★★★,未着手,抑えた緊張、低弦のオスティナート（テンポ 100）,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_battle,bgm,loop,BGM：戦闘,,戦闘,assets/audio/bgm/bgm_battle.ogg,★★★,未着手,壮大な戦闘曲、合唱的な和音（テンポ 140）,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_battle_sd,bgm,loop,BGM：サドンデス（重ねるレイヤー）,,サドンデス（重ねるレイヤー）,assets/audio/bgm/bgm_battle_sd.ogg,★,未着手,打楽器と不協和のレイヤー（テンポ 140）,,music-composer MCP で仮音源 → 必要なら差し替え
+jgl_round_win,bgm,jingle,BGM：ラウンド勝利,,ラウンド勝利,assets/audio/bgm/jgl_round_win.ogg,★★,未着手,短い勝利ジングル 3〜4秒,,music-composer MCP で仮音源 → 必要なら差し替え
+jgl_round_lose,bgm,jingle,BGM：ラウンド敗北,,ラウンド敗北,assets/audio/bgm/jgl_round_lose.ogg,★★,未着手,短い敗北ジングル 3〜4秒,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_victory,bgm,loop,BGM：最終勝利,,最終勝利,assets/audio/bgm/bgm_victory.ogg,★★,未着手,凱歌,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_defeat,bgm,loop,BGM：最終敗北,,最終敗北,assets/audio/bgm/bgm_defeat.ogg,★★,未着手,静かな余韻,,music-composer MCP で仮音源 → 必要なら差し替え
+bgm_challenge,bgm,loop,BGM：週次チャレンジ,,週次チャレンジ,assets/audio/bgm/bgm_challenge.ogg,★,未着手,bgm_title の短調アレンジ（テンポ 96）,,music-composer MCP で仮音源 → 必要なら差し替え
+se_ui_hover,se,UI,SE：ホバー,,全画面,assets/audio/se/ui_hover.wav,★,未着手,ホバー,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_click,se,UI,SE：クリック,,全画面,assets/audio/se/ui_click.wav,★★★,未着手,クリック,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_confirm,se,UI,SE：決定,,全画面,assets/audio/se/ui_confirm.wav,★★★,未着手,決定,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_cancel,se,UI,SE：キャンセル・戻る,,全画面,assets/audio/se/ui_cancel.wav,★★,未着手,キャンセル・戻る,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_card_select,se,UI,SE：カード選択,,全画面,assets/audio/se/ui_card_select.wav,★★★,未着手,カード選択,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_place,se,UI,SE：配置,,全画面,assets/audio/se/ui_place.wav,★★★,未着手,配置,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_remove,se,UI,SE：配置を外す,,全画面,assets/audio/se/ui_remove.wav,★★,未着手,配置を外す,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_denied,se,UI,SE：コスト不足・拒否,,全画面,assets/audio/se/ui_denied.wav,★★,未着手,コスト不足・拒否,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_ui_wipe,se,UI,SE：画面遷移ワイプ,,全画面,assets/audio/se/ui_wipe.wav,★★,未着手,画面遷移ワイプ,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_knight_attack,se,ユニット,SE：ナイトの斬撃,,S07 戦闘,assets/audio/se/sw_knight_attack.wav,★★★,未着手,ナイトの斬撃,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_heal,se,ユニット,SE：回復,,S07 戦闘,assets/audio/se/sw_heal.wav,★★★,未着手,回復,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_wizard_cast,se,ユニット,SE：ウィザード詠唱,,S07 戦闘,assets/audio/se/sw_wizard_cast.wav,★★,未着手,ウィザード詠唱,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_wizard_impact,se,ユニット,SE：範囲魔法の着弾,,S07 戦闘,assets/audio/se/sw_wizard_impact.wav,★★★,未着手,範囲魔法の着弾,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_assassin_tp_out,se,ユニット,SE：アサシン消失,,S07 戦闘,assets/audio/se/sw_assassin_tp_out.wav,★★,未着手,アサシン消失,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_assassin_tp_in,se,ユニット,SE：アサシン出現,,S07 戦闘,assets/audio/se/sw_assassin_tp_in.wav,★★,未着手,アサシン出現,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_assassin_special,se,ユニット,SE：アサシン奥義,,S07 戦闘,assets/audio/se/sw_assassin_special.wav,★★★,未着手,アサシン奥義,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_arrow_shot,se,ユニット,SE：矢の発射,,S07 戦闘,assets/audio/se/sw_arrow_shot.wav,★★★,未着手,矢の発射,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_arrow_hit,se,ユニット,SE：矢の命中,,S07 戦闘,assets/audio/se/sw_arrow_hit.wav,★★,未着手,矢の命中,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_slime_attack,se,ユニット,SE：スライム攻撃,,S07 戦闘,assets/audio/se/sw_slime_attack.wav,★★,未着手,スライム攻撃,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_slime_pop,se,ユニット,SE：スライム消滅,,S07 戦闘,assets/audio/se/sw_slime_pop.wav,★★,未着手,スライム消滅,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sw_unit_die,se,ユニット,SE：ユニット撃破,,S07 戦闘,assets/audio/se/sw_unit_die.wav,★★★,未着手,ユニット撃破,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_hit_phys,se,被弾,SE：物理被弾,,S07 戦闘,assets/audio/se/hit_phys.wav,★★★,未着手,物理被弾,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_hit_magic,se,被弾,SE：魔法被弾,,S07 戦闘,assets/audio/se/hit_magic.wav,★★★,未着手,魔法被弾,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_hit_tower,se,被弾,SE：タワー被弾,,S07 戦闘,assets/audio/se/hit_tower.wav,★★★,未着手,タワー被弾,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_tw_shot_phys,se,タワー,SE：タワー射撃（物理）,,S07 戦闘,assets/audio/se/tw_shot_phys.wav,★★★,未着手,タワー射撃（物理）,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_tw_shot_magic,se,タワー,SE：タワー射撃（魔法）,,S07 戦闘,assets/audio/se/tw_shot_magic.wav,★★★,未着手,タワー射撃（魔法）,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_tw_crumble,se,タワー,SE：タワー損傷,,S07 戦闘,assets/audio/se/tw_crumble.wav,★★,未着手,タワー損傷,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_tw_collapse,se,タワー,SE：タワー崩壊,,S07 戦闘,assets/audio/se/tw_collapse.wav,★★★,未着手,タワー崩壊,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_main_collapse,se,タワー,SE：メイン崩壊,,S07 戦闘,assets/audio/se/main_collapse.wav,★★★,未着手,メイン崩壊,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_round_horn,se,進行,SE：開戦の角笛,,S07 戦闘,assets/audio/se/round_horn.wav,★★★,未着手,開戦の角笛,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_countdown_tick,se,進行,SE：カウントダウン,,S07 戦闘,assets/audio/se/countdown_tick.wav,★★,未着手,カウントダウン,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_time_warning,se,進行,SE：残り10秒の警告,,S07 戦闘,assets/audio/se/time_warning.wav,★★,未着手,残り10秒の警告,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_sudden_death,se,進行,SE：サドンデス突入,,S07 戦闘,assets/audio/se/sudden_death.wav,★★,未着手,サドンデス突入,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_cutin_whoosh,se,進行,SE：カットインの風切り,,S07 戦闘,assets/audio/se/cutin_whoosh.wav,★,未着手,カットインの風切り,,game-sfx MCP で仮音源 → 必要なら差し替え
+se_result_stamp,se,進行,SE：結果表示の決め音,,S07 戦闘,assets/audio/se/result_stamp.wav,★★,未着手,結果表示の決め音,,game-sfx MCP で仮音源 → 必要なら差し替え

@@ -6,6 +6,7 @@
 |---|---|
 | `characters.csv` | キャラクター（ユニット・リーダー・タワー）の戦闘パラメータと素材パス。`card_id` で自分のカードを参照 |
 | `cards.csv` | カード（ユニットカード・リーダーカード）。コスト・説明文・得意／苦手・カード絵など、デッキと画面に出る情報 |
+| `resources.csv` | 資材リスト（画像・音声・フォント・エフェクト）。配置パス・優先度・状態・生成プロンプト |
 | `schema.json` | CSV エディタ用の列定義（種類・値域・参照先） |
 
 ## 共通仕様
@@ -24,3 +25,7 @@ CSV を直したら、次のコマンドで `data/*.json` を作り直す（ゲ�
 `tests/run_tests.gd` の `test_data_in_sync` が、CSV と JSON のずれを検出する。
 
 このフォルダには `.gdignore` を置いている（Godot が CSV を翻訳ファイルとして取り込むのを防ぐため）。
+
+## 資材がそろっているかの確認
+- CSV エディタの「アセットチェックリスト」画面：全 CSV の素材パスについて、ファイルがあるかを一覧表示。
+- コマンド：`"C:/Program Files/Godot/Godot_v4.7-stable_win64_console.exe" --headless --path . -s res://tools/check_resources.gd -- --missing`（区分ごとの数と、未配置の一覧）
