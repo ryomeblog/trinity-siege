@@ -15,14 +15,16 @@
 | 戦闘の計算 | ラウンド開始時に **全 Tick を一括計算**（ヘッドレス、数 ms〜数十 ms）し、`BattleView` はイベント列を再生するだけ。リプレイも同じ再生器を使う |
 | 陣営 | `side 0` = 自分（攻撃側・挑戦者）、`side 1` = 相手（同梱編成・チャンピオン）。自陣は画面手前 |
 | 座標 | 論理：整数 1 タイル = 1000。world：1 タイル = 1.0 m。world.x = 論理 x / 1000、world.z = 16 − 論理 y / 1000（自陣メイン z=+16、敵メイン z=−16） |
-| 乱数 | 戦闘は `core/fixed/xorshift32.gd` のみ（ダメージ ±1%）。試合シード＝通常：`Time.get_ticks_usec()` 由来の 32bit、チャレンジ：サーバー発行（`start` の応答） |
-| 文字列 | すべて `data/text/ja.json`（キー→文字列）。日本語のみ（§12 で確認待ち） |
+| 乱数 | 戦闘は `core/fixed/xorshift32.gd` のみ（ダメージ ±1%）。試合シード＝通常：`Time.get_ticks_usec()` 由来の 32bit、チャレンジ：サーバー発行（`POST /v1/challenge/attempts` の `matchSeed`）。ラウンドのシード＝`Fx.hash_seed(試合シード, ラウンド番号 1〜5)` |
+| 文字列 | すべて `data/text/ja.json`（キー→文字列）。日本語のみ |
+| クライアント版 | `project.godot` の `application/config/version = "1.0.0"`（M5 で設定）。サーバーへ `X-TS-Client` で送る |
+| 接続先 | `data/net.json`（`baseUrl` が空ならチャレンジはオフライン表示。デプロイ後に URL を記入） |
 | 保存 | `user://save.json` 1 ファイル（§6.2 の形）。書き込みは一時ファイル→リネーム |
 | 降参の詳細 | チャレンジには降参ボタンなし（途中終了しても回数は消費済み） |
 | 敵ユニットの見た目 | 自軍と同じスプライト。敵は **手前向きシート（_front）**、自軍は **奥向きシート（_back）**。縁取り色で区別（自軍シアン #5FD3FF、敵クリムゾン #FF3D5E） |
 | 敵タワーの見た目 | 同じ画像に `enemy_tint.gdshader`（色相 +160°、彩度 ×1.5、明度 ×0.92） |
 | 配布 | Windows exe（1st は **Steam 連携なし**：GodotSteam・Steam 認証・Steam 実績は使わない）。Steam Deck で動くことは保証する（§7.3） |
-| プレイヤー識別 | 初回起動時に UUID v4 を作り `user://save.json` の `player.deviceId` に保存。チャレンジでは `SERVER_SPEC.md` の登録でサーバートークンを受け取り `player.serverToken` に保存 |
+| プレイヤー識別 | 初回起動時に UUID v4 を作り `user://save.json` の `challenge.saveId` に保存。チャレンジでは `SERVER_SPEC.md` の登録（`POST /v1/players`）でトークンを受け取り `challenge.token` に保存 |
 | 称号（実績） | ゲーム内のみ（Steam とは連携しない）。12 種（§6.3）。獲得時にトースト、一覧は S12 履歴の「称号」タブ |
 | 操作 | マウス＋キーボードとゲームパッド（Steam Deck 含む）の両対応。全画面をパッドだけで操作できる（§7.2） |
 | 言語 | 日本語のみ |
@@ -43,7 +45,7 @@
 | M2 | 試合進行・ランク・相手選択・セーブ | T-MATCH, T-RANK, T-LINEUP, T-SAVE が通る。ヘッドレスで「通常 1 試合」「チャレンジ 1 試合」を最後まで進められる | 同上 |
 | M3 | 戦闘描画・VFX・音 | S07 で R5 スライム 100 体×2 陣営が「高」品質 60fps（GTX1060 相当）／「軽量」30fps（内蔵 GPU）。全イベントに演出・SE が対応（§5.6 表）。T-VIEW が通る | `run_tests.gd` + `tests/perf_battle.tscn` 計測 |
 | M4 | 全画面 S01〜S12 | 各画面が `docs/wireframes.html` と同じ配置・素材・文言（スクリーンショット比較で目視一致）。UI_SPEC の状態・キー操作をすべて実装。ホーム→通常対戦→最終結果→ホームが通しで遊べる。パッド操作（§7.2）・初回ガイド（§7.1）・称号（§6.3）・1280×800 表示（§7.3）を満たす | `tests/smoke_ui.gd`（全画面遷移）＋スクショ |
-| M5 | 週次チャレンジ（クライアント） | `SERVER_SPEC.md` の current / start / submit / ranking / replay を呼び、S11 表示・挑戦・勝利時送信・ランキング再生ができる。オフライン時の表示（UI_SPEC S01/S11） | `tests/test_challenge_client.gd`（モックサーバー） |
+| M5 | 週次チャレンジ（クライアント） | `SERVER_SPEC.md` の players / current / attempts / rounds complete / submit / ranking / replay / verify を呼び、S11 表示・挑戦（再開を含む）・ラウンド報告・勝利時確定・ランキング再生・自動検証ができる。オフライン時の表示（UI_SPEC S01/S11） | `tests/test_challenge_client.gd`（モックサーバー）＋ T-CHAL |
 | M6 | 仕上げ・書き出し | Windows 書き出し（`build/windows/`）が起動〜1 試合完走。設定がすべて反映・保存される。品質 3 段階が効く | 手動チェックリスト §10 |
 
 ---
@@ -56,7 +58,7 @@
 | ファイル | class_name | 公開 API |
 |---|---|---|
 | `xorshift32.gd` | `XorShift32` | `func _init(seed: int)`、`func next_u32() -> int`、`func range_int(lo: int, hi: int) -> int`（両端含む） |
-| `fx.gd` | `Fx` | `const ONE := 1000`、`static func from_tiles(t: float) -> int`（`roundi(t*1000)`）、`static func sec_to_ticks(s: float) -> int`（`roundi(s*20)`）、`static func speed_per_tick(tiles_per_sec: float) -> int`（`roundi(v*1000/20)`）、`static func dist2(ax: int, ay: int, bx: int, by: int) -> int`、`static func in_range(ax, ay, ar, bx, by, br, range) -> bool`（`dist2 <= (range+ar+br)^2`）、`static func hash_seed(match_seed: int, round_index: int) -> int` |
+| `fx.gd` | `Fx` | `const ONE := 1000`、`static func from_tiles(t: float) -> int`（`roundi(t*1000)`）、`static func sec_to_ticks(s: float) -> int`（`roundi(s*20)`）、`static func speed_per_tick(tiles_per_sec: float) -> int`（`roundi(v*1000/20)`）、`static func dist2(ax: int, ay: int, bx: int, by: int) -> int`、`static func in_range(ax, ay, ar, bx, by, br, range) -> bool`（`dist2 <= (range+ar+br)^2`）、`static func hash_seed(match_seed: int, round_index: int) -> int`（`h = (match_seed ^ (round_index * 0x9E3779B9)) & 0xFFFFFFFF` に xorshift32 の 1 段（下記）を 3 回かけた値。0 なら 0x9E3779B9） |
 
 xorshift32：`x ^= x << 13; x ^= x >> 17; x ^= x << 5;`（各段で `& 0xFFFFFFFF`）。seed 0 は 0x9E3779B9 に置換。
 
@@ -68,7 +70,7 @@ xorshift32：`x ^= x << 13; x ^= x >> 17; x ^= x << 5;`（各段で `& 0xFFFFFFF
 | `leader_def.gd` | `LeaderDef` | `id, name, enabled, allowed_unit_ids: Array[StringName], side_tower_id, center_tower_id, main_tower_id` |
 | `lineup_def.gd` | `LineupDef` | `id, name, band, leader_id, deck: Array[StringName], rounds: Array[Array]`（各要素 `Placement`） |
 | `placement.gd` | `Placement` | `unit_id: StringName, lane: int(0..2), row: int(0=前,1=中,2=後)`。`func to_dict() -> Dictionary`、`static func from_dict(d) -> Placement` |
-| `game_data.gd` | `GameData` | `static func load_default() -> GameData`（`res://data/units.json, towers.json, leaders.json, rules.json, lineups/*.json, text/ja.json`）、`func unit(id) -> UnitDef`、`func tower(id) -> TowerDef`、`func leader(id) -> LeaderDef`、`func lineups_in_band(band: StringName) -> Array[LineupDef]`、`func round_cost(i: int) -> int`、`func band_of(rp: int) -> StringName`、`func text(key: String) -> String`、`func validate() -> PackedStringArray`（参照切れ・コスト超過・値域）、`func rules_version() -> String`（TECH_ARCH §3：正規化 JSON の SHA-256 先頭 16 桁 + `"/r1"`） |
+| `game_data.gd` | `GameData` | `static func load_default() -> GameData`（`res://data/units.json, towers.json, leaders.json, rules.json, lineups/*.json, text/ja.json`）、`func unit(id) -> UnitDef`、`func tower(id) -> TowerDef`、`func leader(id) -> LeaderDef`、`func lineups_in_band(band: StringName) -> Array[LineupDef]`、`func round_cost(i: int) -> int`、`func band_of(rp: int) -> StringName`、`func text(key: String) -> String`、`func validate() -> PackedStringArray`（参照切れ・コスト超過・値域）、`func rules_version() -> String`（TECH_ARCH §3・SERVER_SPEC §9：`"<RULES_CODE_VERSION>-"` ＋ `units.json` `towers.json` `leaders.json` `rules.json` のバイト列を `\n` で連結した SHA-256 の先頭 16 桁。`RULES_CODE_VERSION` は `core/battle/battle_simulator.gd` の定数、初期 1） |
 
 `data/*.json` は `tools/build_data.gd` が `docs/csv` から生成済み。`data/text/ja.json` は M4 で作成（画面文言の全キー。§7 の各画面の文言をそのまま入れる）。
 
@@ -79,7 +81,7 @@ xorshift32：`x ^= x << 13; x ^= x >> 17; x ^= x << 5;`（各段で `& 0xFFFFFFF
 | `unit_state.gd` | `UnitState` | `uid: String`（"A3" 等）, `side, def: UnitDef, lane, x, y`（絶対座標）, `hp, max_hp, target_uid, cd, skill_cd, tp_left, spawn_index, alive` |
 | `tower_state.gd` | `TowerState` | `uid`（"A_T0".."A_T3"：左・中央・右・メイン）, `side, def, lane(-1=メイン), x, y, hp, cd, alive` |
 | `battle_event.gd` | `BattleEvent` | TECH_ARCH §4 の `{t,k,s,tg,v,p}` と同形。`func to_dict() -> Dictionary` |
-| `battle_result.gd` | `BattleResult` | `winner(0/1/-1), reason(&"main"/&"count"/&"sudden"/&"draw"), destroyed: Array[int](2), tower_hp: Array(2×4), ticks, events: Array[BattleEvent], events_hash: String, stats`（ダメージ・回復・撃破のユニット別集計、MVP 算出用） |
+| `battle_result.gd` | `BattleResult` | `winner(0/1/-1), reason(&"main"/&"towers"/&"sudden"/&"draw"), destroyed: Array[int](2)`（`destroyed[s]` = 陣営 s が壊した相手タワー数）`, tower_hp: Array(2×4)`（`tower_hp[s]` = 陣営 s 自身の残 HP、T0..T3）`, ticks, events: Array[BattleEvent], events_hash: String, stats`（ダメージ・回復・撃破のユニット別集計、MVP 算出用） |
 | `geometry.gd` | `BattleGeometry` | 配置座標と経路：`static func spawn_pos(side, lane, row, index_in_slot, sub_index) -> Vector2i`、`static func path(side, lane) -> Array[Vector2i]`、`static func clamp_to_corridor(side, lane, pos) -> Vector2i`、`static func mirror(pos) -> Vector2i`（y' = 32000 − y） |
 | `target_selector.gd` | `TargetSelector` | `static func pick(sim, u: UnitState) -> String`（§3.3 の規則）、`static func tie_break(a, b, viewer_side) -> bool` |
 | `damage_calc.gd` | `DamageCalc` | `static func base(atk, resist) -> int`、`static func roll(base: int, rng: XorShift32) -> int`（DESIGN §4.1） |
@@ -105,10 +107,10 @@ xorshift32：`x ^= x << 13; x ^= x >> 17; x ^= x << 5;`（各段で `& 0xFFFFFFF
 | `GameDataProvider` | `autoload/game_data_provider.gd` | `var data: GameData`（起動時に `load_default()`。`validate()` が空でなければエラーダイアログを出して終了） |
 | `SaveData` | `autoload/save_data.gd` | §6.2 の読み書き。`func load_or_default()`、`func save()`、`func add_history(rec: Dictionary)`（50 件超は古い順に削除）、`var d: Dictionary` |
 | `Settings` | `autoload/settings.gd` | `SaveData.d.settings` を実機に反映：`func apply_all()`、`func set_value(key, v)`（即時反映＋保存） |
-| `AudioBus` | `autoload/audio_bus.gd` | `func play_bgm(id: StringName, fade: float = 0.6)`、`func play_jingle(id)`（BGM を −12 dB ダック、終了で復帰）、`func play_se(id: StringName)`（同一 id 同時 4 まで。超過は最古を停止）、`func set_layer(id, on: bool)`（`bgm_battle_sd` を `bgm_battle` に重ねる） |
+| `AudioBus` | `autoload/audio_bus.gd` | `func play_bgm(id: StringName, fade: float = 0.6)`、`func play_jingle(id)`（BGM を −12 dB ダック、終了で復帰）、`func play_se(id: StringName)`（id は `assets/audio/se/<id>.wav` のファイル名。同一 id 同時 4 まで。超過は最古を停止）。BGM の id は `assets/audio/bgm/<id>.ogg` のファイル名、`func set_layer(id, on: bool)`（`bgm_battle_sd` を `bgm_battle` に重ねる） |
 | `App` | `autoload/app.gd` | 画面遷移：`func goto(screen: StringName, params: Dictionary = {})`（§4.3 のワイプ）、`func back()`、`var params: Dictionary`。画面 ID→シーン：`&"s01"` → `res://scenes/s01_home/s01_home.tscn` …（§7 の表） |
 | `Achievements` | `autoload/achievements.gd` | `data/achievements.json` を読み、`func on_round_end(ctx: Dictionary)`、`func on_match_end(ctx: Dictionary)`、`func on_rank_changed(rp: int)`、`func on_challenge_champion()` で判定。新規獲得で `SaveData.d.achievements[id] = 日時` を保存し `signal unlocked(id)` → `Toast` を表示 |
-| `Toast` | `autoload/toast.tscn` | 画面右上に 3.0s のトースト（称号アイコン＋「称号獲得：<名前>」、`se_result_stamp`）。複数は縦に積む |
+| `Toast` | `autoload/toast.tscn` | 画面右上に 3.0s のトースト（称号アイコン＋「称号獲得：<名前>」、SE `result_stamp`）。複数は縦に積む |
 | `InputHints` | `autoload/input_hints.gd` | 最後に使った入力（マウス／パッド）を記録し `signal device_changed(is_pad)`。各画面のボタンヒント（A/B/X/Y 表示）の出し分けに使う |
 | `MCPGameBridge` | 既存 | 変更しない |
 
@@ -142,6 +144,7 @@ xorshift32：`x ^= x << 13; x ^= x >> 17; x ^= x << 5;`（各段で `& 0xFFFFFFF
 | `tools/check_resources.gd` | 既存（資材の有無） |
 | `tools/autobattle.gd` | `-- --n 10000 --seed 1 --out .cache/autobattle`。対戦の作り方：各ラウンドで、両陣営ともデッキ 5 種（6 種からランダム）・コスト満額まで `[ユニット, レーン, 列]` をランダムに置く（シード固定の `RandomNumberGenerator`）。加えて同梱編成どうしの総当たり。出力：① `rounds.csv`（`id, round, deck_a, deck_b, placements_a, placements_b, winner, reason, ticks`）② `units.csv`（ユニットごと：採用ラウンド数・採用時勝率・コストあたり与ダメ・生存率）③ `summary.txt`（勝率表と 45〜55% の外にあるユニット） |
 | バランス調整の手順（M1b） | 1. autobattle 10,000 試合 → 2. `units.csv` で 45〜55% の外にあるユニットを 1 種ずつ選ぶ → 3. `docs/csv/characters.csv` の HP・攻撃・間隔・射程のどれか 1 つを ±5〜15% 変更（タワーは全ユニットへの影響が大きいので最後） → 4. `tools/build_data.gd` → 5. 再実行。全ユニットが範囲内になるまで繰り返す。変更ごとに `docs/BALANCE.md` に「日付・対象・変更前→後・理由・前後の勝率」を 1 行追加。テスト（T-BATTLE 等）が数値に依存する場合はテスト側を定義データから計算するように書く |
+| `tools/export_challenge_fixture.gd` | `SERVER_SPEC.md` §14 のフィクスチャ出力（固定シードで master_01 と 5R 対戦し、勝つ配置の要約と replay JSON を `server/test/fixtures/valid_win.json` に書く）。M5 で作成 |
 | `tools/export_lineup.gd` | `-- --history-index 0 --id silver_01 --band silver --name "<名前>"` で `user://save.json` の履歴 1 件を `data/lineups/<id>.json` に書き出す（自分の 5 ラウンド配置。チャレンジ以外で 3 勝決着の場合、未実施ラウンドは最後の配置を複製） |
 | `tools/bake_sprites.gd` | 本番スプライト用（パーツのリグ完成後に実装）。SubViewport でリグを描き、現行と同じシート形式（§5.2）で書き出す |
 
@@ -186,7 +189,7 @@ xorshift32：`x ^= x << 13; x ^= x >> 17; x ^= x << 5;`（各段で `& 0xFFFFFFF
 - **triple_shot**：射程内の敵ユニットを距離順に最大 3 体：3 体→1/1/1、2 体→2/1、1 体→3。0 体なら建物に 3 本。矢ごとに乱数を引く。
 
 ### 3.6 終了
-DESIGN §4.6 どおり。サドンデス中は 20 Tick ごとに残存全タワーへ 100（乱数なし）。上限 Tick はなし（必ず有限で終わる）。
+DESIGN §4.6 どおり。サドンデス中は 20 Tick ごとに残存全タワーへ 100（乱数なし）。サドンデスは開始から 1000 Tick 以内に終わり、1 ラウンドは最長 2800 Tick（サーバーの C3 と同じ上限）。
 
 ---
 
@@ -198,7 +201,7 @@ DESIGN §4.6 どおり。サドンデス中は 20 Tick ごとに残存全タワ�
 | ロゴ・VICTORY | Cinzel-Variable.ttf（weight 800） | 46 / 190 |
 | 英字見出し・数値 | Oswald-Variable.ttf（700、斜体は `FontVariation` で `embolden 0`, `transform` skew −0.2） | 20〜132 |
 | 和文見出し | DelaGothicOne-Regular.ttf | 18〜48 |
-| 本文 | ZenKakuGothicNew-Regular / Bold | 15〜22 |
+| 本文 | ZenKakuGothicNew-Regular / Bold | 18〜22（最小 18、§7.3） |
 
 ### 4.2 色（`ui/theme/colors.gd` に定数）
 Ink #05080F／Navy #0B1222／Gold #E8C77A／Light #FFF1C9／Ally #5FD3FF／Enemy #FF3D5E／Magic #9B7BFF／Heal #6FE3A8／Text #F4F1EA。
@@ -208,7 +211,7 @@ Ink #05080F／Navy #0B1222／Gold #E8C77A／Light #FFF1C9／Ally #5FD3FF／Enemy
 |---|---|
 | 画面遷移 | 三角ワイプ 0.30s（覆う 0.15s + 開く 0.15s、ease-out） |
 | ボタン押下 | scale 0.96（0.06s）→ 1.0、金の閃光 0.12s |
-| ラウンド開始 | 斜めの帯 0.35s → 「ROUND n」0.55s → 角笛（`se_round_horn`） |
+| ラウンド開始 | 斜めの帯 0.35s → 「ROUND n」0.55s → 角笛（`round_horn`） |
 | カットイン | 0.6s（設定でオフ可）。アサシン奥義・ラウンド勝利のみ |
 | 塔の破壊 | ヒットストップ 0.08s → 0.3s のスロー（再生速度 ×0.4） |
 | メイン破壊 | 閃光 0.2s → 放射光 1.0s → 結果へ（決着演出 合計 1.5s） |
@@ -308,7 +311,7 @@ BattleView (Node3D)
 ```json
 {
   "version": 1,
-  "player": {"deviceId": "<uuid v4（初回起動時に生成）>", "displayName": "", "serverToken": ""},
+  "player": {"displayName": ""},
   "achievements": {"first_win": "2026-11-28T12:00:00+09:00"},
   "leaderId": "lumia",
   "deck": ["guardian", "healer", "wizard", "assassin", "archer"],
@@ -319,15 +322,16 @@ BattleView (Node3D)
                "quality": "high", "cutin": true, "shake": "on", "damageNumbers": true, "defaultSpeed": 2},
   "flags": {"guideDone": false},
   "stats": {"wins": 0, "sweeps": 0, "suddenWins": 0, "winsByUnit": {"guardian": 0}},
-  "challenge": {"week": "", "attemptsLeftCache": 5, "pendingSubmit": null},
+  "challenge": {"saveId": "<uuid v4（初回起動時に生成）>", "token": "", "playerId": "", "week": "", "attemptsLeftCache": 5,
+                "activeAttemptId": "", "pendingSubmit": null, "verifiedEntries": []},
   "history": [
     {"id": "<uuid>", "mode": "normal", "date": "2026-11-28T12:00:00+09:00",
      "lineupId": "silver_01", "opponentName": "…", "seed": 123456, "rulesVersion": "…",
      "leaderId": "lumia", "deck": ["…5"],
      "rounds": [
-       {"index": 0, "placements": [{"unit": "guardian", "lane": 0, "row": 0}],
+       {"index": 1, "placements": [{"unit": "guardian", "lane": 0, "row": 0}],
         "opponentPlacements": [{"unit": "slime", "lane": 1, "row": 1}],
-        "result": "win", "reason": "count", "destroyed": [2, 1],
+        "result": "win", "reason": "towers", "destroyed": [2, 1],
         "towerHp": [[3052, 3052, 0, 4824], [0, 3052, 0, 4824]], "ticks": 1800, "eventsHash": "…"}
      ],
      "result": "win", "rpDelta": 150}
@@ -335,10 +339,12 @@ BattleView (Node3D)
 }
 ```
 - history は新しい順、最大 50。リプレイは `seed + placements + rulesVersion` から再計算して再生（ハッシュが一致しない＝ルール版違いの場合は「再生できません（ルール版が異なります）」）。
-- チャレンジの記録は `mode: "challenge"` で 5 ラウンド。送信失敗時は `challenge.pendingSubmit` に送信内容を保持し、S09 と S11 で再送できる。
+- チャレンジの記録は `mode: "challenge"` で 5 ラウンド。`seed` はサーバーが発行した `matchSeed`。ラウンド報告・確定の送信に失敗したら `challenge.pendingSubmit` に `{attemptId, round, body}` を保持し、S09 と S11 で再送できる（週が終わったら破棄）。
+- `index` はサーバーと同じく 1 始まり。`reason` は `main / towers / sudden / draw`、`winner` は送信時に `0→"A"（自分）, 1→"B", -1→"draw"` に変換する。
+- `challenge.verifiedEntries`：自動検証で報告済みの entryId（同じ記録を何度も計算しない）。
 
 ### 6.3 称号（data/achievements.json）
-形：`{"achievements": [{"id", "name", "desc", "icon", "trigger", "cond": {...}, "order"}]}`。`icon` は `assets/ui/ranks/*.png` か `assets/ui/icons/*.svg` を流用（専用アイコンは作らない）。判定は `Achievements` が行う。
+形：`{"achievements": [{"id", "name", "desc", "icon", "trigger", "cond": {...}, "order"}]}`。`icon` は獲得済みが `assets/ui/title_badge.png`、未獲得が `assets/ui/title_badge_locked.png`（ランク到達系の称号は `assets/ui/ranks/<band>.png` を使う）。判定は `Achievements` が行う。
 
 | id | 名前 | 条件（trigger / cond） |
 |---|---|---|
@@ -353,7 +359,7 @@ BattleView (Node3D)
 | rank_master | マスター到達 | rank / RP ≥ 5001 |
 | all_units | 六芒の将 | match_end / 6 種すべてについて「そのユニットをデッキに入れて勝利」を達成（`stats.winsByUnit` が全種 ≥1） |
 | challenger | 挑戦者 | match_end / チャレンジで初勝利（送信成功） |
-| champion | 週の覇者 | challenge / 自分の編成が週の最強編成に選ばれた（`current` 応答の championDeviceId が自分） |
+| champion | 週の覇者 | challenge / 自分の編成が週の最強編成に選ばれた（`GET /v1/challenge/current` 応答の `champion.isMe` が true） |
 
 - 表示場所：**S12 履歴・リプレイの 4 つ目のタブ「称号」**（12 枠のグリッド。未獲得は暗く「？」、獲得済みは名前・条件・獲得日）。
 - 獲得時：`Toast`（右上 3.0s）。戦闘中（S07）は表示を保留し、S08 表示時に出す。
@@ -374,8 +380,8 @@ BattleView (Node3D)
 | S07 | `s07_battle` | BattleView（3D）/ 左上 HUD（ROUND n/5・残り時間・YOU/RIVAL スコア・破壊数）/ 右下 速度 1/2/4・一時停止 / CutIn 層 | BattleView.play | Esc＝一時停止メニュー（再開・速度・降参〔通常のみ〕）、1/2/4 キー＝速度 |
 | S08 | `s08_round_result` | 斜め帯＋WIN/LOSE/DRAW / 決着理由 / ラウンド菱形 5 / Panel（TOWERS 4×2、MVP 顔・与ダメ・撃破、総ダメ・総回復・時間）/ リプレイ・NEXT | BattleResult.stats（MVP＝与ダメ最大、同値は撃破数→uid） | Space＝NEXT |
 | S09 | `s09_final` | 放射光・魔法陣 / pose_victory（敗北時は pose_vs を減光）/ VICTORY・DEFEAT・DRAW / スコア / ランク章・RP・増減 / ROUNDS 5 行 / ホーム・NEXT BATTLE | MatchController.record、RankPoints | Space＝NEXT BATTLE |
-| S11 | `s11_challenge` | 赤基調背景 / チャンピオン pose_vs（赤い光）/ チャンピオン情報・デッキ顔 5 / RANKING 表 / 残り回数（三角 5）・締切 / CHALLENGE（red） | `current`, `ranking`, `replay` | Space＝挑戦 |
-| S12 | `s12_history` | タブ 3 / 試合リスト（R1〜R5 ボタン）/ REPLAY（BattleView を SubViewport で縮小表示）/ タイムライン（破壊マーカー）/ 操作（1 ステップ戻る・再生・進む、1/2/4、視点 自陣側／相手側） | SaveData.history、ReplayModel | Space＝再生/停止、←→＝ステップ |
+| S11 | `s11_challenge` | 赤基調背景 / チャンピオン pose_vs（赤い光）/ チャンピオン情報・デッキ顔 5 / RANKING 表（各行に検証済み ✔ と数）/ 残り回数（三角 5）・締切 / CHALLENGE（red、進行中の挑戦があれば「挑戦を再開」）/ 表示名ダイアログ | `current`, `ranking`, `replay`, `verify` | Space＝挑戦 |
+| S12 | `s12_history` | タブ 4（通常対戦／チャレンジ／挑戦者の記録／称号。称号タブは wireframes に無い追加分で、同じタブ列の右端に置く）/ 試合リスト（R1〜R5 ボタン）/ REPLAY（BattleView を SubViewport で縮小表示）/ タイムライン（破壊マーカー）/ 操作（1 ステップ戻る・再生・進む、1/2/4、視点 自陣側／相手側） | SaveData.history、ReplayModel | Space＝再生/停止、←→＝ステップ |
 | S10 | `s10_settings` | カテゴリ 5（SOUND/DISPLAY/EFFECTS/GAME/ACCOUNT）/ 項目（UI_SPEC S10） | Settings | Esc＝戻る |
 
 - 全画面共通：F11＝フルスクリーン切替。
@@ -424,10 +430,12 @@ BattleView (Node3D)
 ---
 
 ## 8. 週次チャレンジ（クライアント）
-- `net/challenge_api.gd`（`ChallengeApi`、`HTTPRequest` ベース、タイムアウト 10s、JSON）。ベース URL は `data/rules.json` の `"challengeApiBase"`（M5 で追加）。
-- 認証：`player.serverToken` が空なら最初に `SERVER_SPEC.md` の登録（register）を呼び、`deviceId` と表示名を送ってトークンを受け取り保存。以降はトークンを付けて送る（形式は `SERVER_SPEC.md`）。表示名が空なら S11 で入力ダイアログ（1〜12 文字）を出す。
-- 呼び出し：`current`（S01・S11 表示時）→ `start`（S11 の CHALLENGE 押下。回数消費とシード受領）→ 5 ラウンド → 勝利時 `submit`（記録全体）→ `ranking` 再取得。挑戦者の記録は `replay`。
-- 失敗時：`start` 失敗は挑戦不可のメッセージ、`submit` 失敗は `pendingSubmit` に保持して再送ボタン。
+- `net/challenge_api.gd`（`ChallengeApi`、`HTTPRequest` ベース、JSON）。接続先は `data/net.json`（`{"baseUrl", "timeoutSec": 15}`）、`data/net.local.json` があればそちらを優先（ローカルの `wrangler dev` 用）。全リクエストに `X-TS-Client: <ProjectSettings の application/config/version>`。
+- 認証：`challenge.token` が空なら `POST /v1/players` に `challenge.saveId` と表示名を送り、`token`・`playerId` を保存。以降は `Authorization: Bearer <token>`。401 なら取り直して 1 回だけ再試行。表示名が空なら S11 で入力ダイアログ（1〜12 文字）を出す。
+- 呼び出し（`SERVER_SPEC.md` §2・§4）：`GET current`（S01・S11 表示時）→ `POST attempts`（S11 の CHALLENGE。回数消費、`matchSeed` と R1 のチャンピオン配置を受領）→ 各ラウンド終了後に `POST rounds/{n}/complete`（自分の配置＋要約。応答で次ラウンドのチャンピオン配置）→ 5R 後 `challengeWon` が true なら `POST submit` → `GET ranking` 再取得。
+- 挑戦中にアプリが落ちた場合：S11 で `current.me.activeAttemptId` があれば「挑戦を再開」を出し、`POST attempts` が返す `round` から続ける（回数は減らない）。
+- 自動検証：S11 表示時、ランキング上位 3 件のうち自分以外で `verifiedEntries` に無いものを `GET entries/{id}/replay` で取得し、`BattleSimulator` を描画なしで 5R 実行して要約を作り、`POST entries/{id}/verify`。S12 で挑戦者の記録を再生したときも同様。処理はスレッド（`WorkerThreadPool`）で行い、画面を止めない。
+- 失敗時：`attempts` 失敗は挑戦不可のメッセージ、`complete` / `submit` 失敗は `pendingSubmit` に保持して再送ボタン。自動検証の失敗は黙って次回に回す。
 - 送信形式・エラーコードは `SERVER_SPEC.md` に従う。
 
 ---
@@ -461,6 +469,8 @@ BattleView (Node3D)
 | T-ACH-1 | 12 称号の条件をそれぞれ満たす文脈を与えて獲得・二重獲得しない・保存される |
 | T-INPUT-1 | 全画面で `initial_focus` が設定され、全フォーカス対象から ui_cancel 以外で抜けられない袋小路がない（`tests/smoke_ui.gd` で各画面のフォーカス対象を巡回） |
 | T-GUIDE-1 | `guideDone=false` の初回通常対戦でのみガイドが出て、スキップで `true` になる |
+| T-CHAL-1 | `server/test/fixtures/valid_win.json` の入力を `BattleSimulator` で再計算した 5R の要約が、フィクスチャの要約と完全一致（自動検証の前提。SERVER_SPEC §14） |
+| T-CHAL-2 | `ChallengeApi` をモックで：401 で再登録して 1 回再試行、`activeAttemptId` からの再開、`pendingSubmit` の再送、`verifiedEntries` の重複防止 |
 
 ---
 
@@ -468,7 +478,7 @@ BattleView (Node3D)
 - 起動→S01→S05→S06〜S08×n→S09→S01 が通しで動く／チャレンジ 1 回（モックでも可）。
 - 設定の全項目が即時反映・再起動後も保持。
 - 品質 3 段階で粒子量が変わる。
-- `tools/check_resources.gd` が 156/156。
+- `tools/check_resources.gd` が全件そろう（2026-11-28 時点 169/169）。
 - `export_presets.cfg` の Windows Desktop で書き出し、別フォルダから起動できる。
 - Steam Deck 確認：1280×800 ウィンドウ（`--resolution 1280x800`）で全画面を表示し、§7.3 の条件を満たす。パッドだけで「ホーム→通常対戦 1 試合→ホーム」「設定変更」「履歴の再生」ができる。
 

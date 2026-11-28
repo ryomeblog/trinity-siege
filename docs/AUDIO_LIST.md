@@ -1,6 +1,6 @@
 # Trinity Siege — サウンド一覧 v0.1
 
-制作：BGM＝music-composer MCP、SE＝game-sfx MCP。まず全部を仮音源でそろえ、尺とタイミングを確定する。
+制作：BGM＝`tools/audio/compose_bgm.py` → MIDI → fluidsynth＋GM SoundFont → OGG（music-composer MCP と同じ方式を手元で実行）、SE＝game-sfx MCP。全点を仮音源でそろえ済み（`assets/audio/`）。
 品質が足りない箇所（特にオーケストラと重厚な魔法音）は、後で市販素材などへの差し替えを前提にする。
 形式：BGM は OGG（ループ点を設定）、SE は WAV。バス：Master / BGM / SE / UI。
 
@@ -25,4 +25,5 @@
 | 被弾 | hit_phys, hit_magic, hit_tower |
 | タワー | tw_shot_phys, tw_shot_magic, tw_crumble, tw_collapse, main_collapse |
 | 進行 | round_horn（開戦の角笛）, countdown_tick, time_warning（残り 10 秒）, sudden_death, cutin_whoosh, result_stamp |
+- ゲーム内の id はファイル名（`assets/audio/se/<id>.wav`、`assets/audio/bgm/<id>.ogg`）。`resources.csv` の `se_` 接頭辞は資材 ID 用で、ゲーム内 id には付けない。
 - 同じ SE が同じ Tick に大量に鳴る（スライム 100 体など）ときは、同時発音数を種類ごとに上限 4 に制限し、音量を合算で調整する。

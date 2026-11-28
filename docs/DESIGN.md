@@ -1,7 +1,7 @@
 # Trinity Siege — 詳細設計書 v0.2
 
 企画書 `GAME_CONCEPT.md` を規範とする。v0.1 からの主な変更：PC 先行・オフライン成立・週次チャレンジの追加、戦場の 2D 化、索敵・衝突・タイブレークの確定。
-「暫定」は数値検証後に確定する値。関連文書：`TECH_ARCH.md`（技術）、`ART_DIRECTION.md`（見た目）、`UI_SPEC.md`（画面）、`ASSET_LIST.md` / `AUDIO_LIST.md`（素材）。
+数値（`docs/csv`）は自動対戦で調整する（§10）。ルール（本書の規則）は確定。関連文書：`TECH_ARCH.md`（技術）、`ART_DIRECTION.md`（見た目）、`UI_SPEC.md`（画面）、`ASSET_LIST.md` / `AUDIO_LIST.md`（素材）。
 
 ---
 
@@ -25,7 +25,7 @@
   - 今週の挑戦者ランキングの 1 位が、**翌週の最強編成**になる（そのプレイヤーが挑戦時に使った 5 ラウンドの配置）。
   - ランキング順：①勝ちラウンド数 ②5R 合計の破壊タワー数 ③5R 合計の自陣残存タワー HP ④送信が早い順。
   - 勝者が 0 人の週は、最強編成がそのまま防衛を続ける。初週の最強編成は開発側が用意。
-  - ランキング上位の対戦記録（ステップごとの JSON）をダウンロードして再生できる。再生の仕様は履歴のリプレイと共通。
+  - ランキング上位の対戦記録（両陣営の 5R 配置＋試合シード）をダウンロードし、端末で戦闘を再計算して再生できる。再生の仕様は履歴のリプレイと共通。
 
 ### 1.3 ランクポイント（RP）
 | ランク | RP |
@@ -38,17 +38,18 @@
 | マスター | 5001〜 |
 - 初期値 0、下限 0。増減（確定）：勝利 +150、引分 +20、敗北 −80（ビギナー帯は敗北でも減らない）。
 - 各ランク帯に防衛編成を 10 ずつ用意する。初期は開発側の 3 編成から始め、オーナーのプレイ履歴（セーブデータ）から作った編成で増やす。
-### 1.2 画面（ワイヤーフレーム：デザインキャンバス「Trinity Siege 画面設計」）
+
+### 1.2 画面（見た目の正：`docs/wireframes.html`）
 | ID | 画面 | 主な要素・遷移 |
 |---|---|---|
 | S01 | ホーム | 対戦／チャレンジ／デッキ／履歴／リーダー変更／設定。今週のチャンピオン表示 |
 | S02 | リーダー選択 | 初期 1 人（他 4 人は COMING SOON）。タワー特性・使用可能ユニット → S03 |
 | S03 | デッキ編成 | 6 種から 5 種。ユニット詳細（数値・得意／苦手・組み合わせ例）。5 種で保存可 |
-| S05 | マッチング（VS） | 通常：相手名・レート・デッキ公開・別の相手を探す。チャレンジ：チャンピオンを表示 |
+| S05 | マッチング（VS） | 通常：相手名・相手のランク帯・デッキ公開・別の相手を探す。チャレンジ：チャンピオンを表示 |
 | S06 | 配置 | 3 レーン×3 列。手札 5 枚、残りコスト、前ラウンドの相手配置、配置リスト、開戦 |
 | S07 | 戦闘 | 操作不可。スコア・ラウンド・時間・破壊数、速度 1/2/4×、一時停止 |
 | S08 | ラウンド結果 | 勝敗・決着理由・タワー状態・MVP・リプレイ・次ラウンド |
-| S09 | 最終結果 | 勝敗・ラウンド一覧・レート変動。チャレンジ時は送信処理 |
+| S09 | 最終結果 | 勝敗・ラウンド一覧・RP の増減。チャレンジ時は確定の送信 |
 | S10 | 設定 | サウンド／画面／演出／ゲーム／アカウント（表示名） |
 | S11 | 週次チャレンジ | チャンピオン情報、残り回数、締切、挑戦者ランキング、記録の再生 |
 | S12 | 履歴・リプレイ | 通常・チャレンジ・挑戦者の記録。ラウンド選択、タイムライン、ステップ送り、視点切替 |
@@ -87,7 +88,7 @@
 
 ### 3.2 配置
 - 1 配置 = 1 召喚組（スライムは 10 体で 1 組）。コストは召喚組単位。
-- 同じ枠に複数配置したときの初期位置は、枠ごとのオフセット表（データ）で決める。スライム 10 体は 5×2 の決定論的な並び。
+- 同じ枠に複数配置したときの初期位置と、スライム 10 体（5×2）の並びは、ルールの一部として `core/battle/geometry.gd` の定数で決める（値は `IMPLEMENTATION_PLAN.md` §3.1）。データファイルにはしない。
 - 全ユニットは Tick 0 に同時に出現する。
 
 ---
@@ -129,7 +130,7 @@
 
 ### 4.4 移動・衝突
 - 敵ユニットとは衝突する（半径同士が重ならない位置で停止）。味方同士は衝突しない（重なりを許容、表示で少しずらす）。
-- ナイトは敵と接触しても停止せず、50% に減速して押し進む（暫定）。
+- ナイトは敵と接触しても停止せず、50% に減速して押し進む（確定。移動量 = speed / 2）。
 - 建物とは常に衝突する。
 - 攻撃は初めて射程に入った Tick から可能。以後はクールダウン。
 
@@ -145,7 +146,8 @@
 ### 4.6 終了判定
 - 同 Tick に両メインが破壊 → 引分。片方のみ → 即勝利。
 - 両陣営に攻撃可能ユニットがいない、または 1800 Tick → 通常戦闘終了。破壊数の多い側が勝利。
-- 破壊数が同数 → サドンデス：ユニットの行動を停止し、20 Tick ごとに残存全タワーへ 100 の固定ダメージ。最初に破壊が起きた Tick で、片側だけ破壊されていればその反対側の勝利、両側なら引分。
+- 破壊数が同数 → サドンデス：ユニットの行動を停止し、20 Tick ごとに残存全タワーへ 100 の固定ダメージ（乱数なし）。最初に破壊が起きた Tick で、片側だけ破壊されていればその反対側の勝利、両側なら引分。最大 HP 4824 のため、サドンデスは開始から 1000 Tick 以内に必ず終わる（1 ラウンドは最長 2800 Tick）。
+- 結果の表し方：`destroyed[s]` = 陣営 s が壊した相手のタワー数、`towerHp[s]` = 陣営 s 自身のタワー残 HP（左サイド・中央・右サイド・メインの順）。理由は `main / towers / sudden / draw`。
 - 引分は勝ち数に加算しない。
 
 ---
@@ -153,7 +155,7 @@
 ## 5. データモデル（マスターデータは JSON、`rulesVersion` 付き）
 ```text
 UnitDef    {id, nameKey, cost, hp, atk, damageType(phys|magic|none), intervalTicks, speedPerTick,
-            range, sight, radius, physResist, magicResist, count, skillId, targetMode, formationId}
+            range, sight, radius, physResist, magicResist, count, skillId, targetMode}
 TowerDef   {id, hp, atk, damageType, intervalTicks, range, radius, targetCount, splashRadius}
 LeaderDef  {id, nameKey, allowedUnitIds[], sideTowerId, centerTowerId, mainTowerId}
 Deck       {leaderId, unitIds[5]}
@@ -164,7 +166,8 @@ Match      {mode(normal|challenge), lineupId, seed, rounds[]: RoundRecord, resul
 RoundRecord{index, placements(自分), opponentPlacements, result, reason, destroyed[2], towerHp[2][4], ticks, eventsHash}
 BattleEvent{tick, type, src, targets[], amounts[], pos}
 ```
-- ID：guardian / healer / wizard / assassin / archer / slime。
+- 上は概念モデル。JSON の実際の形は `data/*.json`（秒・タイル単位）、型付きクラスの正は `IMPLEMENTATION_PLAN.md` §2.2（読み込み時に Tick・1/1000 タイルの整数へ変換）。
+- ID：guardian / healer / wizard / assassin / archer / slime。リーダー lumia、タワー lumia_side / lumia_center / lumia_main。
 - 同梱の防衛編成は `data/lineups/*.json`。通常対戦の相手プールになる。
 - 数値表は `GAME_CONCEPT.md` を初期値とし、自動対戦の結果で調整して独自の値にする（参考作の数値をそのまま出荷しない）。
 
@@ -178,18 +181,18 @@ BattleEvent{tick, type, src, targets[], amounts[], pos}
 ---
 
 ## 6. 記録・リプレイ
-- リプレイは「入力（両陣営の配置＋ルール版）」と「ステップごとのイベント列」の両方を保存する。
-  - ローカルの履歴：入力から再計算できるので、入力とイベントのハッシュを保存（容量節約）。
-  - チャレンジの記録：サーバー検証のため**ステップごとのイベント JSON**を送信・保存し、そのまま再生できる形式にする。
-- 再生はイベント列を描画するだけ（シミュレーターは使わない）。1 ステップ戻る／進む、速度、視点切替に対応。
-- 端末内の履歴は直近 50 試合（暫定）。
+- リプレイは**入力（両陣営の配置・デッキ・リーダー・試合シード・ルール版）だけ**を保存し、再生時に端末で戦闘を再計算する（決定論のため必ず同じ結果になる）。イベント列は保存も送信もしない（2026-11-28 オーナー決定）。
+  - ローカルの履歴：入力＋各ラウンドの結果要約＋イベント列のハッシュを保存。再計算したハッシュが違えば「ルール版が異なるため再生できません」。
+  - チャレンジの記録：サーバーには入力と結果要約だけを送る（`SERVER_SPEC.md` §4）。挑戦者の記録も同じ方式で再生する。
+- 再生は「再計算したイベント列」を描画する。1 ステップ戻る／進む、速度、視点切替に対応。
+- 端末内の履歴は直近 50 試合（`user://save.json` の history）。
 
 ---
 
 ## 7. 週次チャレンジのサーバー
-- 構成：Cloudflare Workers（TypeScript）＋ D1 ＋ R2 ＋ Cron Trigger（オーナーの Cloudflare アカウント）。詳細仕様は `SERVER_SPEC.md`。
+- 構成：Cloudflare Workers（TypeScript）＋ D1 ＋ Cron Trigger。**無料プランのみ**で動かす（オーナーの Cloudflare アカウント）。詳細仕様は `SERVER_SPEC.md`。
 - 本人確認：セーブデータ単位の ID（初回起動時に生成する UUID）＋サーバー発行のトークン。ログインなし、Steam 連携なし（1st）。表示名は 1〜12 文字・NG ワード判定あり。
-- **戦闘の再計算はしない**。代わりに送信 JSON の**静的な整合性チェック**で不正を弾く（`TECH_ARCH.md` §5）。
+- **サーバーは戦闘を再計算しない**。配置・コスト・結果要約の**軽量チェック**に加え、記録を再生（自動検証）したクライアントが再計算の結果を報告し、別々の 2 人が食い違いを報告した記録は除外する（`SERVER_SPEC.md` §6）。
 - 週替わり：毎週**月曜 0:00 JST** に締め切り、ランキング 1 位の配置を翌週の最強編成として確定。
 - 送信は勝利時のみ。同じプレイヤーの複数の勝利は最良の 1 件だけランキングに残す。
 - 挑戦開始時にサーバーが回数を 1 減らし、その挑戦用の試合シードを発行する（クライアントがシードを選び直せないようにする）。
@@ -199,13 +202,13 @@ BattleEvent{tick, type, src, targets[], amounts[], pos}
 ## 8. Godot 構成（概要。詳細は TECH_ARCH.md）
 ```text
 core/battle/     BattleSimulator, Unit/Tower 状態, TargetSelector, DamageCalc, Skills（Node 非依存）
-core/match/      MatchController（ラウンド進行）, Rating, LineupPicker
+core/match/      MatchController（ラウンド進行）, RankPoints, LineupPicker
 core/data/       データ読み込み・検証（JSON → 型付き）
 core/replay/     イベント記録・ハッシュ・再生用モデル
 view/battle/     BattleView, UnitView, TowerView, VFX, カメラ
 scenes/<画面>/   S01〜S12 の画面
 net/             チャレンジ用 API クライアント
-data/            units, towers, leaders, lineups, formations, ui_text
+data/            units, towers, leaders（docs/csv から生成）, rules, achievements, net, lineups/, text/ja
 ```
 
 ---
@@ -218,7 +221,7 @@ data/            units, towers, leaders, lineups, formations, ui_text
 - 同じ入力＋シードを 100 回実行してイベントのハッシュが一致すること。陣営を入れ替えて結果が鏡映になること（対称性。乱数の引き順も鏡映で一致させる）。
 - 自動対戦 1 万試合で相性・コスト効率・レーン集中・スライム大量配置・回復の重複を検証（BALANCE は別紙）。
 - R5 で最大 100 体のスライム／陣営でも、品質「高」は GTX 1060 程度で 60fps、「軽量」は内蔵 GPU（Iris Xe 程度）で 30fps 以上。
-- チャレンジ：静的チェックが正しい記録を通し、改ざんした記録（ダメージ水増し、攻撃間隔の短縮、レーン越え、コスト超過、不正な勝敗）を弾くこと。
+- チャレンジ：軽量チェックが正しい記録を通し、改ざんした記録（コスト超過、デッキ外ユニット、ありえない HP・破壊数、勝敗の書き換え）を弾くこと。サーバーから受け取った記録を再計算した要約が、記録の要約と一致すること（自動検証の前提）。
 
 ---
 
@@ -227,5 +230,5 @@ data/            units, towers, leaders, lineups, formations, ui_text
 - 各ランク帯の防衛編成：初期は同梱の 3 編成（beginner_01・gold_01・master_01）。以降はオーナーのプレイ履歴（セーブデータ）を `tools/export_lineup.gd` で書き出して追加する。実装はこの 3 編成と、近い帯から選ぶフォールバックで完結する。
 - 数値バランス：実装時に自動対戦で、各ユニットの勝率を 45〜55% に収めるよう Claude が `docs/csv` を調整し、理由を `docs/BALANCE.md` に記録する（オーナー承認済み）。
 - 配布は Steam。ただし 1st では Steam 連携（認証・実績）を行わない。称号はゲーム内だけで持つ。Steam Deck（コントローラー操作・1280×800）に対応する。言語は日本語のみ。
-- サーバーは Cloudflare Workers ＋ D1 ＋ R2（`SERVER_SPEC.md`）。
+- サーバーは Cloudflare Workers ＋ D1、**無料プランのみ**（`SERVER_SPEC.md`）。不正対策は軽量チェック＋再計算による報告。リプレイは入力だけを保存して端末で再計算。
 - リリース前タスク（実装には影響しない）：タイトルの商標調査。

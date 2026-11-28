@@ -1,17 +1,17 @@
 {
-	"_note": "ゲーム内の称号（Steam とは連携しない）。判定は autoload/achievements.gd。IMPLEMENTATION_PLAN §6.3",
+	"_note": "ゲーム内の称号（Steam とは連携しない）。判定は autoload/achievements.gd。IMPLEMENTATION_PLAN §6.3。未獲得の表示は assets/ui/title_badge_locked.png（ランク称号はランク章を暗くする）",
 	"achievements": [
-		{"id": "first_win", "order": 1, "name": "初陣の勝利", "desc": "通常対戦で初めて勝利する", "icon": "assets/ui/icons/check.svg", "trigger": "match_end", "cond": {"mode": "normal", "result": "win"}},
-		{"id": "sweep", "order": 2, "name": "完全勝利", "desc": "3—0 で試合に勝利する", "icon": "assets/ui/icons/attempt.svg", "trigger": "match_end", "cond": {"result": "win", "score": [3, 0]}},
-		{"id": "main_breaker", "order": 3, "name": "王城陥落", "desc": "メインタワーを破壊してラウンドに勝利する", "icon": "assets/ui/icons/tower_broken.svg", "trigger": "round_end", "cond": {"result": "win", "reason": "main"}},
-		{"id": "sudden_victor", "order": 4, "name": "紙一重", "desc": "サドンデスでラウンドに勝利する", "icon": "assets/ui/icons/warning.svg", "trigger": "round_end", "cond": {"result": "win", "reason": "sudden"}},
+		{"id": "first_win", "order": 1, "name": "初陣の勝利", "desc": "通常対戦で初めて勝利する", "icon": "assets/ui/title_badge.png", "trigger": "match_end", "cond": {"mode": "normal", "result": "win"}},
+		{"id": "sweep", "order": 2, "name": "完全勝利", "desc": "3—0 で試合に勝利する", "icon": "assets/ui/title_badge.png", "trigger": "match_end", "cond": {"result": "win", "score": [3, 0]}},
+		{"id": "main_breaker", "order": 3, "name": "王城陥落", "desc": "メインタワーを破壊してラウンドに勝利する", "icon": "assets/ui/title_badge.png", "trigger": "round_end", "cond": {"result": "win", "reason": "main"}},
+		{"id": "sudden_victor", "order": 4, "name": "紙一重", "desc": "サドンデスでラウンドに勝利する", "icon": "assets/ui/title_badge.png", "trigger": "round_end", "cond": {"result": "win", "reason": "sudden"}},
 		{"id": "rank_bronze", "order": 5, "name": "ブロンズ到達", "desc": "ランクポイント 1000 に到達する", "icon": "assets/ui/ranks/bronze.png", "trigger": "rank", "cond": {"rpAtLeast": 1000}},
 		{"id": "rank_silver", "order": 6, "name": "シルバー到達", "desc": "ランクポイント 2001 に到達する", "icon": "assets/ui/ranks/silver.png", "trigger": "rank", "cond": {"rpAtLeast": 2001}},
 		{"id": "rank_gold", "order": 7, "name": "ゴールド到達", "desc": "ランクポイント 3001 に到達する", "icon": "assets/ui/ranks/gold.png", "trigger": "rank", "cond": {"rpAtLeast": 3001}},
 		{"id": "rank_platinum", "order": 8, "name": "プラチナ到達", "desc": "ランクポイント 4001 に到達する", "icon": "assets/ui/ranks/platinum.png", "trigger": "rank", "cond": {"rpAtLeast": 4001}},
 		{"id": "rank_master", "order": 9, "name": "マスター到達", "desc": "ランクポイント 5001 に到達する", "icon": "assets/ui/ranks/master.png", "trigger": "rank", "cond": {"rpAtLeast": 5001}},
-		{"id": "all_units", "order": 10, "name": "六芒の将", "desc": "6 種すべてのユニットについて、デッキに入れて勝利する", "icon": "assets/ui/icons/deck.svg", "trigger": "match_end", "cond": {"winsByUnitAll": 1}},
-		{"id": "challenger", "order": 11, "name": "挑戦者", "desc": "週次チャレンジで初めて勝利する", "icon": "assets/ui/icons/challenge.svg", "trigger": "match_end", "cond": {"mode": "challenge", "result": "win", "submitted": true}},
-		{"id": "champion", "order": 12, "name": "週の覇者", "desc": "自分の編成が週の最強編成に選ばれる", "icon": "assets/ui/emblem.svg", "trigger": "challenge", "cond": {"isChampion": true}}
+		{"id": "all_units", "order": 10, "name": "六芒の将", "desc": "6 種すべてのユニットについて、デッキに入れて勝利する", "icon": "assets/ui/title_badge.png", "trigger": "match_end", "cond": {"winsByUnitAll": 1}},
+		{"id": "challenger", "order": 11, "name": "挑戦者", "desc": "週次チャレンジで初めて勝利する", "icon": "assets/ui/title_badge.png", "trigger": "match_end", "cond": {"mode": "challenge", "result": "win", "submitted": true}},
+		{"id": "champion", "order": 12, "name": "週の覇者", "desc": "自分の編成が週の最強編成に選ばれる", "icon": "assets/ui/title_badge.png", "trigger": "challenge", "cond": {"isChampion": true}}
 	]
 }

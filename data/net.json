@@ -1,0 +1,5 @@
+{
+	"_note": "チャレンジ API の接続先（SERVER_SPEC §12）。baseUrl が空ならチャレンジはオフライン表示。デプロイ後に Workers の URL を記入する。",
+	"baseUrl": "",
+	"timeoutSec": 15
+}

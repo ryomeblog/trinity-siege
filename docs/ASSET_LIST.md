@@ -8,25 +8,26 @@
 ## 1. キャラクター（2.5D）
 | id | 名前 | モーション | 手段 | 状態 |
 |---|---|---|---|---|
-| guardian | ガーディアンナイト | idle, walk, attack, hit, death, victory | codex（パーツ）＋リグ | 未着手 |
-| healer | エンシェントヒーラー | idle, walk, heal, hit, death, victory | 同上 | 未着手 |
-| wizard | ハイウィザード | idle, walk, cast, attack, hit, death, victory | 同上 | 未着手 |
-| assassin | ダークアサシン | idle, run, attack, tp_out, tp_in, special, hit, death, victory | 同上 | 未着手 |
-| archer | トライデントアーチャー | idle, walk, attack, triple_shot, hit, death, victory | 同上 | 未着手 |
-| slime | レギオンスライム | idle, move, attack, hit, death | 同上（パーツ少なめ） | 未着手 |
+| guardian | ガーディアンナイト | idle, walk, attack, hit, death, victory | codex（パーツ）＋リグ | 仮 |
+| healer | エンシェントヒーラー | idle, walk, heal, hit, death, victory | 同上 | 仮 |
+| wizard | ハイウィザード | idle, walk, cast, attack, hit, death, victory | 同上 | 仮 |
+| assassin | ダークアサシン | idle, run, attack, tp_out, tp_in, special, hit, death, victory | 同上 | 仮 |
+| archer | トライデントアーチャー | idle, walk, attack, triple_shot, hit, death, victory | 同上 | 仮 |
+| slime | レギオンスライム | idle, move, attack, hit, death | 同上（パーツ少なめ） | 仮 |
+- 状態の正は `docs/csv/resources.csv`。スプライトシートは立ち絵から作った仮版で、本番はパーツをリグして `tools/bake_sprites.gd` で同じ形式に書き出す（`IMPLEMENTATION_PLAN.md` §2.9）。
 - 各ユニット：設定画（正面・背面）1 枚、パーツ画（手前 3/4・奥 3/4）、カード絵（胸像・縦長）、アイコン（顔）、カットイン用の目元（アサシンのみ）。
 - 書き出し：2 方向 × 各モーション、12fps、2 倍解像度のスプライトシート。
 
 ## 2. リーダー
 | id | 素材 | 手段 |
 |---|---|---|
-| lumia | キービジュアル（全身・大判）、構えポーズ（VS 用）、勝利ポーズ、顔アイコン | codex |
+| lumia | キービジュアル（全身・大判）、構えポーズ（VS 用）、勝利ポーズ、顔アイコン、リーダーカード絵（スカートはミニで統一） | codex |
 | 将来の 4 人 | シルエット（COMING SOON 用） | codex |
 
 ## 3. 塔・アリーナ
 | 素材 | 内容 | 手段 |
 |---|---|---|
-| 塔 | サイド・中央・メイン × 無傷・損傷・瓦礫（敵味方は色シェーダーで切替） | codex（斜め視点の立ち画）※3D 化は検討 |
+| 塔 | サイド・中央・メイン × 無傷・損傷・瓦礫（敵味方は色シェーダーで切替） | codex（斜め視点の立ち画）。ゲーム内は Sprite3D のビルボードで表示（3D モデルにはしない） |
 | 地面 | 真上視点の草地・石畳のレーン（タイル可能） | codex＋シェーダー |
 | 川・橋 | 水面（シェーダー）、橋 3 本 | 自作＋codex |
 | 遠景 | 敵の城の遠景、空、雲 | codex＋シェーダー |
@@ -39,6 +40,8 @@
 | UI アイコン（戻る・設定・速度・一時停止・再生・ステップ・レーン・列・タワー状態など 約 20） | 自作 SVG |
 | 魔法陣（ホーム・結果の背景、地面の魔法） | 自作 SVG → テクスチャ化 |
 | 書体 4 種 | Google Fonts（OFL）を同梱 |
+| コントローラーのボタン表示（A/B/X/Y/LB/RB/LT/RT/十字/Start/Select） | `tools/art/make_prompt_icons.py`（PNG） |
+| 称号バッジ（獲得・未獲得） | 同上（`assets/ui/title_badge*.png`） |
 
 ## 5. エフェクト
 | イベント | 内容 |
@@ -53,7 +56,7 @@
 | タワー | 物理弾・魔法弾、被弾の火花、崩壊（破片・煙・光） |
 | メイン崩壊 | 全画面の閃光・放射光・大量の破片 |
 | ダメージ数字 | 4 種のスタイル（物理・魔法・回復・奥義） |
-| テクスチャ | 斬撃弧、ノイズ、光条、粒子、破片、霧（codex＋シェーダー生成、約 15 枚） |
+| テクスチャ | 斬撃弧、ノイズ、光条、粒子、破片、霧など 15 枚（`tools/art/process_assets.py` で手続き生成、白基調） |
 
 ## 6. 演出（UI 側）
 ラウンド開始の帯、勝利・敗北の大見出し、カットイン枠、サドンデスの警告、遷移ワイプ。

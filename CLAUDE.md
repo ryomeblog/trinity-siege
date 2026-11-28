@@ -5,8 +5,8 @@ Godot 4.7 / GDScript / Mobile レンダラー / Jolt Physics。Windows PC 先行
 3 レーンの攻城オートバトル。5 ラウンド・コスト 10→30 で配置し、戦闘は完全オート。オフラインで成立し、サーバーは週次チャレンジのみ。
 
 ## 最優先ルール
-- 仕様は `docs/DESIGN.md` が最優先。実装前に該当章を読むこと。「暫定」は未確定の実装案。
-- 技術は `docs/TECH_ARCH.md`、見た目は `docs/ART_DIRECTION.md`、画面は `docs/UI_SPEC.md`（見た目の正はデザインキャンバス）、素材は `docs/ASSET_LIST.md` / `docs/AUDIO_LIST.md`。
+- 仕様は `docs/DESIGN.md` が最優先。実装前に該当章を読むこと。実装手順は `docs/IMPLEMENTATION_PLAN.md`、サーバーは `docs/SERVER_SPEC.md`。
+- 技術は `docs/TECH_ARCH.md`、見た目は `docs/ART_DIRECTION.md`、画面は `docs/UI_SPEC.md`（見た目の正は `docs/wireframes.html`）、素材は `docs/ASSET_LIST.md` / `docs/AUDIO_LIST.md`。
 - 戦闘ロジック（`core/`）は決定論：整数のみ・Node 非依存。乱数はダメージ ±1% だけで、シード付きの独自 PRNG を使う。
 - 調整値はデータ駆動にし、ハードコードしない。キャラ・カードの正本は `docs/csv/*.csv`（`csveditor/` で編集）。`data/units|towers|leaders.json` は `tools/build_data.gd` で生成するので直接編集しない。
 - 既存作品の素材・キャラクター・ロゴを流用しない。
