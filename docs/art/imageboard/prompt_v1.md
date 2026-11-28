@@ -1,0 +1,20 @@
+You are generating raster image boards (style exploration) for an ORIGINAL fantasy strategy game "Trinity Siege". Use your built-in image generation tool (image_gen). Do NOT write code, do NOT modify any repository file other than saving the generated PNG files listed below into `.cache/imageboard/` (create the folder if needed). Do not touch git.
+
+Shared art direction (all images):
+- High-end Japanese anime game art, clean cel shading (2-tone shadows) with crisp line art, luminous painterly lighting and bloom. Grand, elegant, stylish.
+- Palette: deep ink navy (#05080F - #0B1222) backgrounds, luminous pale gold (#E8C77A, #FFF1C9) light, ally cyan (#5FD3FF), enemy crimson (#FF3D5E) accents, arcane violet (#9B7BFF) for magic, jade (#6FE3A8) for healing.
+- Signature motif: TRIANGLES. Equilateral-triangle sigils, magic circles that contain a triangle, triangular gold ornaments.
+- Everything must be an original design. Do NOT imitate or reference any existing game, anime, franchise, character, logo or UI (no Final Fantasy, Persona, Clash Royale or similar designs).
+- ABSOLUTELY NO text, letters, numbers, logos, watermark, UI, frames or borders in any image.
+
+Generate these 4 images and save each as PNG with exactly these file names:
+
+1. `.cache/imageboard/01_leader_keyart.png` — tall portrait about 2:3 (e.g. 1024x1536 or closest). Full-body key art of the leader "Luminous Paladin": an original young holy knight (gender-neutral, elegant), silver-white plate armor with gold trim, a long flowing white-and-gold cape with a gold triangle sigil, raising a radiant longsword overhead. Behind: a huge rotating golden magic circle with a triangle inside, a vertical pillar of light, drifting gold dust. Heroic low angle. Dark navy background, character fully in frame with some space above the head.
+
+2. `.cache/imageboard/02_knight_sheet.png` — landscape about 3:2 (e.g. 1536x1024). Character turnaround sheet for the in-game 2.5D sprite of the unit "Guardian Knight": chibi-leaning proportions (about 3.5 heads tall), heavy silver armor with cyan accents, large tower shield with a triangle emblem, short sword. Show the SAME character twice side by side: (left) front three-quarter view facing the camera, (right) back three-quarter view walking away, both full body, standing on the ground, same scale, consistent design. Plain flat dark navy background, no scenery, clear silhouettes (this is a reference for cutting the character into parts for skeletal animation).
+
+3. `.cache/imageboard/03_arena.png` — wide landscape 16:9 (e.g. 1792x1024 or closest). The battlefield seen from an elevated camera looking down at about 50 degrees, perspective view. A rectangular field with THREE parallel stone-paved lanes running from the bottom (our side) to the top (enemy side). A river crosses the middle horizontally with three stone bridges, one per lane. On our side (bottom): one small elegant white-and-cyan tower at the end of each lane and a larger main castle tower at the bottom center. On the enemy side (top): matching towers in dark crimson-and-gold. Lush grass between lanes, soft magical light, a grand fantasy castle silhouette far behind the enemy side against a twilight sky. No units, no UI.
+
+4. `.cache/imageboard/04_battle_vfx.png` — wide landscape 16:9 (e.g. 1792x1024 or closest). A dramatic in-battle moment on the same kind of three-lane field from the same elevated camera: small chibi fantasy units (knights, a wizard, archers, small slimes) clash in the center lane near a bridge. A violet arcane magic circle with a triangle glows on the ground where a spell explodes in a spherical shockwave; white-gold sword slash arcs with sparks; a jade healing light pillar rising on the left lane; a cloaked assassin reappearing from shadow mist with a gold slash. Beautiful layered effects (bright flash core, glowing body, particles, soft afterglow), bloom, but the scene stays readable and uncluttered. No UI, no numbers.
+
+After saving, reply with the list of saved file paths and the pixel size of each.

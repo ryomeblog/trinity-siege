@@ -10,11 +10,13 @@
 "Challenge.dc.html":{"x":4000,"y":3000,"w":1920,"h":1080,"title":"S11 週次チャレンジ"},
 "History.dc.html":{"x":0,"y":4500,"w":1920,"h":1080,"title":"S12 履歴・リプレイ"},
 "Settings.dc.html":{"x":2000,"y":4500,"w":1920,"h":1080,"title":"S10 設定"},
-"StyleGuide.dc.html":{"x":4000,"y":4500,"w":1920,"h":1080,"title":"スタイルガイド"}
-},"order":["Main.dc.html","Leader.dc.html","Deck.dc.html","Match.dc.html","Placement.dc.html","Battle.dc.html","RoundResult.dc.html","FinalResult.dc.html","Challenge.dc.html","History.dc.html","Settings.dc.html","StyleGuide.dc.html"],
+"StyleGuide.dc.html":{"x":4000,"y":4500,"w":1920,"h":1080,"title":"スタイルガイド"},
+"ImageBoard.dc.html":{"x":0,"y":6000,"w":1920,"h":1080,"title":"イメージボード v1"}
+},"order":["Main.dc.html","Leader.dc.html","Deck.dc.html","Match.dc.html","Placement.dc.html","Battle.dc.html","RoundResult.dc.html","FinalResult.dc.html","Challenge.dc.html","History.dc.html","Settings.dc.html","StyleGuide.dc.html","ImageBoard.dc.html"],
 "notes":{
 "row1":{"x":0,"y":-300,"text":"ホーム・編成","kind":"title1","maxW":5920},
 "row2":{"x":0,"y":1200,"text":"対戦の流れ","kind":"title1","maxW":5920},
 "row3":{"x":0,"y":2700,"text":"結果・チャレンジ","kind":"title1","maxW":5920},
-"row4":{"x":0,"y":4200,"text":"履歴・設定・スタイル","kind":"title1","maxW":5920}
+"row4":{"x":0,"y":4200,"text":"履歴・設定・スタイル","kind":"title1","maxW":5920},
+"row5":{"x":0,"y":5700,"text":"イメージボード","kind":"title1","maxW":5920}
 },"designSystems":[]}
