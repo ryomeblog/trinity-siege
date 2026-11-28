@@ -1,24 +1,21 @@
 # Trinity Siege
 
-Godot 4.7 / GDScript / GL Compatibility レンダラー / Jolt Physics。
+Godot 4.7 / GDScript / Mobile レンダラー / Jolt Physics。Windows PC 先行（1920×1080 横）。
 
-> ゲーム内容は未定義。コンセプトが決まったら `docs/DESIGN.md` に書き、ここに1行で要約する。
+3 レーンの攻城オートバトル。5 ラウンド・コスト 10→30 で配置し、戦闘は完全オート。オフラインで成立し、サーバーは週次チャレンジのみ。
 
 ## 最優先ルール
 - 仕様は `docs/DESIGN.md` が最優先。実装前に該当章を読むこと。「暫定」は未確定の実装案。
+- 技術は `docs/TECH_ARCH.md`、見た目は `docs/ART_DIRECTION.md`、画面は `docs/UI_SPEC.md`（見た目の正はデザインキャンバス）、素材は `docs/ASSET_LIST.md` / `docs/AUDIO_LIST.md`。
+- 戦闘ロジック（`core/`）は決定論：整数のみ・乱数なし・Node 非依存。
 - 調整値はデータ駆動（`data/` の Resource / JSON）にし、ハードコードしない。
 - 既存作品の素材・キャラクター・ロゴを流用しない。
 - 素材を勝手に置換・削除しない。
 
-## 構成
-- `scenes/` シーン（`scenes/main/main.tscn` がメインシーン）
-- `core/` UI 非依存のゲームロジック（テスト対象）
-- `autoload/` シングルトン
-- `data/` 調整値・マスターデータ
-- `assets/` 素材
-- `docs/` 設計書
-- `tests/` テスト（`tests/run_tests.gd`）
-- `tools/` 補助スクリプト
+## 構成（詳細は docs/TECH_ARCH.md §2）
+- `core/` UI 非依存のゲームロジック（battle / match / data / replay / fixed）。テスト対象
+- `view/` 戦闘の描画・VFX　`scenes/` 画面　`ui/` 共通 UI 部品　`autoload/` シングルトン　`net/` チャレンジ API
+- `data/` マスターデータ JSON　`assets/` 素材　`docs/` 設計書　`tests/` テスト　`tools/` 補助　`server/` Cloud Functions
 - `addons/godot_mcp/` Godot MCP 連携用アドオン
 - `.godot/` はエディタ生成物。読み書き禁止。
 
@@ -26,7 +23,7 @@ Godot 4.7 / GDScript / GL Compatibility レンダラー / Jolt Physics。
 - GDScript、型ヒント必須（`var x: int`, `func f() -> void`）。
 - インデントはタブ、UTF-8、LF（`.editorconfig` / `.gitattributes` 準拠）。
 - シグナルで疎結合に。UI とゲームロジックを分離（ロジックは UI 非依存でテスト可能に）。
-- 乱数はシード付き `RandomNumberGenerator` を経由。
+- 戦闘以外の乱数（相手の抽選など）はシード付き `RandomNumberGenerator` を経由。戦闘演算では乱数を使わない。
 - 日本語 UI テキストは直書きせずデータ側に置く。
 
 ## テスト

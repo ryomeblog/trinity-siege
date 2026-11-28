@@ -1,0 +1,20 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-28T09:30:00Z"},"title":"Trinity Siege 画面設計","launch":{"view":"canvas"},"pages":[],"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1920,"h":1080,"title":"S01 ホーム"},
+"Leader.dc.html":{"x":2000,"y":0,"w":1920,"h":1080,"title":"S02 リーダー選択"},
+"Deck.dc.html":{"x":4000,"y":0,"w":1920,"h":1080,"title":"S03 デッキ編成"},
+"Match.dc.html":{"x":0,"y":1500,"w":1920,"h":1080,"title":"S05 マッチング（VS）"},
+"Placement.dc.html":{"x":2000,"y":1500,"w":1920,"h":1080,"title":"S06 配置"},
+"Battle.dc.html":{"x":4000,"y":1500,"w":1920,"h":1080,"title":"S07 戦闘"},
+"RoundResult.dc.html":{"x":0,"y":3000,"w":1920,"h":1080,"title":"S08 ラウンド結果"},
+"FinalResult.dc.html":{"x":2000,"y":3000,"w":1920,"h":1080,"title":"S09 最終結果"},
+"Challenge.dc.html":{"x":4000,"y":3000,"w":1920,"h":1080,"title":"S11 週次チャレンジ"},
+"History.dc.html":{"x":0,"y":4500,"w":1920,"h":1080,"title":"S12 履歴・リプレイ"},
+"Settings.dc.html":{"x":2000,"y":4500,"w":1920,"h":1080,"title":"S10 設定"},
+"StyleGuide.dc.html":{"x":4000,"y":4500,"w":1920,"h":1080,"title":"スタイルガイド"}
+},"order":["Main.dc.html","Leader.dc.html","Deck.dc.html","Match.dc.html","Placement.dc.html","Battle.dc.html","RoundResult.dc.html","FinalResult.dc.html","Challenge.dc.html","History.dc.html","Settings.dc.html","StyleGuide.dc.html"],
+"notes":{
+"row1":{"x":0,"y":-300,"text":"ホーム・編成","kind":"title1","maxW":5920},
+"row2":{"x":0,"y":1200,"text":"対戦の流れ","kind":"title1","maxW":5920},
+"row3":{"x":0,"y":2700,"text":"結果・チャレンジ","kind":"title1","maxW":5920},
+"row4":{"x":0,"y":4200,"text":"履歴・設定・スタイル","kind":"title1","maxW":5920}
+},"designSystems":[]}

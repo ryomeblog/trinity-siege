@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>S03 デッキ編成</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&amp;family=Dela+Gothic+One&amp;family=Oswald:wght@500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#05080F}
+a{color:#E8C77A}a:hover{color:#FFF1C9}
+.ts-root{font-family:'Zen Kaku Gothic New',sans-serif;color:#F4F1EA}
+.ts-bg{background:radial-gradient(ellipse 1100px 600px at 40% 40%, rgba(232,199,122,.16), transparent 70%),radial-gradient(ellipse 600px 600px at 100% 30%, rgba(155,123,255,.16), transparent 70%),linear-gradient(180deg,#0B1222 0%,#05080F 100%)}
+.ts-slab{clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.ts-dark{background:linear-gradient(100deg,rgba(20,30,52,.92),rgba(10,16,30,.92));border-top:1px solid rgba(232,199,122,.3)}
+.ts-gold{background:linear-gradient(100deg,#F6DE9E,#E8C77A 45%,#B98E43);color:#0B1222}
+.ts-en{font-family:'Oswald',sans-serif;font-style:italic}
+.ts-jp{font-family:'Dela Gothic One',sans-serif}
+.ts-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ts-card{clip-path:polygon(0 0,100% 0,100% calc(100% - 34px),calc(100% - 34px) 100%,0 100%);transition:transform .2s}
+.ts-card-on{background:linear-gradient(180deg,rgba(232,199,122,.22),rgba(14,22,40,.95) 55%);box-shadow:inset 0 0 0 2px #E8C77A}
+.ts-card-off{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(10,14,26,.95) 55%);box-shadow:inset 0 0 0 1px rgba(244,241,234,.18);filter:saturate(.3) brightness(.7)}
+.ts-panel{background:linear-gradient(160deg,rgba(18,28,50,.9),rgba(8,12,24,.94));border:1px solid rgba(232,199,122,.28);clip-path:polygon(0 0,calc(100% - 40px) 0,100% 40px,100% 100%,40px 100%,0 calc(100% - 40px))}
+.ts-stat{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(244,241,234,.12);padding:9px 0}
+</style>
+</helmet>
+<div class="ts-root ts-bg" style="width:1920px;height:1080px;position:relative;overflow:hidden">
+ <div style="position:absolute;left:0;top:44px;display:flex;align-items:center;gap:28px">
+  <a href="Main.dc.html" class="ts-slab ts-dark" style="height:64px;width:150px;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-size:18px"><span class="ts-tri" style="width:14px;height:12px;background:#E8C77A;transform:rotate(-90deg)"></span>戻る</a>
+  <div>
+   <div class="ts-en" style="font-size:64px;font-weight:700;line-height:1;color:#FFF1C9">DECK</div>
+   <div class="ts-jp" style="font-size:18px;letter-spacing:.4em;color:#E8C77A">デッキ編成　6種から5種</div>
+  </div>
+ </div>
+ <div style="position:absolute;left:640px;top:62px;display:flex;align-items:center;gap:14px;font-size:16px;color:rgba(244,241,234,.75)">
+  <span class="ts-tri" style="width:16px;height:14px;background:#5FD3FF"></span>リーダー：ルミナス・パラディン
+ </div>
+
+ <!-- cards -->
+ <div role="list" aria-label="ユニット一覧" style="position:absolute;left:72px;top:190px;width:1180px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 30px">
+  <sc-for list="{{ units }}" as="u" hint-placeholder-count="6">
+   <button role="listitem" class="ts-card {{ u.cls }}" style="height:340px;border:0;color:#F4F1EA;text-align:left;padding:0;position:relative;cursor:pointer;transform:{{ u.tilt }}" aria-pressed="{{ u.on }}">
+    <span style="position:absolute;left:18px;top:16px;width:58px;height:58px;background:#0B1222;border:2px solid #E8C77A;transform:rotate(45deg);display:flex;align-items:center;justify-content:center"><span class="ts-en" style="transform:rotate(-45deg);font-size:30px;font-weight:700;color:#E8C77A">{{ u.cost }}</span></span>
+    <span style="position:absolute;right:20px;top:20px;font-size:13px;letter-spacing:.15em;color:rgba(244,241,234,.7)">{{ u.role }}</span>
+    <span style="position:absolute;left:96px;right:24px;top:70px;height:150px;border:1px dashed rgba(255,241,201,.3);display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(255,241,201,.55)">[カードイラスト]</span>
+    <span style="position:absolute;left:28px;right:28px;bottom:26px">
+     <span class="ts-en" style="display:block;font-size:15px;letter-spacing:.2em;color:#E8C77A">{{ u.en }}</span>
+     <span class="ts-jp" style="display:block;font-size:28px;line-height:1.25">{{ u.name }}</span>
+     <span class="ts-en" style="display:block;font-size:17px;color:rgba(244,241,234,.8);margin-top:4px">HP {{ u.hp }}　ATK {{ u.atk }}</span>
+    </span>
+    <sc-if value="{{ u.on }}" hint-placeholder-val="{{ true }}">
+     <span style="position:absolute;right:0;bottom:0;width:70px;height:70px;background:#E8C77A;clip-path:polygon(100% 0,100% 100%,0 100%);display:flex;align-items:flex-end;justify-content:flex-end;padding:6px 10px;box-sizing:border-box"><span class="ts-en" style="color:#0B1222;font-size:24px;font-weight:700">{{ u.slot }}</span></span>
+    </sc-if>
+   </button>
+  </sc-for>
+ </div>
+
+ <!-- detail -->
+ <section class="ts-panel" aria-label="ユニット詳細" style="position:absolute;right:72px;top:160px;width:540px;height:720px;padding:40px 46px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start">
+   <div>
+    <div class="ts-en" style="font-size:16px;letter-spacing:.25em;color:#9B7BFF">HIGH WIZARD</div>
+    <div class="ts-jp" style="font-size:40px;line-height:1.2">ハイウィザード</div>
+   </div>
+   <div style="text-align:center"><div class="ts-en" style="font-size:54px;font-weight:700;line-height:1;color:#E8C77A">5</div><div style="font-size:12px;letter-spacing:.2em">COST</div></div>
+  </div>
+  <p style="margin:0;font-size:16px;line-height:1.8;color:rgba(244,241,234,.85)">最寄りの敵を中心に半径1.8の範囲魔法。対象数無制限で、スライムを一撃で倒す。アサシンに弱い。</p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;font-size:16px">
+   <div class="ts-stat"><span>HP</span><span class="ts-en" style="font-size:22px">720</span></div>
+   <div class="ts-stat"><span>攻撃</span><span class="ts-en" style="font-size:22px;color:#B9A4FF">340 魔法</span></div>
+   <div class="ts-stat"><span>攻撃間隔</span><span class="ts-en" style="font-size:22px">1.4s</span></div>
+   <div class="ts-stat"><span>移動速度</span><span class="ts-en" style="font-size:22px">1.0</span></div>
+   <div class="ts-stat"><span>射程</span><span class="ts-en" style="font-size:22px">6.0</span></div>
+   <div class="ts-stat"><span>範囲</span><span class="ts-en" style="font-size:22px">r 1.8</span></div>
+   <div class="ts-stat"><span>物理耐性</span><span class="ts-en" style="font-size:22px">0%</span></div>
+   <div class="ts-stat"><span>魔法耐性</span><span class="ts-en" style="font-size:22px">20%</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+   <div style="background:rgba(95,211,255,.10);border-left:3px solid #5FD3FF;padding:12px 14px"><div style="font-size:13px;letter-spacing:.2em;color:#5FD3FF">得意</div><div style="font-size:16px;margin-top:4px">スライム・密集した敵</div></div>
+   <div style="background:rgba(255,61,94,.10);border-left:3px solid #FF3D5E;padding:12px 14px"><div style="font-size:13px;letter-spacing:.2em;color:#FF8FA2">苦手</div><div style="font-size:16px;margin-top:4px">アサシン</div></div>
+  </div>
+  <div style="background:rgba(232,199,122,.08);padding:14px 16px;font-size:15px;line-height:1.7"><span style="color:#E8C77A;font-weight:700">相性の良い組み合わせ</span><br>ナイト＋ウィザード（コスト10）：前衛が受け、範囲魔法で一掃</div>
+ </section>
+
+ <!-- deck bar -->
+ <div style="position:absolute;left:72px;bottom:56px;width:1180px;height:120px;display:flex;align-items:center;gap:16px">
+  <div style="width:180px"><div class="ts-en" style="font-size:44px;font-weight:700;line-height:1;color:#FFF1C9">5<span style="font-size:26px;color:rgba(244,241,234,.6)"> / 5</span></div><div style="font-size:14px;letter-spacing:.2em;color:rgba(244,241,234,.7)">選択中</div></div>
+  <sc-for list="{{ slots }}" as="s" hint-placeholder-count="5">
+   <div style="width:140px;height:96px;background:rgba(232,199,122,.10);border:1px solid rgba(232,199,122,.5);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">{{ s }}</div>
+  </sc-for>
+ </div>
+ <a href="Main.dc.html" class="ts-slab ts-gold" style="position:absolute;right:72px;bottom:64px;width:540px;height:100px;display:flex;align-items:center;justify-content:center;gap:20px;text-decoration:none;box-shadow:0 0 50px rgba(232,199,122,.45)">
+  <span class="ts-en" style="font-size:48px;font-weight:700">SAVE</span><span class="ts-jp" style="font-size:20px;letter-spacing:.3em">保存</span>
+ </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+const raw = [
+ ['ガーディアンナイト','GUARDIAN KNIGHT',5,'4200','240','前衛・建物狙い',true,1],
+ ['エンシェントヒーラー','ANCIENT HEALER',3,'520','—','回復',true,2],
+ ['ハイウィザード','HIGH WIZARD',5,'720','340','範囲魔法',true,3],
+ ['ダークアサシン','DARK ASSASSIN',4,'100','480','転移奇襲',true,4],
+ ['トライデントアーチャー','TRIDENT ARCHER',4,'560','110×3','三連射',true,5],
+ ['レギオンスライム','LEGION SLIME',3,'280×10','40×10','群体',false,0]
+];
+const tilts = ['rotate(-1.2deg)','rotate(0.8deg)','rotate(-0.4deg) translateY(-6px)','rotate(1deg)','rotate(-0.8deg)','rotate(0.6deg)'];
+const units = raw.map((r, i) => ({ name: r[0], en: r[1], cost: r[2], hp: r[3], atk: r[4], role: r[5], on: r[6], slot: r[7], cls: r[6] ? 'ts-card-on' : 'ts-card-off', tilt: tilts[i] }));
+return { units, slots: ['ナイト','ヒーラー','ウィザード','アサシン','アーチャー'] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # Trinity Siege — 開発準備：必要なもの一覧 v0.1
 
+> **2026-11-28 追記：§7 の決定を反映済み。** PC（Windows）先行・横 1920×1080、Mobile レンダラー、オフラインで成立（サーバーは週次チャレンジのみ・静的チェック）、キャラはパーツ＋骨。§2 の提案は DESIGN v0.2 に採用。以降の正は DESIGN / TECH_ARCH / ART_DIRECTION / UI_SPEC / ASSET_LIST / AUDIO_LIST。本書は経緯として残す。
+
 GAME_CONCEPT.md / DESIGN.md v0.1 / wireframes.html を読んだうえで、開発を始める前に**決める・書く・作る**必要があるものを整理した。
 「→ 決定待ち」はオーナー判断が必要な項目（§7 にまとめて再掲）。
 

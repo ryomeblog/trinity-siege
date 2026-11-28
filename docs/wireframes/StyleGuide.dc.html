@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>スタイルガイド</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&amp;family=Dela+Gothic+One&amp;family=Oswald:wght@500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#05080F}
+a{color:#E8C77A}a:hover{color:#FFF1C9}
+.ts-root{font-family:'Zen Kaku Gothic New',sans-serif;color:#F4F1EA}
+.ts-en{font-family:'Oswald',sans-serif;font-style:italic}
+.ts-jp{font-family:'Dela Gothic One',sans-serif}
+.ts-serif{font-family:'Cinzel',serif}
+.ts-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ts-slab{clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.ts-gold{background:linear-gradient(100deg,#F6DE9E,#E8C77A 45%,#B98E43);color:#0B1222}
+.ts-dark{background:linear-gradient(100deg,rgba(20,30,52,.92),rgba(10,16,30,.92));border-top:1px solid rgba(232,199,122,.3)}
+.ts-red{background:linear-gradient(100deg,#FF6B86,#FF3D5E 50%,#B81E3C);color:#FFF}
+.ts-panel{background:linear-gradient(160deg,rgba(18,28,50,.9),rgba(8,12,24,.94));border:1px solid rgba(232,199,122,.28);clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,28px 100%,0 calc(100% - 28px))}
+.ts-h{font-family:'Oswald',sans-serif;font-style:italic;font-size:20px;letter-spacing:.3em;color:#E8C77A;margin:0 0 14px}
+.ts-sw{height:96px;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;box-sizing:border-box;font-size:13px}
+</style>
+</helmet>
+<div class="ts-root" style="width:1920px;height:1080px;position:relative;overflow:hidden;background:linear-gradient(180deg,#0B1222,#05080F);padding:64px 72px;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 56px;align-content:start">
+ <!-- concept -->
+ <section style="grid-column:span 3;display:flex;align-items:flex-end;gap:40px">
+  <div>
+   <div class="ts-serif" style="font-size:44px;font-weight:800;letter-spacing:.14em;color:#FFF1C9">TRINITY SIEGE — LOOK</div>
+   <div style="font-size:18px;color:rgba(244,241,234,.8);margin-top:6px">光の荘厳（FF）× 斜めの切れ味（P5）× ソシャゲの壮大さ。戦闘中は引き算。モチーフは「三角」。</div>
+  </div>
+ </section>
+
+ <!-- colors -->
+ <section>
+  <h2 class="ts-h">COLOR</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+   <div class="ts-sw" style="background:#05080F;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)">Ink<br>#05080F</div>
+   <div class="ts-sw" style="background:#0B1222">Navy<br>#0B1222</div>
+   <div class="ts-sw" style="background:#E8C77A;color:#0B1222">Gold<br>#E8C77A</div>
+   <div class="ts-sw" style="background:#FFF1C9;color:#0B1222">Light<br>#FFF1C9</div>
+   <div class="ts-sw" style="background:#5FD3FF;color:#0B1222">味方<br>#5FD3FF</div>
+   <div class="ts-sw" style="background:#FF3D5E">敵・挑戦<br>#FF3D5E</div>
+   <div class="ts-sw" style="background:#9B7BFF">魔法<br>#9B7BFF</div>
+   <div class="ts-sw" style="background:#6FE3A8;color:#0B1222">回復<br>#6FE3A8</div>
+  </div>
+  <p style="font-size:14px;line-height:1.7;color:rgba(244,241,234,.75)">味方と敵は色相だけでなく明度・形（塔の輪郭、HPバー位置）でも区別する。</p>
+ </section>
+
+ <!-- type -->
+ <section>
+  <h2 class="ts-h">TYPE</h2>
+  <div class="ts-serif" style="font-size:40px;font-weight:800;color:#FFF1C9">VICTORY</div>
+  <div style="font-size:13px;color:rgba(244,241,234,.6);margin-bottom:10px">Cinzel：ロゴ・勝利など荘厳な場面だけ</div>
+  <div class="ts-en" style="font-size:56px;font-weight:700;line-height:1">BATTLE 0:47</div>
+  <div style="font-size:13px;color:rgba(244,241,234,.6);margin-bottom:10px">Oswald Italic：英字見出し・数値（P5 的な勢い）</div>
+  <div class="ts-jp" style="font-size:32px">ラウンド勝利</div>
+  <div style="font-size:13px;color:rgba(244,241,234,.6);margin-bottom:10px">Dela Gothic One：和文見出し</div>
+  <div style="font-size:18px">本文 Zen Kaku Gothic New　18px / 行間 1.7</div>
+ </section>
+
+ <!-- components -->
+ <section>
+  <h2 class="ts-h">COMPONENTS</h2>
+  <div style="display:flex;flex-direction:column;gap:12px">
+   <button class="ts-slab ts-gold" style="height:76px;border:0;font:inherit;cursor:pointer"><span class="ts-en" style="font-size:36px;font-weight:700">PRIMARY</span>　主要行動（1画面に1つ）</button>
+   <button class="ts-slab ts-dark" style="height:64px;border:0;font:inherit;color:#F4F1EA;font-size:18px;cursor:pointer">セカンダリ</button>
+   <button class="ts-slab ts-red" style="height:64px;border:0;font:inherit;cursor:pointer"><span class="ts-en" style="font-size:28px;font-weight:700">CHALLENGE</span>　チャレンジ専用</button>
+   <div class="ts-panel" style="height:80px;display:flex;align-items:center;padding:0 28px;font-size:15px">パネル：角を対角に2か所カット</div>
+  </div>
+ </section>
+
+ <!-- motifs -->
+ <section>
+  <h2 class="ts-h">MOTIF</h2>
+  <div style="display:flex;gap:28px;align-items:center">
+   <svg role="img" aria-label="三角の紋章" viewBox="0 0 60 60" style="width:96px;height:96px"><polygon points="30,3 57,54 3,54" fill="none" stroke="#E8C77A" stroke-width="2.5"></polygon><polygon points="30,22 43,46 17,46" fill="#E8C77A"></polygon></svg>
+   <svg role="img" aria-label="魔法陣" viewBox="0 0 800 800" style="width:140px;height:140px"><g fill="none" stroke="#E8C77A"><circle cx="400" cy="400" r="380" stroke-width="10"></circle><circle cx="400" cy="400" r="330" stroke-width="6" stroke-dasharray="10 40"></circle><polygon points="400,60 694,570 106,570" stroke-width="12"></polygon><circle cx="400" cy="400" r="160" stroke-width="6"></circle></g></svg>
+   <div style="font-size:14px;line-height:1.8;color:rgba(244,241,234,.85)">三角＝3レーン。<br>ボタン斜辺・遷移ワイプ・<br>魔法陣・残り回数表示に使う。</div>
+  </div>
+ </section>
+
+ <!-- motion -->
+ <section>
+  <h2 class="ts-h">MOTION</h2>
+  <div style="font-size:15px;line-height:1.9;color:rgba(244,241,234,.88)">
+   画面遷移：斜め三角ワイプ 0.30s（ease-out）<br>
+   ボタン押下：縮小 0.96 ＋ 金の閃光 0.12s<br>
+   ラウンド開始：帯が斜めに走る → 「ROUND n」0.9s<br>
+   カットイン：奥義・ラウンド勝利のみ 0.6s（設定でオフ可）<br>
+   ヒットストップ／画面揺れ：表示のみ。判定に影響しない
+  </div>
+ </section>
+
+ <!-- vfx -->
+ <section>
+  <h2 class="ts-h">VFX LANGUAGE</h2>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:14px;line-height:1.6">
+   <div style="border-left:3px solid #FFF1C9;padding-left:10px"><b>物理</b><br>白金の斬撃弧・火花</div>
+   <div style="border-left:3px solid #9B7BFF;padding-left:10px"><b>魔法</b><br>青紫の紋章・地面の魔法陣</div>
+   <div style="border-left:3px solid #6FE3A8;padding-left:10px"><b>回復</b><br>翠金の光柱・上昇する粒</div>
+   <div style="border-left:3px solid #FFE08A;padding-left:10px"><b>奥義・破壊</b><br>閃光→本体→粒子→残光の4層</div>
+  </div>
+  <p style="font-size:13px;color:rgba(244,241,234,.65);margin-top:12px">参照作品の固有の配色・UI・ロゴは使わない（雰囲気のみ参考）。</p>
+ </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

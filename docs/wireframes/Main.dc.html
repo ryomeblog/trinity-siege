@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>S01 ホーム</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&amp;family=Dela+Gothic+One&amp;family=Oswald:wght@500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#05080F}
+a{color:#E8C77A}a:hover{color:#FFF1C9}
+.ts-root{font-family:'Zen Kaku Gothic New',sans-serif;color:#F4F1EA}
+.ts-bg{background:
+ radial-gradient(ellipse 900px 700px at 32% 46%, rgba(232,199,122,.30), transparent 70%),
+ radial-gradient(ellipse 600px 900px at 30% 110%, rgba(95,211,255,.18), transparent 70%),
+ radial-gradient(ellipse 700px 500px at 95% 10%, rgba(155,123,255,.16), transparent 70%),
+ linear-gradient(180deg,#0B1222 0%,#05080F 100%)}
+.ts-dust{background-image:radial-gradient(circle,rgba(255,241,201,.55) 1px,transparent 1.6px),radial-gradient(circle,rgba(95,211,255,.35) 1px,transparent 1.6px);background-size:140px 120px,90px 170px;background-position:0 0,40px 60px;opacity:.5}
+.ts-shaft{background:repeating-linear-gradient(105deg,transparent 0 120px,rgba(255,241,201,.05) 120px 150px,transparent 150px 260px)}
+.ts-spin{animation:tsSpin 90s linear infinite;transform-origin:50% 50%}
+.ts-spin-r{animation:tsSpin 140s linear infinite reverse;transform-origin:50% 50%}
+@keyframes tsSpin{to{transform:rotate(360deg)}}
+.ts-pillar{background:linear-gradient(90deg,transparent,rgba(255,241,201,.0) 20%,rgba(255,241,201,.55) 50%,rgba(255,241,201,0) 80%,transparent);filter:blur(6px)}
+.ts-slab{clip-path:polygon(28px 0,100% 0,calc(100% - 28px) 100%,0 100%)}
+.ts-slab-main{background:linear-gradient(100deg,#F6DE9E 0%,#E8C77A 45%,#B98E43 100%);box-shadow:0 0 60px rgba(232,199,122,.45)}
+.ts-slab-dark{background:linear-gradient(100deg,rgba(20,30,52,.92),rgba(10,16,30,.92));border-top:1px solid rgba(232,199,122,.35)}
+.ts-slab-dark:hover{background:linear-gradient(100deg,rgba(34,48,80,.95),rgba(14,22,40,.95))}
+.ts-en{font-family:'Oswald',sans-serif;font-style:italic;letter-spacing:.02em}
+.ts-jp-display{font-family:'Dela Gothic One',sans-serif}
+.ts-logo{font-family:'Cinzel',serif;letter-spacing:.18em}
+.ts-glowtext{text-shadow:0 0 18px rgba(232,199,122,.7),0 0 2px #FFF1C9}
+.ts-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ts-ticker{clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+</style>
+</helmet>
+<div class="ts-root ts-bg" style="width:1920px;height:1080px;position:relative;overflow:hidden">
+ <div class="ts-shaft" style="position:absolute;inset:0"></div>
+ <div class="ts-dust" style="position:absolute;inset:0"></div>
+
+ <!-- magic circle behind leader -->
+ <svg class="ts-spin" aria-hidden="true" viewBox="0 0 800 800" style="position:absolute;left:180px;top:120px;width:820px;height:820px;opacity:.55">
+  <g fill="none" stroke="#E8C77A">
+   <circle cx="400" cy="400" r="390" stroke-width="1.5"></circle>
+   <circle cx="400" cy="400" r="360" stroke-width="0.8" stroke-dasharray="2 10"></circle>
+   <circle cx="400" cy="400" r="300" stroke-width="2"></circle>
+   <polygon points="400,40 712,580 88,580" stroke-width="2"></polygon>
+   <polygon points="400,760 88,220 712,220" stroke-width="1" opacity=".6"></polygon>
+   <circle cx="400" cy="400" r="160" stroke-width="1"></circle>
+  </g>
+ </svg>
+ <svg class="ts-spin-r" aria-hidden="true" viewBox="0 0 800 800" style="position:absolute;left:330px;top:270px;width:520px;height:520px;opacity:.45">
+  <g fill="none" stroke="#5FD3FF">
+   <circle cx="400" cy="400" r="380" stroke-width="1" stroke-dasharray="40 14 4 14"></circle>
+   <circle cx="400" cy="400" r="330" stroke-width="1"></circle>
+  </g>
+ </svg>
+ <div class="ts-pillar" style="position:absolute;left:470px;top:-40px;width:240px;height:1160px"></div>
+
+ <!-- leader key art placeholder -->
+ <div style="position:absolute;left:250px;top:150px;width:680px;height:930px;display:flex;align-items:flex-end;justify-content:center">
+  <div style="width:520px;height:860px;border:1px dashed rgba(255,241,201,.35);border-bottom:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,241,201,.04),rgba(255,241,201,.10))">
+   <span style="font-size:20px;letter-spacing:.2em;color:rgba(255,241,201,.6)">[リーダー キービジュアル：全身立ち絵]</span>
+  </div>
+ </div>
+ <div style="position:absolute;left:96px;top:300px;writing-mode:vertical-rl;font-family:'Cinzel',serif;font-size:22px;letter-spacing:.6em;color:rgba(232,199,122,.7)">LUMINOUS PALADIN</div>
+
+ <!-- logo -->
+ <div style="position:absolute;left:72px;top:56px;display:flex;align-items:center;gap:20px">
+  <svg aria-hidden="true" viewBox="0 0 60 60" style="width:56px;height:56px"><polygon points="30,3 57,54 3,54" fill="none" stroke="#E8C77A" stroke-width="3"></polygon><polygon points="30,22 43,46 17,46" fill="#E8C77A"></polygon></svg>
+  <div>
+   <div class="ts-logo ts-glowtext" style="font-size:40px;font-weight:800;color:#FFF1C9;line-height:1">TRINITY SIEGE</div>
+   <div style="font-size:14px;letter-spacing:.5em;color:rgba(244,241,234,.7);margin-top:6px">三つの戦線、ひとつの王冠。</div>
+  </div>
+ </div>
+
+ <!-- player plate -->
+ <div class="ts-slab ts-slab-dark" style="position:absolute;right:72px;top:52px;width:430px;height:76px;display:flex;align-items:center;gap:20px;padding:0 44px;box-sizing:border-box">
+  <div class="ts-tri" style="width:34px;height:30px;background:#5FD3FF"></div>
+  <div style="flex:1">
+   <div style="font-size:22px;font-weight:700">[プレイヤー名]</div>
+   <div class="ts-en" style="font-size:15px;color:#E8C77A">RATE [1500]</div>
+  </div>
+  <button aria-label="設定" style="width:48px;height:48px;border:1px solid rgba(232,199,122,.5);background:transparent;color:#E8C77A;border-radius:0;transform:rotate(45deg);cursor:pointer">
+   <svg aria-hidden="true" viewBox="0 0 24 24" style="width:22px;height:22px;transform:rotate(-45deg)" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>
+  </button>
+ </div>
+
+ <!-- menu -->
+ <nav aria-label="メインメニュー" style="position:absolute;right:0;top:210px;width:900px;display:flex;flex-direction:column;gap:22px;align-items:flex-end">
+  <a href="Match.dc.html" class="ts-slab ts-slab-main" style="width:860px;height:210px;display:flex;align-items:center;gap:36px;padding:0 120px 0 90px;box-sizing:border-box;text-decoration:none;color:#0B1222;transform:rotate(-3deg);transform-origin:100% 50%">
+   <div style="flex:1">
+    <div class="ts-en" style="font-size:132px;font-weight:700;line-height:.9">BATTLE</div>
+    <div class="ts-jp-display" style="font-size:26px;letter-spacing:.3em;margin-top:6px">対 戦</div>
+   </div>
+   <div style="text-align:right;font-size:18px;font-weight:700;line-height:1.6">5ラウンド・3勝先取<br><span class="ts-en" style="font-size:22px">COST 10 → 30</span></div>
+  </a>
+  <a href="Challenge.dc.html" class="ts-slab ts-slab-dark" style="width:780px;height:150px;display:flex;align-items:center;gap:30px;padding:0 110px 0 80px;box-sizing:border-box;text-decoration:none;color:#F4F1EA;box-shadow:inset 6px 0 0 #FF3D5E">
+   <div style="flex:1">
+    <div class="ts-en" style="font-size:72px;font-weight:700;line-height:.95;color:#FF8FA2">CHALLENGE</div>
+    <div class="ts-jp-display" style="font-size:20px;letter-spacing:.25em">週次チャレンジ</div>
+   </div>
+   <div style="text-align:right">
+    <div style="display:flex;gap:8px;justify-content:flex-end" aria-label="残り挑戦回数 5回中5回">
+     <span class="ts-tri" style="width:22px;height:20px;background:#FF3D5E"></span><span class="ts-tri" style="width:22px;height:20px;background:#FF3D5E"></span><span class="ts-tri" style="width:22px;height:20px;background:#FF3D5E"></span><span class="ts-tri" style="width:22px;height:20px;background:#FF3D5E"></span><span class="ts-tri" style="width:22px;height:20px;background:#FF3D5E"></span>
+    </div>
+    <div style="font-size:16px;margin-top:10px;color:rgba(244,241,234,.8)">締切まで <span class="ts-en" style="font-size:22px;color:#F4F1EA">[2D 14:22]</span></div>
+   </div>
+  </a>
+  <div style="display:flex;gap:18px;padding-right:72px">
+   <a href="Deck.dc.html" class="ts-slab ts-slab-dark" style="width:330px;height:118px;display:flex;flex-direction:column;justify-content:center;padding:0 60px;box-sizing:border-box;text-decoration:none;color:#F4F1EA">
+    <span class="ts-en" style="font-size:46px;font-weight:700;line-height:1;color:#E8C77A">DECK</span>
+    <span style="font-size:17px;letter-spacing:.2em">デッキ編成</span>
+   </a>
+   <a href="History.dc.html" class="ts-slab ts-slab-dark" style="width:330px;height:118px;display:flex;flex-direction:column;justify-content:center;padding:0 60px;box-sizing:border-box;text-decoration:none;color:#F4F1EA">
+    <span class="ts-en" style="font-size:46px;font-weight:700;line-height:1;color:#E8C77A">HISTORY</span>
+    <span style="font-size:17px;letter-spacing:.2em">履歴・リプレイ</span>
+   </a>
+  </div>
+  <a href="Leader.dc.html" style="margin-right:96px;font-size:17px;letter-spacing:.15em;text-decoration:none;display:flex;align-items:center;gap:12px">
+   <span class="ts-tri" style="width:12px;height:11px;background:#E8C77A;transform:rotate(90deg)"></span>リーダー：ルミナス・パラディン　変更
+  </a>
+ </nav>
+
+ <!-- bottom ticker -->
+ <div class="ts-ticker" style="position:absolute;left:0;bottom:48px;width:1180px;height:56px;background:linear-gradient(90deg,rgba(255,61,94,.85),rgba(255,61,94,.55));display:flex;align-items:center;gap:24px;padding:0 72px;box-sizing:border-box">
+  <span class="ts-en" style="font-size:22px;font-weight:700;letter-spacing:.1em">THIS WEEK'S CHAMPION</span>
+  <span style="font-size:18px">今週の最強編成：[チャンピオン名]　／　挑戦者 [N] 人　／　撃破 [N] 人</span>
+ </div>
+ <div style="position:absolute;right:72px;bottom:56px;font-size:13px;letter-spacing:.2em;color:rgba(244,241,234,.45)">RULES v[1.0.0]</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>S12 履歴・リプレイ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&amp;family=Dela+Gothic+One&amp;family=Oswald:wght@500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#05080F}
+a{color:#E8C77A}a:hover{color:#FFF1C9}
+.ts-root{font-family:'Zen Kaku Gothic New',sans-serif;color:#F4F1EA}
+.ts-en{font-family:'Oswald',sans-serif;font-style:italic}
+.ts-jp{font-family:'Dela Gothic One',sans-serif}
+.ts-bg{background:radial-gradient(ellipse 900px 700px at 70% 50%, rgba(232,199,122,.12), transparent 70%),linear-gradient(180deg,#0B1222,#05080F)}
+.ts-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ts-slab{clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.ts-dark{background:linear-gradient(100deg,rgba(20,30,52,.92),rgba(10,16,30,.92));border-top:1px solid rgba(232,199,122,.3)}
+.ts-tab{border:0;font:inherit;cursor:pointer;height:56px;padding:0 34px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.ts-item{clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.ts-rbtn{border:0;font:inherit;cursor:pointer;height:44px;min-width:64px;color:#F4F1EA}
+.ts-view{background:linear-gradient(180deg,rgba(255,61,94,.12),transparent 35%,transparent 65%,rgba(95,211,255,.12)),linear-gradient(180deg,#2C3B2E,#1E2D25 50%,#2A3A2D);box-shadow:0 0 0 1px rgba(232,199,122,.35)}
+.ts-ctl{border:0;font:inherit;cursor:pointer;width:64px;height:56px;color:#F4F1EA;background:rgba(20,30,52,.9);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+</style>
+</helmet>
+<div class="ts-root ts-bg" style="width:1920px;height:1080px;position:relative;overflow:hidden">
+ <div style="position:absolute;left:0;top:44px;display:flex;align-items:center;gap:28px">
+  <a href="Main.dc.html" class="ts-slab ts-dark" style="height:64px;width:150px;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-size:18px"><span class="ts-tri" style="width:14px;height:12px;background:#E8C77A;transform:rotate(-90deg)"></span>戻る</a>
+  <div>
+   <div class="ts-en" style="font-size:64px;font-weight:700;line-height:1;color:#FFF1C9">HISTORY</div>
+   <div class="ts-jp" style="font-size:18px;letter-spacing:.4em;color:#E8C77A">履歴・リプレイ</div>
+  </div>
+ </div>
+
+ <!-- list -->
+ <section aria-label="対戦履歴" style="position:absolute;left:72px;top:190px;width:640px;height:850px;display:flex;flex-direction:column;gap:10px">
+  <div role="tablist" style="display:flex;gap:8px;margin-bottom:8px">
+   <button role="tab" aria-selected="true" class="ts-tab" style="background:linear-gradient(100deg,#F6DE9E,#E8C77A);color:#0B1222;font-weight:700">通常対戦</button>
+   <button role="tab" aria-selected="false" class="ts-tab" style="background:rgba(20,30,52,.9);color:#F4F1EA">チャレンジ</button>
+   <button role="tab" aria-selected="false" class="ts-tab" style="background:rgba(20,30,52,.9);color:#F4F1EA">挑戦者の記録</button>
+  </div>
+  <div class="ts-item" style="background:linear-gradient(90deg,rgba(232,199,122,.22),rgba(232,199,122,.05));box-shadow:inset 4px 0 0 #E8C77A;padding:18px 24px">
+   <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:20px;font-weight:700">vs [対戦相手名]</span><span class="ts-en" style="font-size:28px;font-weight:700;color:#5FD3FF">WIN 3—1</span></div>
+   <div style="font-size:14px;color:rgba(244,241,234,.65);margin-top:2px">[日時]　レート [1518]（+18）</div>
+   <div role="group" aria-label="ラウンド選択" style="display:flex;gap:8px;margin-top:14px">
+    <button class="ts-rbtn" style="background:rgba(95,211,255,.25)">R1</button>
+    <button class="ts-rbtn" style="background:#5FD3FF;color:#0B1222;font-weight:700" aria-pressed="true">R2</button>
+    <button class="ts-rbtn" style="background:rgba(255,61,94,.25)">R3</button>
+    <button class="ts-rbtn" style="background:rgba(95,211,255,.25)">R4</button>
+    <button class="ts-rbtn" disabled style="background:rgba(255,255,255,.04);color:rgba(244,241,234,.35)">R5</button>
+   </div>
+  </div>
+  <sc-for list="{{ items }}" as="it" hint-placeholder-count="5">
+   <div class="ts-item" style="background:rgba(20,30,52,.75);padding:16px 24px;display:flex;justify-content:space-between;align-items:center">
+    <span><span style="font-size:18px;font-weight:700">vs {{ it.name }}</span><br><span style="font-size:13px;color:rgba(244,241,234,.6)">[日時]</span></span>
+    <span class="ts-en" style="font-size:24px;font-weight:700;color:{{ it.c }}">{{ it.res }}</span>
+   </div>
+  </sc-for>
+  <div style="font-size:13px;color:rgba(244,241,234,.55);margin-top:auto">端末内に直近 [50] 試合を保存。チャレンジ挑戦者の記録はサーバーから取得。</div>
+ </section>
+
+ <!-- viewer -->
+ <section aria-label="リプレイ" style="position:absolute;right:72px;top:150px;width:1060px;height:890px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline">
+   <div><span class="ts-en" style="font-size:24px;letter-spacing:.3em;color:#E8C77A">REPLAY</span><span style="font-size:18px;margin-left:16px">ROUND 2　vs [対戦相手名]</span></div>
+   <span style="font-size:14px;color:rgba(244,241,234,.6)">ルール v[1.0.0]</span>
+  </div>
+  <div class="ts-view" style="position:relative;margin-top:14px;height:620px;display:flex;align-items:center;justify-content:center">
+   <span style="font-size:16px;letter-spacing:.2em;color:rgba(255,241,201,.65)">[戦闘画面（S07）と同じ描画。HUD は再生用に置き換え]</span>
+   <div style="position:absolute;left:24px;top:20px;font-size:14px;line-height:1.8;background:rgba(5,8,15,.7);padding:10px 14px">
+    <div><span class="ts-en" style="color:#5FD3FF">0:41</span>　左レーン塔を破壊</div>
+    <div><span class="ts-en" style="color:#FFE08A">0:47</span>　アサシン SHADOW STRIKE</div>
+   </div>
+  </div>
+  <!-- timeline -->
+  <div style="margin-top:22px;position:relative;height:40px">
+   <div style="position:absolute;left:0;right:0;top:18px;height:4px;background:rgba(244,241,234,.18)"></div>
+   <div style="position:absolute;left:0;width:52%;top:18px;height:4px;background:linear-gradient(90deg,#E8C77A,#FFF1C9)"></div>
+   <div style="position:absolute;left:calc(45% - 7px);top:6px;width:14px;height:14px;background:#5FD3FF;transform:rotate(45deg)" title="タワー破壊"></div>
+   <div style="position:absolute;left:calc(70% - 7px);top:6px;width:14px;height:14px;background:#FF3D5E;transform:rotate(45deg)" title="タワー被破壊"></div>
+   <div style="position:absolute;left:calc(52% - 12px);top:8px;width:24px;height:24px;border-radius:50%;background:#FFF1C9;box-shadow:0 0 16px #E8C77A"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:14px;color:rgba(244,241,234,.65)"><span class="ts-en">0:47 / 1:30</span><span>◆ 青：破壊　◆ 赤：被破壊</span></div>
+  <div role="group" aria-label="再生操作" style="display:flex;gap:8px;margin-top:16px;align-items:center">
+   <button class="ts-ctl" aria-label="1ステップ戻る"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:22px;height:22px" fill="currentColor"><rect x="5" y="5" width="3" height="14"></rect><polygon points="19,5 9,12 19,19"></polygon></svg></button>
+   <button class="ts-ctl" aria-label="再生" style="width:90px;background:linear-gradient(100deg,#F6DE9E,#E8C77A);color:#0B1222"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:24px;height:24px" fill="currentColor"><polygon points="7,4 20,12 7,20"></polygon></svg></button>
+   <button class="ts-ctl" aria-label="1ステップ進む"><svg aria-hidden="true" viewBox="0 0 24 24" style="width:22px;height:22px" fill="currentColor"><polygon points="5,5 15,12 5,19"></polygon><rect x="16" y="5" width="3" height="14"></rect></svg></button>
+   <span style="width:20px"></span>
+   <button class="ts-ctl"><span class="ts-en" style="font-size:20px">1×</span></button>
+   <button class="ts-ctl" style="background:rgba(232,199,122,.35)"><span class="ts-en" style="font-size:20px">2×</span></button>
+   <button class="ts-ctl"><span class="ts-en" style="font-size:20px">4×</span></button>
+   <span style="margin-left:auto;font-size:14px;color:rgba(244,241,234,.7)">視点</span>
+   <button class="ts-ctl" style="width:110px;font-size:15px">自陣側</button>
+   <button class="ts-ctl" style="width:110px;font-size:15px">相手側</button>
+  </div>
+ </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+const items = [
+ { name: '[対戦相手名]', res: 'LOSE 1—3', c: '#FF8FA2' },
+ { name: '[対戦相手名]', res: 'WIN 3—0', c: '#5FD3FF' },
+ { name: '[対戦相手名]', res: 'DRAW 2—2', c: '#E8C77A' },
+ { name: '[対戦相手名]', res: 'WIN 3—2', c: '#5FD3FF' },
+ { name: '[対戦相手名]', res: 'WIN 3—1', c: '#5FD3FF' }
+];
+return { items };
+}
+}
+</script>
+</body>
+</html>
