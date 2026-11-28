@@ -1,0 +1,32 @@
+{
+  "projectName": "サンプルプロジェクト",
+  "csvs": [
+    {
+      "id": "characters",
+      "file": "characters.csv",
+      "label": "キャラクター",
+      "idColumn": "char_id",
+      "columns": [
+        { "key": "char_id", "label": "ID", "type": { "kind": "id" }, "required": true, "hint": "snake_case の一意なID" },
+        { "key": "name", "label": "名前", "type": { "kind": "text" }, "required": true },
+        { "key": "hp", "label": "HP", "type": { "kind": "int", "min": 1, "max": 9999 }, "required": true },
+        { "key": "faction", "label": "陣営", "type": { "kind": "enum", "values": ["player", "enemy"] } },
+        { "key": "portrait", "label": "ポートレート画像", "type": { "kind": "assetPath", "assetKind": "image" }, "hint": "assets/character_art/<char_id>.png" },
+        { "key": "notes", "label": "メモ", "type": { "kind": "notes" } }
+      ]
+    },
+    {
+      "id": "items",
+      "file": "items.csv",
+      "label": "アイテム",
+      "idColumn": "item_id",
+      "columns": [
+        { "key": "item_id", "label": "ID", "type": { "kind": "id" }, "required": true },
+        { "key": "name", "label": "名前", "type": { "kind": "text" }, "required": true },
+        { "key": "owner_char_id", "label": "所持キャラ", "type": { "kind": "ref", "csv": "characters", "allowEmpty": true } },
+        { "key": "tags", "label": "タグ", "type": { "kind": "multiEnum", "values": ["weapon", "armor", "consumable"], "sep": "/" } },
+        { "key": "icon", "label": "アイコン画像", "type": { "kind": "assetPath", "assetKind": "image" } }
+      ]
+    }
+  ]
+}

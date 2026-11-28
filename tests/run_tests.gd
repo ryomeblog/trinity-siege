@@ -5,6 +5,8 @@ extends SceneTree
 
 const TESTS: Array[String] = [
 	"test_main_scene_loads",
+	"test_csv_valid",
+	"test_data_in_sync",
 	"test_lineups_valid",
 ]
 
@@ -49,12 +51,12 @@ func test_lineups_valid() -> void:
 	var costs: Dictionary = {}
 	for u: Dictionary in _load_json("res://data/units.json").get("units", []):
 		costs[u["id"]] = int(u["cost"])
-	var leaders_json: Dictionary = _load_json("res://data/leaders.json")
 	var allowed: Dictionary = {}
-	for l: Dictionary in leaders_json.get("leaders", []):
+	for l: Dictionary in _load_json("res://data/leaders.json").get("leaders", []):
 		allowed[l["id"]] = l["allowedUnitIds"]
-	var bands: Array = leaders_json.get("rankBands", []).map(func(b: Dictionary) -> String: return b["id"])
-	var budgets: Array = leaders_json.get("roundCosts", [])
+	var rules: Dictionary = _load_json("res://data/rules.json")
+	var bands: Array = rules.get("rankBands", []).map(func(b: Dictionary) -> String: return b["id"])
+	var budgets: Array = rules.get("roundCosts", [])
 	var files: PackedStringArray = DirAccess.get_files_at("res://data/lineups")
 	check(files.size() >= 3, "at least 3 lineups (got %d)" % files.size())
 	for f in files:
@@ -78,6 +80,23 @@ func test_lineups_valid() -> void:
 				check(int(p["lane"]) >= 0 and int(p["lane"]) <= 2 and int(p["row"]) >= 0 and int(p["row"]) <= 2, "%s R%d: lane/row in range" % [id, r + 1])
 				total += int(costs.get(p["unit"], 999))
 			check(total <= int(budgets[r]), "%s R%d: cost %d <= %d" % [id, r + 1, total, int(budgets[r])])
+
+
+## パラメータシート（docs/csv）の列数・参照が正しいこと。
+func test_csv_valid() -> void:
+	var errors: PackedStringArray = DataBuilder.validate()
+	for e in errors:
+		printerr("    csv: " + e)
+	check(errors.is_empty(), "csv validation errors: %d" % errors.size())
+
+
+## data/*.json が docs/csv から生成した内容と一致すること（CSV を直したら tools/build_data.gd を実行）。
+func test_data_in_sync() -> void:
+	var built: Dictionary = DataBuilder.build_all()
+	for name: String in built:
+		var expected: Variant = JSON.parse_string(JSON.stringify(built[name]))
+		var actual: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/" + name))
+		check(expected == actual, "data/%s is in sync with docs/csv" % name)
 
 
 func _unique(a: Array) -> Array:

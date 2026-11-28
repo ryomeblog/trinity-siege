@@ -32,7 +32,8 @@
 | `ui/` | 共通 UI 部品（スラブボタン、パネル、遷移ワイプ）、Theme |
 | `autoload/` | `App`（画面遷移・設定）, `SaveData`, `AudioBus`, `GameDataProvider` |
 | `net/` | `ChallengeApi`（REST） |
-| `data/` | `units.json`, `towers.json`, `leaders.json`, `formations.json`, `lineups/*.json`, `text/ja.json` |
+| `data/` | `units.json`, `towers.json`, `leaders.json`（`docs/csv` から生成）, `rules.json`, `formations.json`, `lineups/*.json`, `text/ja.json` |
+| `docs/csv/` | パラメータシートの正本（`characters.csv`, `cards.csv`, `schema.json`）。`csveditor/`（Electron）で編集 |
 | `tests/` | ヘッドレステスト。`run_tests.gd` |
 | `tools/` | 自動対戦（バランス測定）、データ検証、スプライトシート書き出し |
 | `server/` | Cloud Functions（TypeScript）。チャレンジの受付・静的チェック |
