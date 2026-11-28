@@ -1,0 +1,62 @@
+{
+	"_generated": "docs/csv から tools/build_data.gd で生成。直接編集しない",
+	"leaders": [
+		{
+			"id": "lumia",
+			"nameKey": "leader.lumia",
+			"name": "ルミア",
+			"enabled": true,
+			"allowedUnitIds": [
+				"guardian",
+				"healer",
+				"wizard",
+				"assassin",
+				"archer",
+				"slime"
+			],
+			"sideTowerId": "lumia_side",
+			"centerTowerId": "lumia_center",
+			"mainTowerId": "lumia_main"
+		},
+		{
+			"id": "ancient_wizard",
+			"nameKey": "leader.ancient_wizard",
+			"name": "エンシェント・ウィザード",
+			"enabled": false,
+			"allowedUnitIds": [],
+			"sideTowerId": "",
+			"centerTowerId": "",
+			"mainTowerId": ""
+		},
+		{
+			"id": "shadow_lord",
+			"nameKey": "leader.shadow_lord",
+			"name": "シャドウ・ロード",
+			"enabled": false,
+			"allowedUnitIds": [],
+			"sideTowerId": "",
+			"centerTowerId": "",
+			"mainTowerId": ""
+		},
+		{
+			"id": "beast_king",
+			"nameKey": "leader.beast_king",
+			"name": "ビースト・キング",
+			"enabled": false,
+			"allowedUnitIds": [],
+			"sideTowerId": "",
+			"centerTowerId": "",
+			"mainTowerId": ""
+		},
+		{
+			"id": "iron_emperor",
+			"nameKey": "leader.iron_emperor",
+			"name": "アイアン・エンペラー",
+			"enabled": false,
+			"allowedUnitIds": [],
+			"sideTowerId": "",
+			"centerTowerId": "",
+			"mainTowerId": ""
+		}
+	]
+}

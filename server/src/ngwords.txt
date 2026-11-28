@@ -1,0 +1,33 @@
+# 表示名の NG ワード（1 行 1 語）。判定は正規化（カタカナ→ひらがな・英字小文字・空白除去）後の部分一致。
+# オーナーが追記してよい。
+ばか
+あほ
+しね
+ころす
+ころすぞ
+きちがい
+がいじ
+かたわ
+ちんこ
+ちんぽ
+まんこ
+せっくす
+れいぷ
+ぶす
+うんこ
+くそやろう
+fuck
+shit
+bitch
+cunt
+dick
+pussy
+nigger
+nigga
+faggot
+rape
+whore
+slut
+retard
+nazi
+hitler

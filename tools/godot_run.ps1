@@ -1,0 +1,25 @@
+﻿# Godot をヘッドレスで時間制限付きで実行する（開発用）。
+#   powershell -File tools/godot_run.ps1 -Script res://tests/run_tests.gd [-Timeout 120] [-UserArgs "--only=battle"]
+param(
+	[string]$Script = "",
+	[int]$Timeout = 180,
+	[switch]$Import,
+	[string]$UserArgs = ""
+)
+$godot = 'C:\Program Files\Godot\Godot_v4.7-stable_win64_console.exe'
+$root = Split-Path -Parent $PSScriptRoot
+$args2 = @('--headless', '--path', $root)
+if ($Import) { $args2 += '--import' }
+if ($Script -ne '') { $args2 += @('-s', $Script) }
+if ($UserArgs -ne '') { $args2 += @('--') + ($UserArgs -split ' ') }
+$out = [System.IO.Path]::GetTempFileName()
+$err = [System.IO.Path]::GetTempFileName()
+$p = Start-Process -FilePath $godot -ArgumentList $args2 -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+if (-not $p.WaitForExit($Timeout * 1000)) {
+	$p.Kill()
+	Write-Output "TIMEOUT after $Timeout s"
+}
+Get-Content -Encoding utf8 $out | Where-Object { $_ -notmatch '^Godot Engine v' }
+Get-Content -Encoding utf8 $err | Where-Object { $_ -match 'ERROR|error|Error|WARNING|✗' } | Select-Object -First 40
+Remove-Item $out, $err -ErrorAction SilentlyContinue
+exit $p.ExitCode

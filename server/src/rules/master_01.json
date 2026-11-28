@@ -1,0 +1,47 @@
+{
+	"id": "master_01",
+	"name": "千の群れ",
+	"band": "master",
+	"leaderId": "lumia",
+	"deck": ["guardian", "healer", "wizard", "assassin", "slime"],
+	"note": "スライムの物量と一点突破の読み合い。R3 は両サイドにスライム 20 体ずつ、R4 は右に重装・左にアサシン、R5 は中央に 50 体のスライムを流し込み、両サイドのウィザードで迎撃。lane 0=左 1=中央 2=右 / row 0=前 1=中 2=後",
+	"rounds": [
+		[
+			{"unit": "slime", "lane": 0, "row": 0},
+			{"unit": "assassin", "lane": 1, "row": 1},
+			{"unit": "slime", "lane": 2, "row": 0}
+		],
+		[
+			{"unit": "slime", "lane": 0, "row": 1},
+			{"unit": "guardian", "lane": 1, "row": 0},
+			{"unit": "healer", "lane": 1, "row": 2},
+			{"unit": "assassin", "lane": 2, "row": 1}
+		],
+		[
+			{"unit": "slime", "lane": 0, "row": 0},
+			{"unit": "slime", "lane": 0, "row": 0},
+			{"unit": "healer", "lane": 1, "row": 1},
+			{"unit": "wizard", "lane": 1, "row": 2},
+			{"unit": "slime", "lane": 2, "row": 0},
+			{"unit": "slime", "lane": 2, "row": 0}
+		],
+		[
+			{"unit": "assassin", "lane": 0, "row": 0},
+			{"unit": "assassin", "lane": 0, "row": 1},
+			{"unit": "assassin", "lane": 1, "row": 0},
+			{"unit": "guardian", "lane": 2, "row": 0},
+			{"unit": "wizard", "lane": 2, "row": 1},
+			{"unit": "healer", "lane": 2, "row": 2}
+		],
+		[
+			{"unit": "guardian", "lane": 0, "row": 0},
+			{"unit": "wizard", "lane": 0, "row": 2},
+			{"unit": "slime", "lane": 1, "row": 0},
+			{"unit": "slime", "lane": 1, "row": 0},
+			{"unit": "slime", "lane": 1, "row": 1},
+			{"unit": "slime", "lane": 1, "row": 1},
+			{"unit": "slime", "lane": 1, "row": 2},
+			{"unit": "wizard", "lane": 2, "row": 2}
+		]
+	]
+}

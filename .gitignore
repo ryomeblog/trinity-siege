@@ -22,3 +22,9 @@ export_credentials.cfg
 Thumbs.db
 *.tmp
 __pycache__/
+
+# Challenge server (Cloudflare Workers)
+server/node_modules/
+server/.wrangler/
+server/.dev.vars
+server/dist/

@@ -1,0 +1,37 @@
+{
+  "_note": "手作りの勝利記録（Godot の tools/export_challenge_fixture.gd ができるまでの代用）。チャンピオン = master_01。3 勝 1 敗 1 分。",
+  "leaderId": "lumia",
+  "deck": ["guardian", "healer", "wizard", "assassin", "archer"],
+  "rounds": [
+    {
+      "placements": [{"unit": "guardian", "lane": 1, "row": 0}, {"unit": "wizard", "lane": 1, "row": 2}],
+      "result": {"winner": "A", "reason": "towers", "destroyed": [1, 0],
+                 "towerHp": [[3052, 2000, 3052, 4824], [3052, 0, 3052, 4000]], "ticks": 1800,
+                 "eventsHash": "1111111111111111111111111111111111111111111111111111111111111111"}
+    },
+    {
+      "placements": [{"unit": "archer", "lane": 0, "row": 1}, {"unit": "assassin", "lane": 0, "row": 0}, {"unit": "healer", "lane": 0, "row": 2}],
+      "result": {"winner": "B", "reason": "towers", "destroyed": [0, 2],
+                 "towerHp": [[0, 3052, 0, 4824], [3052, 3052, 3052, 4824]], "ticks": 1800,
+                 "eventsHash": "2222222222222222222222222222222222222222222222222222222222222222"}
+    },
+    {
+      "placements": [{"unit": "guardian", "lane": 0, "row": 0}, {"unit": "healer", "lane": 0, "row": 2}, {"unit": "wizard", "lane": 0, "row": 1}, {"unit": "assassin", "lane": 2, "row": 0}],
+      "result": {"winner": "A", "reason": "main", "destroyed": [2, 0],
+                 "towerHp": [[3052, 3052, 3052, 4824], [0, 3052, 3052, 0]], "ticks": 1500,
+                 "eventsHash": "3333333333333333333333333333333333333333333333333333333333333333"}
+    },
+    {
+      "placements": [{"unit": "guardian", "lane": 1, "row": 0}, {"unit": "guardian", "lane": 2, "row": 0}, {"unit": "wizard", "lane": 1, "row": 2}, {"unit": "healer", "lane": 2, "row": 2}, {"unit": "archer", "lane": 0, "row": 0}],
+      "result": {"winner": "draw", "reason": "draw", "destroyed": [1, 1],
+                 "towerHp": [[0, 3052, 3052, 4824], [3052, 0, 3052, 4824]], "ticks": 2400,
+                 "eventsHash": "4444444444444444444444444444444444444444444444444444444444444444"}
+    },
+    {
+      "placements": [{"unit": "guardian", "lane": 0, "row": 0}, {"unit": "guardian", "lane": 2, "row": 0}, {"unit": "wizard", "lane": 0, "row": 2}, {"unit": "wizard", "lane": 2, "row": 2}, {"unit": "archer", "lane": 1, "row": 1}, {"unit": "healer", "lane": 1, "row": 2}],
+      "result": {"winner": "A", "reason": "sudden", "destroyed": [2, 1],
+                 "towerHp": [[3052, 0, 3052, 4824], [0, 0, 3052, 4824]], "ticks": 2100,
+                 "eventsHash": "5555555555555555555555555555555555555555555555555555555555555555"}
+    }
+  ]
+}

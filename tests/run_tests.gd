@@ -14,11 +14,33 @@ var _failures: int = 0
 var _count: int = 0
 
 
+## 追加のテスト群（各ファイルは names() と test_<name>() を持つ）。
+const SUITES: Array[String] = [
+	"res://tests/test_battle.gd",
+]
+
+
 func _initialize() -> void:
+	var only: String = ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
 	for t in TESTS:
+		if only != "" and not t.contains(only):
+			continue
 		var before: int = _failures
 		call(t)
 		print(("  ok   " if _failures == before else "  FAIL ") + t)
+	var data := GameData.load_default()
+	for path in SUITES:
+		var suite: Object = load(path).new(self, data)
+		for n: String in suite.names():
+			if only != "" and not n.contains(only):
+				continue
+			var before: int = _failures
+			var t0 := Time.get_ticks_msec()
+			suite.call("test_" + n)
+			print(("  ok   " if _failures == before else "  FAIL ") + n + "  (%d ms)" % (Time.get_ticks_msec() - t0))
 	print("%d checks, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 

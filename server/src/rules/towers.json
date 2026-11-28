@@ -1,0 +1,44 @@
+{
+	"_generated": "docs/csv から tools/build_data.gd で生成。直接編集しない",
+	"towers": [
+		{
+			"id": "lumia_side",
+			"kind": "side",
+			"name": "サイドタワー",
+			"hp": 3052,
+			"atk": 109,
+			"damageType": "phys",
+			"interval": 0.8,
+			"range": 7.5,
+			"radius": 1.5,
+			"targetCount": 1,
+			"splashRadius": 0.0
+		},
+		{
+			"id": "lumia_center",
+			"kind": "center",
+			"name": "中央タワー",
+			"hp": 3052,
+			"atk": 85,
+			"damageType": "phys",
+			"interval": 0.5,
+			"range": 7.5,
+			"radius": 1.5,
+			"targetCount": 1,
+			"splashRadius": 0.0
+		},
+		{
+			"id": "lumia_main",
+			"kind": "main",
+			"name": "メインタワー",
+			"hp": 4824,
+			"atk": 150,
+			"damageType": "magic",
+			"interval": 1.0,
+			"range": 7.0,
+			"radius": 2.0,
+			"targetCount": 1,
+			"splashRadius": 0.0
+		}
+	]
+}
