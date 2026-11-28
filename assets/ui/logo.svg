@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 160" width="1800" height="320">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1C9"/><stop offset="1" stop-color="#E8C77A"/></linearGradient></defs>
+<g transform="translate(10,14)">
+<polygon points="66,4 128,124 4,124" fill="none" stroke="url(#g)" stroke-width="7" stroke-linejoin="round"/>
+<polygon points="66,50 96,106 36,106" fill="url(#g)"/>
+</g>
+<text x="170" y="112" font-family="Cinzel, serif" font-weight="800" font-size="84" letter-spacing="10" fill="url(#g)">TRINITY SIEGE</text>
+<rect x="172" y="128" width="700" height="2" fill="#E8C77A" opacity=".6"/>
+</svg>

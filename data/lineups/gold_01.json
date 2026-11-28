@@ -2,7 +2,7 @@
 	"id": "gold_01",
 	"name": "影刃の奇襲団",
 	"band": "gold",
-	"leaderId": "luminous_paladin",
+	"leaderId": "lumia",
 	"deck": ["guardian", "healer", "wizard", "assassin", "archer"],
 	"note": "単体火力と奇襲。サイドレーンを交互に厚くして読みを外し、R5 は両サイドのナイトで塔を同時に攻める。lane 0=左 1=中央 2=右 / row 0=前 1=中 2=後",
 	"rounds": [

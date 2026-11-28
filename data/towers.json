@@ -2,7 +2,7 @@
 	"_generated": "docs/csv から tools/build_data.gd で生成。直接編集しない",
 	"towers": [
 		{
-			"id": "lp_side",
+			"id": "lumia_side",
 			"kind": "side",
 			"name": "サイドタワー",
 			"hp": 3052,
@@ -15,7 +15,7 @@
 			"splashRadius": 0.0
 		},
 		{
-			"id": "lp_center",
+			"id": "lumia_center",
 			"kind": "center",
 			"name": "中央タワー",
 			"hp": 3052,
@@ -28,7 +28,7 @@
 			"splashRadius": 0.0
 		},
 		{
-			"id": "lp_main",
+			"id": "lumia_main",
 			"kind": "main",
 			"name": "メインタワー",
 			"hp": 4824,

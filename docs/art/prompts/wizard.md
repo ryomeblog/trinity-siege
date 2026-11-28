@@ -1,0 +1,17 @@
+You are generating raster game art for an ORIGINAL fantasy strategy game "Trinity Siege". Use your built-in image generation tool (image_gen). Do NOT write code and do NOT modify any repository file other than saving the generated PNG files listed below into `.cache/gen/wizard/` (create the folder). Do not touch git. When a step says to use an earlier image as reference, pass that saved image to the image generation tool as a reference/input image so the character design stays identical.
+
+Rules for ALL images:
+- Everything must be an original design. Do not imitate any existing game, anime, franchise, character, logo or UI.
+- ABSOLUTELY NO text, letters, numbers, logos, watermark, signature, UI, frames or borders.
+- "MAGENTA BACKGROUND" means: the background is one perfectly flat, uniform pure magenta color #FF00FF, edge to edge, with no gradient, no floor, no cast shadow, no vignette, no other objects; and the subject itself contains NO magenta or pink-purple colors. The subject is fully inside the frame with a margin on all sides.
+
+Game art style: high-end Japanese anime game art, clean cel shading (2-tone) with crisp but delicate line art, luminous soft lighting. World palette: deep navy, pale gold, white, ally cyan accents. Signature motif: equilateral triangles (triangle sigils and gold triangle ornaments).
+Character: a confident young high wizard with long silver hair, deep violet robe and a wide pointed hat with gold trim and triangle ornaments, a staff with a glowing white-violet orb.
+
+Images (save with exactly these names):
+1. `.cache/gen/wizard/concept.png` — landscape 3:2 (e.g. 1536x1024). Character turnaround sheet: the same character twice side by side — left: front three-quarter view facing the camera; right: back three-quarter view walking away — chibi game-sprite proportions (about 3.5 heads tall), full body, standing on the ground, feet at the bottom center, clear readable silhouette, same scale, flat dark navy (#0B1222) background, nothing else. This is the master reference.
+2. `.cache/gen/wizard/front.png` — square 1:1 (1024x1024). The character alone, chibi game-sprite proportions (about 3.5 heads tall), full body, standing on the ground, feet at the bottom center, clear readable silhouette, front three-quarter view facing the camera, neutral ready idle pose. Use image 1 as reference (identical design). MAGENTA BACKGROUND.
+3. `.cache/gen/wizard/back.png` — square 1:1 (1024x1024). The same character alone, chibi game-sprite proportions (about 3.5 heads tall), full body, standing on the ground, feet at the bottom center, clear readable silhouette, back three-quarter view facing away from the camera (as seen from behind, walking forward into the distance). Use image 1 as reference. MAGENTA BACKGROUND.
+4. `.cache/gen/wizard/card.png` — portrait 3:4 (e.g. 1024x1365). Card illustration: bust-up portrait with NORMAL (non-chibi) anime proportions, same design, dramatic golden light and soft magic particles behind on a deep navy background, the bottom 30% of the image darker and calmer. Use image 1 as reference.
+5. `.cache/gen/wizard/parts.png` — square 1:1 (1024x1024). A 2D cut-out animation PARTS SHEET of the same chibi character (front three-quarter view): head with hair, torso, upper arms, forearms with hands, thighs, lower legs with feet, and each weapon/shield/cape as separate pieces, laid out in a grid with clear gaps between pieces, no overlap. Use image 1 as reference. MAGENTA BACKGROUND.
+After saving, reply with the saved paths and pixel sizes.

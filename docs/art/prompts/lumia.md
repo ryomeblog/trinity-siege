@@ -1,0 +1,15 @@
+You are generating raster game art for an ORIGINAL fantasy strategy game "Trinity Siege". Use your built-in image generation tool (image_gen). Do NOT write code and do NOT modify any repository file other than saving the generated PNG files listed below into `.cache/gen/lumia/` (create the folder). Do not touch git. When a step says to use an earlier image as reference, pass that saved image to the image generation tool as a reference/input image so the character design stays identical.
+
+Rules for ALL images:
+- Everything must be an original design. Do not imitate any existing game, anime, franchise, character, logo or UI.
+- ABSOLUTELY NO text, letters, numbers, logos, watermark, signature, UI, frames or borders.
+- "MAGENTA BACKGROUND" means: the background is one perfectly flat, uniform pure magenta color #FF00FF, edge to edge, with no gradient, no floor, no cast shadow, no vignette, no other objects; and the subject itself contains NO magenta or pink-purple colors. The subject is fully inside the frame with a margin on all sides.
+
+Character (keep IDENTICAL in every image): "Lumia", an original anime girl: elegant and cute with a slightly cool, tsundere impression; pure, graceful. Pale beige-blonde hair (#E7C5A1) flowing straight to the waist, glossy and soft, gently wavy tips, natural side-swept bangs. Large amber gold-brown eyes (#B98149) with bright highlights. Fair translucent skin (#F8DED1), small face, small mouth and nose. Expression: a reserved slightly pouty, dissatisfied look with faintly blushing cheeks. Outfit: white long-sleeved blouse (#E6EDF3, shadows #9EAFC1) with frills at the shoulders, collar and cuffs, a black ribbon at the neck, voluminous puffed sleeves; black high-waisted skirt (#292624); belt with a round gold buckle; classical and refined fashion. Style: bishoujo anime / light-novel illustration, thin delicate soft line art, cel shading combined with soft gradients, bright soft natural light, desaturated pale colors, finely drawn hair strands, three-dimensional cloth wrinkles, eye highlights.
+
+Images (save with exactly these names):
+1. `.cache/gen/lumia/card.png` — portrait 3:4 (e.g. 1024x1365 or closest). Upper-body illustration from an oblique front angle, simple white background, exactly in the style described. This is the master reference for her design.
+2. `.cache/gen/lumia/keyart.png` — tall portrait 2:3 (e.g. 1024x1536). Full-body standing pose, slightly turned, one hand lightly holding the other arm, glancing at the viewer with the pouty blush. Use image 1 as reference. MAGENTA BACKGROUND.
+3. `.cache/gen/lumia/pose_vs.png` — portrait 3:4. Upper body to thighs, arms crossed, chin slightly raised, looking sideways at the viewer with a cool, competitive pout. Use image 1 as reference. MAGENTA BACKGROUND.
+4. `.cache/gen/lumia/pose_victory.png` — portrait 3:4. Upper body, one hand on her hip and the other brushing her long hair back, a proud but embarrassed blushing half-smile. Use image 1 as reference. MAGENTA BACKGROUND.
+After saving, reply with the saved paths and pixel sizes.

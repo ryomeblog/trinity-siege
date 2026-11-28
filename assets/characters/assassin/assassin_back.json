@@ -1,0 +1,56 @@
+{
+ "cell": [
+  256,
+  256
+ ],
+ "fps": 12,
+ "origin": "bottom_center",
+ "provisional": true,
+ "motions": {
+  "idle": {
+   "row": 0,
+   "frames": 4,
+   "loop": true
+  },
+  "run": {
+   "row": 1,
+   "frames": 6,
+   "loop": true
+  },
+  "attack": {
+   "row": 2,
+   "frames": 6,
+   "loop": false
+  },
+  "tp_out": {
+   "row": 3,
+   "frames": 5,
+   "loop": false
+  },
+  "tp_in": {
+   "row": 4,
+   "frames": 5,
+   "loop": false
+  },
+  "special": {
+   "row": 5,
+   "frames": 8,
+   "loop": false
+  },
+  "hit": {
+   "row": 6,
+   "frames": 3,
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 6,
+   "loop": false
+  },
+  "victory": {
+   "row": 8,
+   "frames": 4,
+   "loop": false
+  }
+ }
+}
