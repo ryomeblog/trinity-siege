@@ -1,0 +1,11 @@
+{
+	"_note": "初期値は GAME_CONCEPT.md。距離・速度はタイル、時間は秒（読み込み時に 1/1000 タイル・Tick の整数へ変換）。耐性は %。",
+	"units": [
+		{"id": "guardian", "nameKey": "unit.guardian", "cost": 5, "hp": 4200, "atk": 240, "damageType": "phys", "interval": 1.8, "speed": 0.75, "range": 0.8, "sight": 0.0, "radius": 0.5, "physResist": 20, "magicResist": 35, "count": 1, "skillId": "", "targetMode": "buildings"},
+		{"id": "healer", "nameKey": "unit.healer", "cost": 3, "hp": 520, "atk": 0, "heal": 180, "damageType": "none", "interval": 1.2, "speed": 1.0, "range": 4.5, "sight": 6.0, "radius": 0.4, "physResist": 0, "magicResist": 10, "count": 1, "skillId": "heal_lowest", "targetMode": "allies"},
+		{"id": "wizard", "nameKey": "unit.wizard", "cost": 5, "hp": 720, "atk": 340, "damageType": "magic", "interval": 1.4, "speed": 1.0, "range": 6.0, "sight": 7.0, "radius": 0.4, "physResist": 0, "magicResist": 20, "count": 1, "skillId": "splash", "splashRadius": 1.8, "targetMode": "units_then_buildings"},
+		{"id": "assassin", "nameKey": "unit.assassin", "cost": 4, "hp": 100, "atk": 480, "damageType": "phys", "interval": 0.9, "speed": 2.0, "range": 0.8, "sight": 5.5, "radius": 0.4, "physResist": 0, "magicResist": 0, "count": 1, "skillId": "shadow_strike", "skillAtk": 900, "skillCooldown": 8.0, "teleportTime": 0.15, "behindOffset": 0.5, "targetMode": "units_then_buildings"},
+		{"id": "archer", "nameKey": "unit.archer", "cost": 4, "hp": 560, "atk": 110, "damageType": "phys", "interval": 0.8, "speed": 1.25, "range": 5.0, "sight": 6.0, "radius": 0.4, "physResist": 0, "magicResist": 0, "count": 1, "skillId": "triple_shot", "arrows": 3, "targetMode": "units_then_buildings"},
+		{"id": "slime", "nameKey": "unit.slime", "cost": 3, "hp": 280, "atk": 40, "damageType": "phys", "interval": 1.6, "speed": 0.75, "range": 0.7, "sight": 5.0, "radius": 0.25, "physResist": 10, "magicResist": 0, "count": 10, "skillId": "", "targetMode": "units_then_buildings"}
+	]
+}

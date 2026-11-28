@@ -5,6 +5,7 @@ extends SceneTree
 
 const TESTS: Array[String] = [
 	"test_main_scene_loads",
+	"test_lineups_valid",
 ]
 
 var _failures: int = 0
@@ -34,3 +35,54 @@ func test_main_scene_loads() -> void:
 	check(path != "", "main scene is set")
 	var packed: PackedScene = load(path)
 	check(packed != null and packed.can_instantiate(), "main scene can be instantiated")
+
+
+func _load_json(path: String) -> Dictionary:
+	var text: String = FileAccess.get_file_as_string(path)
+	var parsed: Variant = JSON.parse_string(text)
+	check(parsed is Dictionary, "json parses: " + path)
+	return parsed if parsed is Dictionary else {}
+
+
+## 同梱の防衛編成がルール（デッキ5種・使用可能ユニット・各Rのコスト上限・座標の値域）を満たすこと。
+func test_lineups_valid() -> void:
+	var costs: Dictionary = {}
+	for u: Dictionary in _load_json("res://data/units.json").get("units", []):
+		costs[u["id"]] = int(u["cost"])
+	var leaders_json: Dictionary = _load_json("res://data/leaders.json")
+	var allowed: Dictionary = {}
+	for l: Dictionary in leaders_json.get("leaders", []):
+		allowed[l["id"]] = l["allowedUnitIds"]
+	var bands: Array = leaders_json.get("rankBands", []).map(func(b: Dictionary) -> String: return b["id"])
+	var budgets: Array = leaders_json.get("roundCosts", [])
+	var files: PackedStringArray = DirAccess.get_files_at("res://data/lineups")
+	check(files.size() >= 3, "at least 3 lineups (got %d)" % files.size())
+	for f in files:
+		if not f.ends_with(".json"):
+			continue
+		var lu: Dictionary = _load_json("res://data/lineups/" + f)
+		var id: String = str(lu.get("id", f))
+		var deck: Array = lu.get("deck", [])
+		check(deck.size() == 5 and _unique(deck).size() == 5, id + ": deck has 5 distinct units")
+		check(bands.has(lu.get("band", "")), id + ": valid band")
+		var ok_units: Array = allowed.get(lu.get("leaderId", ""), [])
+		check(not ok_units.is_empty(), id + ": known leader")
+		for u in deck:
+			check(ok_units.has(u), id + ": unit allowed by leader: " + str(u))
+		var rounds: Array = lu.get("rounds", [])
+		check(rounds.size() == 5, id + ": 5 rounds")
+		for r in rounds.size():
+			var total: int = 0
+			for p: Dictionary in rounds[r]:
+				check(deck.has(p["unit"]), "%s R%d: unit in deck (%s)" % [id, r + 1, p["unit"]])
+				check(int(p["lane"]) >= 0 and int(p["lane"]) <= 2 and int(p["row"]) >= 0 and int(p["row"]) <= 2, "%s R%d: lane/row in range" % [id, r + 1])
+				total += int(costs.get(p["unit"], 999))
+			check(total <= int(budgets[r]), "%s R%d: cost %d <= %d" % [id, r + 1, total, int(budgets[r])])
+
+
+func _unique(a: Array) -> Array:
+	var out: Array = []
+	for x in a:
+		if not out.has(x):
+			out.append(x)
+	return out

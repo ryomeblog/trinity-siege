@@ -1,0 +1,45 @@
+{
+	"id": "beginner_01",
+	"name": "見習い守備隊",
+	"band": "beginner",
+	"leaderId": "luminous_paladin",
+	"deck": ["guardian", "healer", "wizard", "archer", "slime"],
+	"note": "素直な中央重視。前衛ナイトの後ろに火力を置く基本形。コストを1余らせるラウンドがある（初心者らしさ）。lane 0=左 1=中央 2=右 / row 0=前 1=中 2=後",
+	"rounds": [
+		[
+			{"unit": "guardian", "lane": 1, "row": 0},
+			{"unit": "wizard", "lane": 1, "row": 2}
+		],
+		[
+			{"unit": "guardian", "lane": 0, "row": 0},
+			{"unit": "healer", "lane": 0, "row": 2},
+			{"unit": "slime", "lane": 1, "row": 1},
+			{"unit": "archer", "lane": 2, "row": 1}
+		],
+		[
+			{"unit": "guardian", "lane": 1, "row": 0},
+			{"unit": "healer", "lane": 1, "row": 1},
+			{"unit": "wizard", "lane": 1, "row": 2},
+			{"unit": "slime", "lane": 0, "row": 1},
+			{"unit": "slime", "lane": 2, "row": 1}
+		],
+		[
+			{"unit": "guardian", "lane": 0, "row": 0},
+			{"unit": "healer", "lane": 0, "row": 2},
+			{"unit": "guardian", "lane": 2, "row": 0},
+			{"unit": "wizard", "lane": 2, "row": 2},
+			{"unit": "slime", "lane": 1, "row": 0},
+			{"unit": "archer", "lane": 1, "row": 1}
+		],
+		[
+			{"unit": "guardian", "lane": 1, "row": 0},
+			{"unit": "slime", "lane": 1, "row": 1},
+			{"unit": "healer", "lane": 1, "row": 2},
+			{"unit": "wizard", "lane": 1, "row": 2},
+			{"unit": "slime", "lane": 0, "row": 0},
+			{"unit": "archer", "lane": 0, "row": 1},
+			{"unit": "slime", "lane": 2, "row": 0},
+			{"unit": "archer", "lane": 2, "row": 1}
+		]
+	]
+}

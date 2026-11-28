@@ -7,7 +7,7 @@ Godot 4.7 / GDScript / Mobile レンダラー / Jolt Physics。Windows PC 先行
 ## 最優先ルール
 - 仕様は `docs/DESIGN.md` が最優先。実装前に該当章を読むこと。「暫定」は未確定の実装案。
 - 技術は `docs/TECH_ARCH.md`、見た目は `docs/ART_DIRECTION.md`、画面は `docs/UI_SPEC.md`（見た目の正はデザインキャンバス）、素材は `docs/ASSET_LIST.md` / `docs/AUDIO_LIST.md`。
-- 戦闘ロジック（`core/`）は決定論：整数のみ・乱数なし・Node 非依存。
+- 戦闘ロジック（`core/`）は決定論：整数のみ・Node 非依存。乱数はダメージ ±1% だけで、シード付きの独自 PRNG を使う。
 - 調整値はデータ駆動（`data/` の Resource / JSON）にし、ハードコードしない。
 - 既存作品の素材・キャラクター・ロゴを流用しない。
 - 素材を勝手に置換・削除しない。
@@ -23,7 +23,7 @@ Godot 4.7 / GDScript / Mobile レンダラー / Jolt Physics。Windows PC 先行
 - GDScript、型ヒント必須（`var x: int`, `func f() -> void`）。
 - インデントはタブ、UTF-8、LF（`.editorconfig` / `.gitattributes` 準拠）。
 - シグナルで疎結合に。UI とゲームロジックを分離（ロジックは UI 非依存でテスト可能に）。
-- 戦闘以外の乱数（相手の抽選など）はシード付き `RandomNumberGenerator` を経由。戦闘演算では乱数を使わない。
+- 戦闘以外の乱数（相手の抽選など）はシード付き `RandomNumberGenerator` を経由。戦闘演算の乱数は `core/fixed` の PRNG のみ。
 - 日本語 UI テキストは直書きせずデータ側に置く。
 
 ## テスト
