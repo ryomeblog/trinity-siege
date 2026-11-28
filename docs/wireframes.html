@@ -1,8 +1,443 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trinity Siege | Prototype</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101720;color:#e9e5d9;font:15px system-ui,sans-serif}header,main{max-width:1000px;margin:auto;padding:18px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #37424c}h1,h2,h3{font-weight:600;letter-spacing:.04em}h1{font-family:Georgia,serif;color:#e5c58a;margin:0;font-size:26px}small,.muted{color:#aab6c3}button,select{font:inherit;color:inherit;background:#263442;border:1px solid #526171;border-radius:8px;padding:10px;cursor:pointer}button:disabled{opacity:.35;cursor:default}button.primary{background:#c6a267;color:#171b22;font-weight:bold}button.active{border:2px solid #e6c586;background:#3c3b36}nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}nav{margin-bottom:18px}.panel{background:#19232e;border:1px solid #394654;border-radius:12px;padding:16px;margin-bottom:12px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.unit{min-height:105px;text-align:left}.unit b{display:block;font-size:26px}.unit small{display:block}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}.arena{position:relative;background:#304b3d;border:1px solid #697e63;border-radius:12px;padding:10px;overflow:hidden}.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lane{text-align:center;background:#a4a08322;border-left:1px dashed #a4a08377;border-right:1px dashed #a4a08377;padding:5px;min-width:0}.tower{background:#364c60;border:1px solid #9cb8d3;padding:6px;border-radius:5px;margin:4px auto;font-size:12px}.enemy{background:#653d43;border-color:#d78b85}.mainTower{width:48%;text-align:center}.river{background:#31718b;padding:6px 0;margin:10px -10px}.bridge{background:repeating-linear-gradient(0deg,#a58a62 0 7px,#755e42 7px 9px);height:40px;border:2px solid #c9b28c}.slot{width:100%;min-height:48px;margin:3px 0;padding:4px;background:#203b3988;border:1px dashed #91b8ac;font-size:12px}.slot.active{background:#76633c}.hp{height:5px;background:#111b22;margin-top:4px}.hp i{display:block;height:100%;background:#8ac6a4}.score{font-size:24px;color:#e5c58a}.field{height:370px;position:relative;background:linear-gradient(#653d4322 0 45%,#367a98 45% 55%,#294d3c 55%);overflow:hidden}.track{position:absolute;top:0;bottom:0;width:28%;background:#c3b28a22;border:1px dashed #b9b69766}.actor{position:absolute;transform:translate(-50%,-50%);font-size:22px;text-shadow:0 2px 3px #000}.actor em{display:block;font-size:9px;text-align:center;font-style:normal}.log{max-height:130px;overflow:auto;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #394654;text-align:left} @media(max-width:650px){.layout{grid-template-columns:1fr}header,main{padding:10px}nav button{padding:7px;font-size:12px}.cards{grid-template-columns:repeat(3,1fr)}.unit{font-size:12px}}
-</style><header><div><h1>TRINITY SIEGE</h1><small>非同期戦略バトル / UI PROTOTYPE</small></div><span>♜</span></header><main><nav id="nav"></nav><div id="app"></div></main><script>
-const U=[['ガーディアンナイト','盾',5,4200,240,1.8,.75,.8,20,35],['エンシェントヒーラー','癒',3,520,0,1.2,1,4.5,0,10],['ハイウィザード','魔',5,720,340,1.4,1,6,0,20],['ダークアサシン','暗',4,100,480,.9,2,.8,0,0],['トライデントアーチャー','弓',4,560,110,.8,1.25,5,0,0],['レギオンスライム','粘',3,280,40,1.6,.75,.7,10,0]];let deck=[0,1,2,3,4],page='home',r=0,w=[0,0],p=[],sel=0,history=[],def=Array.from({length:5},()=>[]),dr=0,timer=null,speed=1,paused=false,sim=null;const $=id=>document.getElementById(id), B=(s,f,cl='')=>`<button class="${cl}" onclick="${f}">${s}</button>`, cost=a=>a.reduce((n,x)=>n+U[x.u][2],0), budget=i=>10+5*i;function go(x){clearInterval(timer);page=x;render()}function render(){ $('nav').innerHTML=page==='battle'?'':[['home','ホーム'],['leader','リーダー'],['deck','デッキ'],['defense','防衛設定'],['match','対戦'],['replay','履歴'],['settings','設定']].map(([x,n])=>B(n,`go('${x}')`,page===x?'active':'')).join('');let a=$('app');if(page==='home')a.innerHTML=`<div class="panel"><h2>三つの戦線、ひとつの王冠。</h2><p>5ラウンドの戦略攻城戦</p>${B('対戦を始める',"go('leader')",'primary')}</div>`;if(page==='leader')a.innerHTML=`<div class="panel"><h2>♜ ルミナス・パラディン</h2><p>初期6ユニット使用可能。サイド：標準 / 中央：高速 / メイン：魔法</p>${B('選択してデッキ編集',"go('deck')",'primary')}</div>`;if(page==='deck')a.innerHTML=`<div class="panel"><h2>デッキ編集 ${deck.length}/5</h2><div class="cards">${U.map((u,i)=>B(`<b>${u[1]}</b>${u[0]}<small>◆${u[2]} HP ${u[3]}${i===5?'×10':''}</small>`,`toggle(${i})`,'unit '+(deck.includes(i)?'active':''))).join('')}</div><p>選択したカードを再タップで解除</p><button class="primary" ${deck.length!==5?'disabled':''} onclick="go('match')">保存して対戦へ</button></div>`;if(page==='match')a.innerHTML=`<div class="panel"><h2>対戦相手：Ghost Knight</h2><p>ルミナス・パラディン / デモ用固定防衛</p><p>盾・魔・暗・弓・粘</p><button class="primary" ${deck.length!==5?'disabled':''} onclick="start()">対戦開始</button></div>`;if(page==='placement'||page==='defense')placement();if(page==='battle')draw();if(page==='result'||page==='final')a.innerHTML=`<div class="panel"><h2>${page==='final'?'試合終了':'ROUND '+(r+1)+' 結果'}</h2><div class="score">${w[0]} — ${w[1]}</div><h3>${page==='final'?(w[0]===w[1]?'引き分け':w[0]>w[1]?'勝利':'敗北'):history.at(-1).label}</h3>${history.map((h,i)=>`<p>R${i+1}：${h.label} / ${h.reason}</p>`).join('')}${page==='final'?B('ホーム',"go('home')",'primary'):B('次ラウンド','next()','primary')}</div>`;if(page==='replay')a.innerHTML=`<div class="panel"><h2>戦闘履歴</h2>${history.length?history.map((h,i)=>`<p>R${i+1} ${h.label} — ${h.reason} ${B('再生',`replay(${i})`)}</p>`).join(''):'履歴なし'}</div>`;if(page==='settings')a.innerHTML=`<div class="panel"><h2>設定（画面見本）</h2>音量 <input type="range"><p>演出品質 <select><option>標準</option><option>軽量</option></select></p><small>設定は保存されません。</small></div>`}
-function toggle(i){if(deck.includes(i))deck=deck.filter(x=>x!==i);else if(deck.length<5)deck.push(i);render()}function start(){r=0;w=[0,0];history=[];p=[];go('placement')}function next(){r++;p=[];go('placement')}function arr(){return page==='defense'?def[dr]:p}function placement(){let d=page==='defense',i=d?dr:r,a=arr();$('app').innerHTML=`<div class="row"><h2>${d?'防衛編成':'ROUND '+(r+1)+' / 5'}</h2><span class="score">${d?'':w.join(' — ')}</span></div>${d?'<div class="row">'+[0,1,2,3,4].map(x=>B('R'+(x+1),`dr=${x};render()`,dr===x?'active':'')).join('')+'</div>':''}<div class="layout"><div class="arena"><div class="tower enemy mainTower">敵 MAIN</div><div class="lanes">${[0,1,2].map(x=>`<div class="lane"><div class="tower enemy">敵塔</div><p>？</p></div>`).join('')}</div><div class="river lanes">${[0,1,2].map(()=>'<div class="bridge"></div>').join('')}</div><div class="lanes">${['左','中央','右'].map((n,l)=>`<div class="lane">${n}${[0,1,2].map(j=>`<button class="slot" onclick="place(${l},${j})">${['前','中','後'][j]}列<br>${a.filter(x=>x.l===l&&x.j===j).map(x=>U[x.u][1]).join(' ')||'＋'}</button>`).join('')}<div class="tower">味方塔</div></div>`).join('')}</div><div class="tower mainTower">味方 MAIN</div></div><div class="panel"><h3>残コスト ${budget(i)-cost(a)} / ${budget(i)}</h3><div class="cards">${deck.map(u=>B(`<b>${U[u][1]}</b>${U[u][0]}<small>◆ ${U[u][2]}</small>`,`sel=${u};render()`,'unit '+(sel===u?'active':''))).join('')}</div><p class="muted">カード選択 → 配置枠をタップ</p>${a.map((x,k)=>`<div class="row">${U[x.u][1]} ${['左','中央','右'][x.l]} ${['前','中','後'][x.j]} ${B('削除',`remove(${k})`)}</div>`).join('')}${B('全解除','arr().splice(0);render()')} ${d?B('保存（このセッション）',"alert('防衛配置を保持しました。オンライン公開は未実装です。')",'primary'):`<button class="primary" ${!a.length?'disabled':''} onclick="fight()">BATTLE START</button>`}</div></div>`}function place(l,j){let a=arr();if(!deck.includes(sel))sel=deck[0];if(cost(a)+U[sel][2]>(page==='defense'?budget(dr):budget(r)))return;a.push({u:sel,l,j});render()}function remove(k){arr().splice(k,1);render()}
-function ghost(i){let a=[],b=budget(i),seq=[0,2,5,3,4];for(let k=0;k<20;k++){let u=seq[(k+i)%5];if(U[u][2]>b)break;a.push({u,l:(k+i)%3,j:k%3});b-=U[u][2]}return a}function fight(re=null){let i=re===null?r:re, own=re===null?p:history[re].p, enemy=ghost(i);sim={i,re,p:JSON.parse(JSON.stringify(own)),t:0,actors:[],towers:[],logs:[],done:false};for(let s=0;s<2;s++){for(let l=0;l<4;l++)sim.towers.push({s,l,h:l===3?4824:3052,max:l===3?4824:3052,cd:0,x:s?(l===3?32:27):(l===3?0:5)});for(let a of (s?enemy:own))for(let k=0;k<(a.u===5?10:1);k++)sim.actors.push({s,l:a.l,u:a.u,h:U[a.u][3],x:s?20+a.j*2:12-a.j*2,cd:0,skill:0,k})}paused=false;go('battle');timer=setInterval(()=>{if(!paused){for(let j=0;j<speed&&!sim.done;j++)tick();draw()}},100)}function replay(i){fight(i)}
-function tick(){let z=sim,dt=.1;z.t+=dt;let live=z.actors.filter(a=>a.h>0),hits=[];let dmg=(a,b,n,magic=false)=>hits.push([b,Math.round(n*(1-(b.u===undefined?0:U[b.u][magic?9:8])/100))]);let dist=(a,b)=>Math.abs(a.x-b.x);for(let a of live){let u=U[a.u];a.cd-=dt;a.skill-=dt;let foes=live.filter(b=>b.s!==a.s&&b.l===a.l).sort((b,c)=>dist(a,b)-dist(a,c));let tower=z.towers.find(b=>b.s!==a.s&&b.l===a.l&&b.h>0)||z.towers.find(b=>b.s!==a.s&&b.l===3);let b=a.u===0?tower:foes[0]||tower;if(a.u===1){let friends=live.filter(b=>b!==a&&b.s===a.s&&b.l===a.l).sort((b,c)=>b.h/U[b.u][3]-c.h/U[c.u][3]);b=friends[0];if(!b)continue;if(dist(a,b)<=u[7]){if(a.cd<=0&&b.h<U[b.u][3]){hits.push([b,-180]);a.cd=u[5]}continue}}if(a.u===3&&foes[0]&&dist(a,foes[0])<=5.5&&a.skill<=0){b=foes[0];a.x=Math.max(0,Math.min(32,b.x+(a.s?-.5:.5)));dmg(a,b,900);a.skill=8;a.cd=u[5];continue}if(dist(a,b)>u[7]){a.x+=Math.sign(b.x-a.x)*Math.min(dist(a,b)-u[7],u[6]*dt);continue}if(a.cd>0||a.u===1)continue;a.cd=u[5];if(a.u===2){dmg(a,b,u[4],true);for(let c of foes)if(c!==b&&dist(b,c)<=1.8)dmg(a,c,u[4],true)}else if(a.u===4){let targets=foes.filter(c=>dist(a,c)<=u[7]).slice(0,3);if(!targets.length)targets=[b];for(let k=0;k<3;k++)dmg(a,targets[k%targets.length],110)}else dmg(a,b,u[4])}for(let a of z.towers.filter(a=>a.h>0)){a.cd-=dt;let b=live.filter(b=>b.s!==a.s&&(a.l===3||a.l===b.l)&&dist(a,b)<=(a.l===3?7:7.5)).sort((b,c)=>dist(a,b)-dist(a,c))[0];if(b&&a.cd<=0){dmg(a,b,a.l===3?150:a.l===1?85:109,a.l===3);a.cd=a.l===3?1:a.l===1?.5:.8}}let totals=new Map;for(let [b,n] of hits)totals.set(b,(totals.get(b)||0)+n);for(let [b,n] of totals)b.h=Math.max(0,Math.min(b.max||U[b.u][3],b.h-n));let dead=[0,1].map(s=>z.towers.find(a=>a.s===s&&a.l===3).h<=0);if(dead.some(Boolean))return finish(dead[0]===dead[1]?-1:dead[0]?1:0,'メイン破壊');if(z.t>=90||!z.actors.some(a=>a.h>0&&a.u!==1)){let n=[0,1].map(s=>z.towers.filter(a=>a.s!==s&&a.h<=0).length);if(n[0]!==n[1])return finish(n[0]>n[1]?0:1,'破壊数');let m=[0,1].map(s=>Math.min(...z.towers.filter(a=>a.s===s&&a.h>0).map(a=>Math.ceil(a.h/100))));return finish(m[0]===m[1]?-1:m[0]<m[1]?1:0,'サドンデス（計算省略表示）')}}function finish(win,reason){sim.done=true;clearInterval(timer);if(sim.re!==null){go('replay');return}if(win>=0)w[win]++;history.push({label:win<0?'引き分け':win===0?'勝利':'敗北',reason,p:sim.p});go(w.some(x=>x>=3)||r===4?'final':'result')}
-function draw(){if(page!=='battle')return;let z=sim;$('app').innerHTML=`<div class="panel"><div class="row"><h2>ROUND ${z.i+1}</h2><span class="score">${w.join(' — ')}</span><span>${z.t.toFixed(1)}秒</span></div><div class="field">${[0,1,2].map(l=>`<div class="track" style="left:${3+l*33}%"></div>`).join('')}${z.towers.filter(a=>a.h>0).map(a=>`<div class="actor" style="left:${a.l===3?50:17+a.l*33}%;top:${95-a.x/32*90}%;color:${a.s?'#ff9292':'#8ec7ff'}">♜<em>${a.h}</em></div>`).join('')}${z.actors.filter(a=>a.h>0).map(a=>`<div class="actor" style="left:${17+a.l*33+(a.k%5-2)*1.5}%;top:${95-a.x/32*90+(a.k%3)*1.3}%;color:${a.s?'#ff9292':'#8ec7ff'}">${U[a.u][1]}<em>${a.h}</em></div>`).join('')}</div><div class="row">${[1,2,4].map(n=>B(n+'×',`speed=${n};draw()`,speed===n?'active':'')).join('')}${B(paused?'再開':'停止','paused=!paused;draw()')}</div><small>簡易演算デモ：青＝味方、赤＝敵。正式なMotion・衝突・転移無敵・固定小数点は未実装。</small></div>`}render();</script></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trinity Siege 画面設計 v1.0</title>
+<style>
+@font-face{font-family:"Cinzel";src:url("../assets/fonts/Cinzel-Variable.ttf");font-weight:400 900}
+@font-face{font-family:"Oswald";src:url("../assets/fonts/Oswald-Variable.ttf");font-weight:200 700}
+@font-face{font-family:"Dela Gothic One";src:url("../assets/fonts/DelaGothicOne-Regular.ttf")}
+@font-face{font-family:"Zen Kaku Gothic New";src:url("../assets/fonts/ZenKakuGothicNew-Regular.ttf");font-weight:400}
+@font-face{font-family:"Zen Kaku Gothic New";src:url("../assets/fonts/ZenKakuGothicNew-Bold.ttf");font-weight:700}
+:root{--ink:#05080F;--navy:#0B1222;--gold:#E8C77A;--light:#FFF1C9;--ally:#5FD3FF;--enemy:#FF3D5E;--magic:#9B7BFF;--heal:#6FE3A8;--text:#F4F1EA}
+*{box-sizing:border-box}
+html,body{margin:0;background:#020409;color:var(--text);font-family:"Zen Kaku Gothic New",sans-serif;overflow:hidden;height:100%}
+button{font:inherit;color:inherit}
+/* ---------- viewer chrome ---------- */
+#nav{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:4px;padding:0 12px;background:#0A0F1C;border-bottom:1px solid #26324a;z-index:10;overflow-x:auto}
+#nav b{font-family:"Cinzel";color:var(--gold);letter-spacing:.12em;margin-right:12px;white-space:nowrap}
+#nav a{color:#c9d2e3;text-decoration:none;font-size:13px;padding:6px 10px;border-radius:4px;white-space:nowrap}
+#nav a.on{background:var(--gold);color:#0B1222;font-weight:700}
+#viewport{position:fixed;left:0;right:0;top:48px;bottom:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+.shot #nav{display:none}.shot #viewport{top:0}
+#stage{width:1920px;height:1080px;position:relative;transform-origin:top left;flex:none}
+.screen{position:absolute;inset:0;overflow:hidden;display:none}
+.screen.on{display:block}
+/* ---------- common look ---------- */
+.en{font-family:"Oswald";font-style:italic}
+.jp{font-family:"Dela Gothic One"}
+.serif{font-family:"Cinzel"}
+.abs{position:absolute}
+.bg-default{background:radial-gradient(ellipse 900px 700px at 30% 46%,rgba(232,199,122,.22),transparent 70%),radial-gradient(ellipse 700px 500px at 95% 10%,rgba(155,123,255,.16),transparent 70%),linear-gradient(180deg,#0B1222,#05080F)}
+.dust{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,241,201,.55) 1px,transparent 1.6px),radial-gradient(circle,rgba(95,211,255,.35) 1px,transparent 1.6px);background-size:140px 120px,90px 170px;background-position:0 0,40px 60px;opacity:.45;pointer-events:none}
+.shafts{position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 120px,rgba(255,241,201,.045) 120px 150px,transparent 150px 260px);pointer-events:none}
+.spin{animation:spin 90s linear infinite}.spin-r{animation:spin 140s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes floaty{50%{transform:translateY(-8px)}}
+.slab{clip-path:polygon(26px 0,100% 0,calc(100% - 26px) 100%,0 100%);border:0;cursor:pointer;text-decoration:none;display:flex;align-items:center}
+.gold{background:linear-gradient(100deg,#F6DE9E,#E8C77A 45%,#B98E43);color:#0B1222;box-shadow:0 0 60px rgba(232,199,122,.45)}
+.dark{background:linear-gradient(100deg,rgba(22,32,56,.94),rgba(10,16,30,.94));color:var(--text);box-shadow:inset 0 1px 0 rgba(232,199,122,.35)}
+.red{background:linear-gradient(100deg,#FF6B86,#FF3D5E 50%,#B81E3C);color:#fff;box-shadow:0 0 60px rgba(255,61,94,.5)}
+.panel{background:linear-gradient(160deg,rgba(18,28,50,.9),rgba(8,12,24,.94));border:1px solid rgba(232,199,122,.28);clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,34px 100%,0 calc(100% - 34px))}
+.tri{clip-path:polygon(50% 0,100% 100%,0 100%);display:inline-block}
+.ico{width:28px;height:28px;display:block}
+.back{position:absolute;left:0;top:44px;display:flex;align-items:center;gap:28px}
+.back .slab{height:64px;width:150px;justify-content:center;gap:10px;font-size:18px}
+.h-title{font-family:"Oswald";font-style:italic;font-size:64px;font-weight:700;line-height:1;color:var(--light)}
+.h-sub{font-family:"Dela Gothic One";font-size:18px;letter-spacing:.4em;color:var(--gold)}
+.lbl{font-family:"Oswald";font-style:italic;letter-spacing:.3em;color:var(--gold);font-size:20px}
+.mask-fade{-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent 100%);mask-image:linear-gradient(180deg,#000 75%,transparent 100%)}
+.glow-gold{filter:drop-shadow(0 0 30px rgba(255,226,150,.55))}
+.enemy-tint{filter:hue-rotate(160deg) saturate(1.5) brightness(.92)}
+.note{position:absolute;font-size:13px;color:rgba(244,241,234,.55);letter-spacing:.05em}
+/* cards */
+.card{position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 30px),calc(100% - 30px) 100%,0 100%);overflow:hidden;background:#0B1222}
+.card img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(5,8,15,.92) 85%)}
+.card .cost{position:absolute;left:14px;top:14px;width:52px;height:52px;background:#0B1222;border:2px solid var(--gold);transform:rotate(45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(232,199,122,.6)}
+.card .cost span{transform:rotate(-45deg);font-family:"Oswald";font-style:italic;font-weight:700;font-size:28px;color:var(--gold)}
+.card .name{position:absolute;left:20px;right:20px;bottom:16px}
+.card.on{box-shadow:inset 0 0 0 3px var(--gold)}
+.card.off{filter:saturate(.25) brightness(.55)}
+/* battlefield */
+.persp{position:absolute;inset:0;perspective:1600px;perspective-origin:50% 50%;pointer-events:none}
+.plane{position:absolute;width:1000px;height:1400px;transform-origin:50% 100%;transform:rotateX(38deg);transform-style:preserve-3d;background:url("../assets/arena/ground_grass.png") 0 0/250px 250px;box-shadow:0 0 0 3px rgba(232,199,122,.45),0 0 140px rgba(232,199,122,.25)}
+.plane .lane{position:absolute;top:0;bottom:0;width:240px;background:url("../assets/arena/lane_stone.png") 0 0/240px 240px;box-shadow:inset 0 0 0 2px rgba(232,199,122,.35)}
+.plane .river{position:absolute;left:0;right:0;top:620px;height:160px;background:linear-gradient(180deg,#0f3550,#1d6a8f 50%,#0f3550);box-shadow:inset 0 0 50px rgba(95,211,255,.6)}
+.plane .bridge{position:absolute;top:585px;width:170px;height:230px;background:url("../assets/arena/bridge.png") center/100% 100% no-repeat}
+.plane .tint-e{position:absolute;left:0;right:0;top:0;height:560px;background:linear-gradient(180deg,rgba(255,61,94,.18),transparent)}
+.plane .tint-a{position:absolute;left:0;right:0;bottom:0;height:560px;background:linear-gradient(0deg,rgba(95,211,255,.16),transparent)}
+.bill{position:absolute;transform-origin:50% 100%;transform:translate(-50%,-100%) rotateX(-38deg);transform-style:preserve-3d}
+.bill img{display:block}
+.hp{height:8px;background:rgba(0,0,0,.65);box-shadow:0 0 0 1px rgba(255,255,255,.35);margin:0 auto 6px}
+.hp i{display:block;height:100%}
+.sprite{background-repeat:no-repeat;background-position:0 0}
+.slot{position:absolute;width:200px;height:64px;transform:translate(-50%,-50%);border:3px dashed #5FD3FF;background:rgba(8,20,40,.62);color:#E6F8FF;font-size:20px;font-weight:700;text-shadow:0 1px 2px #000;display:flex;align-items:center;justify-content:center;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.slot.on{border:2px solid var(--gold);background:linear-gradient(180deg,rgba(232,199,122,.45),rgba(232,199,122,.15));color:var(--light);font-weight:700}
+.fog{position:absolute;width:200px;height:64px;transform:translate(-50%,-50%);background:repeating-linear-gradient(135deg,rgba(120,10,30,.55) 0 10px,rgba(60,5,15,.45) 10px 20px);border:2px solid rgba(255,107,134,.8);display:flex;align-items:center;justify-content:center;font-family:"Oswald";font-size:28px;color:rgba(255,143,162,.75)}
+.num{font-family:"Oswald";font-style:italic;font-weight:700;text-shadow:0 3px 0 #000,0 0 14px currentColor}
+/* HUD */
+.plate{clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+.btn-sq{border:0;cursor:pointer;height:60px;min-width:84px;display:flex;align-items:center;justify-content:center;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);background:rgba(20,30,52,.92)}
+.row-item{clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.btn-sq.gold{background:linear-gradient(100deg,#F6DE9E,#E8C77A 45%,#B98E43);color:#0B1222}
+.persp.fit{transform:scale(.86);transform-origin:50% 46%}
+.enemy-portrait{filter:brightness(.78) saturate(.9) drop-shadow(0 0 34px rgba(255,61,94,.75))}
+.logo{display:flex;align-items:center;gap:18px}.logo span{font-family:"Cinzel";font-weight:800;font-size:46px;letter-spacing:.16em;color:#FFF1C9;text-shadow:0 0 18px rgba(232,199,122,.7);white-space:nowrap}
+</style>
+</head>
+<body>
+<nav id="nav"><b>TRINITY SIEGE 画面設計 v1.0</b></nav>
+<div id="viewport"><div id="stage">
+
+<!-- ===================== S01 HOME ===================== -->
+<section class="screen bg-default" id="s01" data-title="S01 ホーム">
+ <div class="shafts"></div><div class="dust"></div>
+ <img class="abs spin" src="../assets/ui/magic_circle.svg" style="left:150px;top:110px;width:860px;height:860px;opacity:.5" alt="">
+ <img class="abs glow-gold mask-fade" src="../assets/leaders/lumia/keyart.png" style="left:310px;top:120px;height:960px" alt="ルミア">
+ <div class="abs serif" style="left:96px;top:330px;writing-mode:vertical-rl;font-size:22px;letter-spacing:.6em;color:rgba(232,199,122,.75)">LEADER — LUMIA</div>
+ <div class="abs logo" style="left:64px;top:44px"><img src="../assets/ui/emblem.svg" style="width:76px;height:76px" alt=""><span>TRINITY SIEGE</span></div>
+ <div class="abs" style="left:248px;top:128px;font-size:15px;letter-spacing:.5em;color:rgba(244,241,234,.75)">三つの戦線、ひとつの王冠。</div>
+ <div class="abs slab dark" style="right:72px;top:52px;width:470px;height:80px;gap:18px;padding:0 44px">
+  <img src="../assets/ui/ranks/silver.png" style="width:52px;height:52px;object-fit:contain" alt="">
+  <div style="flex:1"><div style="font-size:22px;font-weight:700">[プレイヤー名]</div><div class="en" style="font-size:16px;color:var(--gold)">SILVER　2,340 RP</div></div>
+  <img class="ico" src="../assets/ui/icons/settings.svg" alt="設定" style="opacity:.85">
+ </div>
+ <div class="abs" style="right:0;top:200px;width:920px;display:flex;flex-direction:column;gap:22px;align-items:flex-end">
+  <a class="slab gold" style="width:880px;height:210px;padding:0 120px 0 90px;gap:36px;transform:rotate(-3deg);transform-origin:100% 50%">
+   <div style="flex:1"><div class="en" style="font-size:132px;font-weight:700;line-height:.9">BATTLE</div><div class="jp" style="font-size:26px;letter-spacing:.3em;margin-top:6px">対 戦</div></div>
+   <div style="text-align:right;font-weight:700;font-size:18px;line-height:1.6">ランク戦・5ラウンド<br><span class="en" style="font-size:22px">COST 10 → 30</span></div>
+  </a>
+  <a class="slab dark" style="width:800px;height:150px;padding:0 110px 0 80px;gap:30px;box-shadow:inset 6px 0 0 var(--enemy)">
+   <div style="flex:1"><div class="en" style="font-size:72px;font-weight:700;line-height:.95;color:#FF8FA2">CHALLENGE</div><div class="jp" style="font-size:20px;letter-spacing:.25em">週次チャレンジ</div></div>
+   <div style="text-align:right"><div style="display:flex;gap:8px;justify-content:flex-end"><i class="tri" style="width:22px;height:20px;background:var(--enemy)"></i><i class="tri" style="width:22px;height:20px;background:var(--enemy)"></i><i class="tri" style="width:22px;height:20px;background:var(--enemy)"></i><i class="tri" style="width:22px;height:20px;background:var(--enemy)"></i><i class="tri" style="width:22px;height:20px;background:var(--enemy)"></i></div>
+   <div style="font-size:16px;margin-top:10px;color:rgba(244,241,234,.8)">締切 月曜 0:00 まで <span class="en" style="font-size:22px;color:var(--text)">2D 14:22</span></div></div>
+  </a>
+  <div style="display:flex;gap:18px;padding-right:72px">
+   <a class="slab dark" style="width:330px;height:118px;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 60px"><span class="en" style="font-size:46px;font-weight:700;line-height:1;color:var(--gold)">DECK</span><span style="font-size:17px;letter-spacing:.2em">デッキ編成</span></a>
+   <a class="slab dark" style="width:330px;height:118px;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 60px"><span class="en" style="font-size:46px;font-weight:700;line-height:1;color:var(--gold)">HISTORY</span><span style="font-size:17px;letter-spacing:.2em">履歴・リプレイ</span></a>
+  </div>
+  <div style="margin-right:96px;font-size:17px;letter-spacing:.15em;color:var(--gold);display:flex;align-items:center;gap:12px"><i class="tri" style="width:12px;height:11px;background:var(--gold);transform:rotate(90deg)"></i>リーダー：ルミア　変更</div>
+ </div>
+ <div class="abs" style="left:0;bottom:48px;width:1180px;height:56px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%);background:linear-gradient(90deg,rgba(255,61,94,.9),rgba(255,61,94,.5));display:flex;align-items:center;gap:24px;padding:0 72px">
+  <span class="en" style="font-size:22px;font-weight:700;letter-spacing:.1em">THIS WEEK'S CHAMPION</span><span style="font-size:18px">今週の最強編成：[チャンピオン名]　／　挑戦者 [N] 人　／　撃破 [N] 人</span>
+ </div>
+ <div class="note" style="right:72px;bottom:58px">RULES v1.0.0</div>
+</section>
+
+<!-- ===================== S02 LEADER ===================== -->
+<section class="screen bg-default" id="s02" data-title="S02 リーダー">
+ <div class="dust"></div>
+ <img class="abs spin" src="../assets/ui/magic_circle.svg" style="left:540px;top:120px;width:860px;height:860px;opacity:.45" alt="">
+ <div class="back"><a class="slab dark"><img class="ico" src="../assets/ui/icons/back.svg" alt="" style="width:22px;height:22px">戻る</a><div><div class="h-title">SELECT LEADER</div><div class="h-sub">リーダー選択</div></div></div>
+ <div class="abs" style="left:72px;top:230px;width:430px;display:flex;flex-direction:column;gap:14px">
+  <a class="slab gold" style="height:112px;gap:18px;padding:0 40px"><img src="../assets/leaders/lumia/face.png" style="width:78px;height:78px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #0B1222" alt=""><span><span class="serif" style="display:block;font-size:26px;font-weight:800">LUMIA</span><span style="font-size:18px;font-weight:700">ルミア　光の令嬢</span></span></a>
+  <div id="futureLeaders" style="display:flex;flex-direction:column;gap:14px"></div>
+ </div>
+ <img class="abs glow-gold mask-fade" src="../assets/leaders/lumia/keyart.png" style="left:730px;top:110px;height:970px" alt="ルミア">
+ <div class="abs serif" style="left:560px;bottom:24px;font-size:140px;font-weight:800;color:rgba(232,199,122,.10);letter-spacing:.1em">LUMIA</div>
+ <section class="abs panel" style="right:72px;top:160px;width:540px;height:740px;padding:40px 46px;display:flex;flex-direction:column;gap:22px">
+  <div><div style="font-size:15px;letter-spacing:.35em;color:var(--ally)">光の令嬢</div><div class="jp" style="font-size:48px;line-height:1.2;margin-top:6px">ルミア</div>
+  <p style="font-size:16px;line-height:1.8;color:rgba(244,241,234,.85);margin:10px 0 0">気高く、少しつれない光の令嬢。「べ、別にあなたのために勝つわけじゃないんだから」</p></div>
+  <div><div class="lbl" style="font-size:18px">TOWERS</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px">
+    <div style="background:rgba(232,199,122,.08);border-top:2px solid var(--gold);padding:10px;text-align:center"><img src="../assets/towers/side_intact.png" style="height:90px" alt=""><div style="font-size:14px;color:rgba(244,241,234,.7)">サイド</div><div style="font-weight:700;font-size:19px">標準</div><div class="en" style="font-size:14px;color:rgba(244,241,234,.7)">物理 0.8s</div></div>
+    <div style="background:rgba(95,211,255,.08);border-top:2px solid var(--ally);padding:10px;text-align:center"><img src="../assets/towers/center_intact.png" style="height:90px" alt=""><div style="font-size:14px;color:rgba(244,241,234,.7)">中央</div><div style="font-weight:700;font-size:19px">速射</div><div class="en" style="font-size:14px;color:rgba(244,241,234,.7)">物理 0.5s</div></div>
+    <div style="background:rgba(155,123,255,.1);border-top:2px solid var(--magic);padding:10px;text-align:center"><img src="../assets/towers/main_intact.png" style="height:90px" alt=""><div style="font-size:14px;color:rgba(244,241,234,.7)">メイン</div><div style="font-weight:700;font-size:19px">魔法</div><div class="en" style="font-size:14px;color:rgba(244,241,234,.7)">全レーン 1.0s</div></div>
+   </div></div>
+  <div><div class="lbl" style="font-size:18px">UNITS <span style="font-size:15px;color:rgba(244,241,234,.7);letter-spacing:.1em">使用可能 6</span></div><div id="leaderUnits" style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px"></div></div>
+ </section>
+ <a class="abs slab gold" style="right:72px;bottom:60px;width:540px;height:100px;justify-content:center;gap:20px"><span class="en" style="font-size:48px;font-weight:700">DECIDE</span><span class="jp" style="font-size:20px;letter-spacing:.3em">決定</span></a>
+</section>
+
+<!-- ===================== S03 DECK ===================== -->
+<section class="screen bg-default" id="s03" data-title="S03 デッキ">
+ <div class="dust"></div>
+ <div class="back"><a class="slab dark"><img class="ico" src="../assets/ui/icons/back.svg" alt="" style="width:22px;height:22px">戻る</a><div><div class="h-title">DECK</div><div class="h-sub">デッキ編成　6種から5種</div></div></div>
+ <div id="deckCards" class="abs" style="left:72px;top:180px;width:1190px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px 28px"></div>
+ <section class="abs panel" style="right:72px;top:150px;width:540px;height:740px;padding:36px 44px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;gap:18px;align-items:center"><img src="../assets/characters/wizard/wizard_face.png" style="width:96px;height:96px;border-radius:50%;background:#1a2240;box-shadow:0 0 0 2px var(--magic)" alt="">
+   <div style="flex:1"><div class="en" style="font-size:16px;letter-spacing:.25em;color:#B9A4FF">HIGH WIZARD</div><div class="jp" style="font-size:38px;line-height:1.2">ハイウィザード</div></div>
+   <div style="text-align:center"><div class="en" style="font-size:56px;font-weight:700;line-height:1;color:var(--gold)">5</div><div style="font-size:12px;letter-spacing:.2em">COST</div></div></div>
+  <p style="margin:0;font-size:16px;line-height:1.8">半径1.8の範囲魔法。対象数は無制限で、スライムを一撃で倒す。</p>
+  <div id="statGrid" style="display:grid;grid-template-columns:1fr 1fr;column-gap:32px;font-size:16px"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div style="background:rgba(95,211,255,.1);border-left:3px solid var(--ally);padding:12px 14px"><div style="font-size:13px;letter-spacing:.2em;color:var(--ally)">得意</div><div>スライム・密集した敵</div></div><div style="background:rgba(255,61,94,.1);border-left:3px solid var(--enemy);padding:12px 14px"><div style="font-size:13px;letter-spacing:.2em;color:#FF8FA2">苦手</div><div>アサシン</div></div></div>
+  <div style="background:rgba(232,199,122,.08);padding:14px 16px;font-size:15px;line-height:1.7"><b style="color:var(--gold)">相性の良い組み合わせ</b><br>ナイト＋ウィザード（コスト10）</div>
+ </section>
+ <div class="abs" style="left:72px;bottom:44px;width:1190px;height:120px;display:flex;align-items:center;gap:14px">
+  <div style="width:150px"><div class="en" style="font-size:46px;font-weight:700;line-height:1">5<span style="font-size:26px;color:rgba(244,241,234,.55)"> / 5</span></div><div style="font-size:14px;letter-spacing:.2em;color:rgba(244,241,234,.7)">選択中</div></div>
+  <div id="deckSlots" style="display:flex;gap:12px"></div>
+ </div>
+ <a class="abs slab gold" style="right:72px;bottom:56px;width:540px;height:100px;justify-content:center;gap:20px"><span class="en" style="font-size:48px;font-weight:700">SAVE</span><span class="jp" style="font-size:20px;letter-spacing:.3em">保存</span></a>
+</section>
+
+<!-- ===================== S05 MATCH (VS) ===================== -->
+<section class="screen" id="s05" data-title="S05 マッチング" style="background:#05080F">
+ <div class="abs" style="inset:0;background:radial-gradient(ellipse 700px 700px at 25% 55%,rgba(95,211,255,.42),transparent 70%),linear-gradient(135deg,#0A2340,#060C18);clip-path:polygon(0 0,62% 0,40% 100%,0 100%)"></div>
+ <div class="abs" style="inset:0;background:radial-gradient(ellipse 700px 700px at 78% 45%,rgba(255,61,94,.45),transparent 70%),linear-gradient(135deg,#2A0A16,#0C0509);clip-path:polygon(62% 0,100% 0,100% 100%,40% 100%)"></div>
+ <div class="abs" style="inset:0;background:repeating-linear-gradient(115deg,transparent 0 60px,rgba(255,255,255,.035) 60px 64px)"></div>
+ <img class="abs" src="../assets/leaders/lumia/pose_vs.png" style="left:40px;top:120px;height:960px;filter:drop-shadow(0 0 30px rgba(95,211,255,.5))" alt="">
+ <img class="abs enemy-portrait" src="../assets/leaders/lumia/pose_vs.png" style="right:40px;top:120px;height:960px;transform:scaleX(-1)" alt="">
+ <div class="abs" style="left:946px;top:-80px;width:34px;height:1240px;transform:rotate(11.6deg);background:linear-gradient(90deg,transparent,#FFF1C9 45%,#fff 50%,#FFF1C9 55%,transparent);filter:drop-shadow(0 0 18px #E8C77A)"></div>
+ <div class="abs" style="left:72px;top:60px"><div class="en" style="font-size:22px;letter-spacing:.3em;color:var(--ally)">YOU</div><div class="jp" style="font-size:46px;line-height:1.1">[プレイヤー名]</div><div style="display:flex;align-items:center;gap:10px;margin-top:6px"><img src="../assets/ui/ranks/silver.png" style="width:40px" alt=""><span class="en" style="font-size:22px">SILVER 2,340 RP</span></div></div>
+ <div class="abs" style="right:72px;top:60px;text-align:right"><div class="en" style="font-size:22px;letter-spacing:.3em;color:#FF8FA2">RIVAL</div><div class="jp" style="font-size:46px;line-height:1.1">[対戦相手名]</div><div style="display:flex;align-items:center;gap:10px;margin-top:6px;justify-content:flex-end"><span class="en" style="font-size:22px">SILVER 帯の編成</span><img src="../assets/ui/ranks/silver.png" style="width:40px" alt=""></div></div>
+ <div class="abs en" style="left:760px;top:300px;font-size:300px;font-weight:700;color:var(--light);text-shadow:0 0 40px rgba(232,199,122,.85),10px 10px 0 #0B1222;transform:rotate(-8deg)">VS</div>
+ <div class="abs" style="left:50%;top:40px;transform:translateX(-50%);font-size:15px;letter-spacing:.3em;color:rgba(244,241,234,.8)">ランク戦　5ラウンド・3勝先取</div>
+ <section class="abs" style="right:72px;bottom:210px;width:780px"><div style="display:flex;justify-content:flex-end;align-items:baseline;gap:14px;margin-bottom:12px"><span class="en" style="font-size:24px;letter-spacing:.2em;color:#FF8FA2">RIVAL DECK</span><span style="font-size:15px;color:rgba(244,241,234,.8)">配置は各ラウンドの戦闘開始まで非公開</span></div><div id="rivalDeck" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px"></div></section>
+ <div class="abs" style="left:72px;bottom:64px;display:flex;gap:18px"><a class="slab dark" style="width:200px;height:84px;justify-content:center;font-size:18px">やめる</a><a class="slab dark" style="width:270px;height:84px;justify-content:center;font-size:18px">別の相手を探す</a></div>
+ <a class="abs slab gold" style="right:72px;bottom:56px;width:620px;height:116px;justify-content:center"><span class="en" style="font-size:60px;font-weight:700">BATTLE START</span></a>
+</section>
+
+<!-- ===================== S06 PLACEMENT ===================== -->
+<section class="screen" id="s06" data-title="S06 配置" style="background:radial-gradient(ellipse 900px 700px at 50% 60%,rgba(232,199,122,.12),transparent 70%),linear-gradient(180deg,#0A1120,#04070D)">
+ <img class="abs" src="../assets/arena/backdrop.png" style="left:420px;top:0;width:1080px;height:300px;object-fit:cover;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent);opacity:.8" alt="">
+ <div class="persp fit" id="fieldPlace"></div>
+ <section class="abs panel" style="left:40px;top:40px;width:420px;height:1000px;padding:34px;display:flex;flex-direction:column;gap:24px">
+  <div><div class="lbl">ROUND</div><div class="en" style="font-size:120px;font-weight:700;line-height:.9;color:var(--light)">2<span style="font-size:44px;color:rgba(244,241,234,.5)"> / 5</span></div></div>
+  <div style="display:flex;align-items:center;gap:18px"><div style="text-align:center"><div class="en" style="font-size:56px;font-weight:700;color:var(--ally);line-height:1">1</div><div style="font-size:13px;letter-spacing:.2em">YOU</div></div><div class="en" style="font-size:36px;color:rgba(244,241,234,.4)">—</div><div style="text-align:center"><div class="en" style="font-size:56px;font-weight:700;color:#FF8FA2;line-height:1">0</div><div style="font-size:13px;letter-spacing:.2em">RIVAL</div></div><div style="margin-left:auto;font-size:14px;color:rgba(244,241,234,.7)">3勝で勝利</div></div>
+  <div><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lbl">COST</span><span class="en" style="font-size:54px;font-weight:700;line-height:1">7<span style="font-size:26px;color:rgba(244,241,234,.55)"> / 15</span></span></div>
+   <div id="gems" style="display:flex;gap:5px;margin-top:12px;flex-wrap:wrap"></div><div style="font-size:14px;color:rgba(244,241,234,.65);margin-top:10px">未使用コストは持ち越されません</div></div>
+  <div style="border-top:1px solid rgba(232,199,122,.25);padding-top:18px"><div class="en" style="font-size:18px;letter-spacing:.25em;color:#FF8FA2">LAST ROUND <span style="font-size:15px;color:rgba(244,241,234,.75);letter-spacing:.05em">R1 相手の配置</span></div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;font-size:14px"><div style="background:rgba(255,61,94,.12);padding:10px"><div style="color:rgba(244,241,234,.6)">左</div><b>ナイト</b></div><div style="background:rgba(255,61,94,.12);padding:10px"><div style="color:rgba(244,241,234,.6)">中央</div><b>スライム×10</b></div><div style="background:rgba(255,61,94,.12);padding:10px"><div style="color:rgba(244,241,234,.6)">右</div><b>なし</b></div></div>
+   <div style="margin-top:12px;font-size:15px;color:var(--gold);display:flex;gap:8px;align-items:center"><img src="../assets/ui/icons/replay.svg" style="width:20px" alt="">R1 のリプレイを見る</div></div>
+ </section>
+ <section class="abs panel" style="right:40px;top:40px;width:420px;height:740px;padding:34px;display:flex;flex-direction:column;gap:12px">
+  <div class="lbl">DEPLOYED</div>
+  <div id="deployed" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div style="margin-top:auto;font-size:14px;line-height:1.7;color:rgba(244,241,234,.75)">カードを選んで自陣の枠をクリック。<br>同じユニットを複数置けます。右クリックで外す。</div>
+  <a class="slab dark" style="height:56px;justify-content:center;font-size:16px">全て外す</a>
+ </section>
+ <a class="abs slab gold" style="right:40px;bottom:40px;width:420px;height:200px;flex-direction:column;justify-content:center"><span class="en" style="font-size:72px;font-weight:700;line-height:1">BATTLE</span><span class="jp" style="font-size:18px;letter-spacing:.3em;margin-top:6px">配置を確定して開戦</span></a>
+ <div id="hand" class="abs" style="left:500px;bottom:18px;width:920px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:end"></div>
+</section>
+
+<!-- ===================== S07 BATTLE ===================== -->
+<section class="screen" id="s07" data-title="S07 戦闘" style="background:radial-gradient(ellipse 1200px 800px at 50% 55%,rgba(232,199,122,.10),transparent 70%),linear-gradient(180deg,#0A1120,#04070D)">
+ <img class="abs" src="../assets/arena/backdrop.png" style="left:0;top:0;width:1920px;height:420px;object-fit:cover;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)" alt="">
+ <div class="persp fit" id="fieldBattle" style="left:120px;right:-120px"></div>
+ <div class="abs" style="left:0;top:600px;width:820px;height:180px;clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);background:linear-gradient(100deg,#0B1222 0%,#141E36 60%,rgba(20,30,54,0));overflow:hidden">
+  <img src="../assets/characters/assassin/assassin_cutin.png" style="position:absolute;left:0;top:10px;width:520px;height:130px;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)" alt="">
+  <div style="position:absolute;left:300px;top:52px"><div class="en" style="font-size:20px;letter-spacing:.3em;color:var(--ally)">DARK ASSASSIN</div><div class="en" style="font-size:60px;font-weight:700;line-height:1;color:var(--light);transform:skewX(-8deg);text-shadow:0 0 18px rgba(255,61,94,.8);white-space:nowrap">SHADOW STRIKE</div></div>
+ </div>
+ <div class="abs" style="left:40px;top:40px;display:flex;flex-direction:column;gap:6px;width:300px">
+  <div class="plate" style="order:2;background:linear-gradient(90deg,rgba(95,211,255,.65),rgba(95,211,255,.08));width:300px;height:80px;display:flex;align-items:center;gap:16px;padding-left:30px"><span class="en" style="font-size:54px;font-weight:700">1</span><span style="font-size:16px;letter-spacing:.2em">YOU</span></div>
+  <div style="order:1;background:#0B1222;width:300px;height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(232,199,122,.55),0 0 40px rgba(232,199,122,.3);margin-bottom:6px"><span class="en" style="font-size:18px;letter-spacing:.3em;color:var(--gold)">ROUND 2 / 5</span><span class="en" style="font-size:64px;font-weight:700;line-height:1">0:47</span></div>
+  <div class="plate" style="order:3;background:linear-gradient(90deg,rgba(255,61,94,.65),rgba(255,61,94,.08));width:300px;height:80px;display:flex;align-items:center;gap:16px;padding-left:30px"><span class="en" style="font-size:54px;font-weight:700">0</span><span style="font-size:16px;letter-spacing:.2em">RIVAL</span></div>
+ </div>
+ <div class="abs" style="left:56px;top:370px;display:flex;gap:30px;font-size:16px"><span>破壊 <span class="en" style="font-size:22px;color:var(--ally)">1</span></span><span>被破壊 <span class="en" style="font-size:22px;color:#FF8FA2">0</span></span></div>
+ <div class="abs" style="right:48px;bottom:48px;display:flex;gap:8px"><button class="btn-sq"><span class="en" style="font-size:24px">1×</span></button><button class="btn-sq gold"><span class="en" style="font-size:24px;font-weight:700">2×</span></button><button class="btn-sq"><span class="en" style="font-size:24px">4×</span></button><button class="btn-sq" style="width:100px"><img class="ico" src="../assets/ui/icons/pause.svg" alt="一時停止"></button></div>
+ <div class="note" style="left:48px;bottom:56px">戦闘中は操作できません（Esc：一時停止）</div>
+</section>
+
+<!-- ===================== S08 ROUND RESULT ===================== -->
+<section class="screen" id="s08" data-title="S08 ラウンド結果" style="background:radial-gradient(ellipse 900px 600px at 30% 45%,rgba(95,211,255,.32),transparent 70%),radial-gradient(ellipse 800px 500px at 80% 80%,rgba(232,199,122,.16),transparent 70%),linear-gradient(180deg,#0A1527,#04070D)">
+ <div class="abs" style="inset:0;background:repeating-conic-gradient(from 0deg at 30% 45%,rgba(255,241,201,.07) 0deg 6deg,transparent 6deg 18deg)"></div>
+ <div class="abs" style="left:-20px;top:300px;width:1200px;height:330px;clip-path:polygon(0 22%,100% 0,100% 78%,0 100%);background:linear-gradient(100deg,#5FD3FF,#BDEFFF 50%,#5FD3FF)"></div>
+ <div class="abs" style="left:90px;top:250px;transform:rotate(-6deg);transform-origin:0 50%"><div class="en" style="font-size:40px;letter-spacing:.4em;color:var(--light);text-shadow:0 0 18px rgba(95,211,255,.9)">ROUND 2</div><div class="en" style="font-size:250px;font-weight:700;line-height:.85;color:#0B1222">WIN</div><div class="jp" style="font-size:34px;letter-spacing:.3em;color:#0B1222;margin-top:12px">ラウンド勝利</div></div>
+ <div class="abs" style="left:110px;top:720px;font-size:22px"><b style="color:var(--gold)">決着理由</b>　90秒経過・タワー破壊数 <span class="en" style="font-size:30px">2 — 1</span></div>
+ <div class="abs" id="roundDiamonds" style="left:110px;top:820px;display:flex;gap:30px;align-items:center"></div>
+ <section class="abs panel" style="right:72px;top:96px;width:660px;height:730px;padding:38px 44px;display:flex;flex-direction:column;gap:24px">
+  <div><div class="lbl">TOWERS</div><div id="towerRows"></div><div style="font-size:13px;color:rgba(244,241,234,.6);margin-top:8px">左から 左・中央・右・メイン。暗いものは破壊</div></div>
+  <div style="display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:center;background:rgba(232,199,122,.08);padding:16px"><img src="../assets/characters/assassin/assassin_face.png" style="width:150px;height:150px;background:#141c33" alt=""><div><div class="lbl">MVP</div><div class="jp" style="font-size:32px">ダークアサシン</div><div style="font-size:16px;margin-top:6px">与ダメージ <span class="en" style="font-size:24px">3,120</span>　撃破 <span class="en" style="font-size:24px">4</span></div></div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:14px"><div style="border-top:2px solid var(--ally);padding-top:8px"><div style="color:rgba(244,241,234,.65)">総ダメージ</div><div class="en" style="font-size:28px">9,840</div></div><div style="border-top:2px solid var(--heal);padding-top:8px"><div style="color:rgba(244,241,234,.65)">総回復</div><div class="en" style="font-size:28px">1,620</div></div><div style="border-top:2px solid var(--gold);padding-top:8px"><div style="color:rgba(244,241,234,.65)">戦闘時間</div><div class="en" style="font-size:28px">1:30</div></div></div>
+  <div class="note" style="position:static">数値はレイアウト確認用の例</div>
+ </section>
+ <div class="abs" style="right:72px;bottom:72px;display:flex;gap:18px"><a class="slab dark" style="width:240px;height:100px;justify-content:center;gap:10px;font-size:20px"><img src="../assets/ui/icons/replay.svg" style="width:24px" alt="">リプレイ</a><a class="slab gold" style="width:400px;height:100px;justify-content:center;gap:16px"><span class="en" style="font-size:46px;font-weight:700">NEXT</span><span class="jp" style="font-size:18px;letter-spacing:.2em">ROUND 3 へ</span></a></div>
+</section>
+
+<!-- ===================== S09 FINAL ===================== -->
+<section class="screen" id="s09" data-title="S09 最終結果" style="background:radial-gradient(ellipse 800px 900px at 50% 40%,rgba(255,226,150,.45),transparent 65%),radial-gradient(ellipse 1400px 500px at 50% 110%,rgba(232,199,122,.25),transparent 70%),linear-gradient(180deg,#141A2C,#05080F)">
+ <div class="abs" style="inset:0;background:repeating-conic-gradient(from 0deg at 50% 40%,rgba(255,241,201,.09) 0deg 4deg,transparent 4deg 14deg)"></div>
+ <img class="abs spin" src="../assets/ui/magic_circle.svg" style="left:560px;top:-40px;width:800px;height:800px;opacity:.6" alt="">
+ <img class="abs glow-gold" src="../assets/leaders/lumia/pose_victory.png" style="left:600px;top:40px;height:720px;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent)" alt="">
+ <div class="abs" style="left:0;right:0;top:640px;text-align:center"><div class="serif" style="font-size:190px;font-weight:800;line-height:1;color:#FFF6DC;letter-spacing:.08em;text-shadow:0 0 30px rgba(255,226,150,.95),0 0 4px #fff">VICTORY</div><div class="jp" style="font-size:30px;letter-spacing:.6em;color:#FFE7A8;margin-top:6px">勝 利</div></div>
+ <div class="abs" style="left:96px;top:120px"><div class="lbl">FINAL SCORE</div><div class="en" style="font-size:150px;font-weight:700;line-height:1"><span style="color:var(--ally)">3</span><span style="color:rgba(244,241,234,.4);font-size:90px"> — </span><span style="color:#FF8FA2">1</span></div><div style="font-size:20px;margin-top:8px">vs [対戦相手名]</div>
+  <div style="margin-top:26px;display:flex;align-items:center;gap:16px"><img src="../assets/ui/ranks/silver.png" style="width:64px" alt=""><span class="en" style="font-size:50px;font-weight:700">2,490 RP</span><span class="en" style="font-size:30px;color:var(--heal)">+150</span></div></div>
+ <section class="abs" id="finalRounds" style="right:96px;top:120px;width:560px;display:flex;flex-direction:column;gap:8px"><div class="lbl" style="margin-bottom:6px">ROUNDS</div></section>
+ <div class="abs" style="left:0;right:0;bottom:56px;display:flex;justify-content:center;gap:20px"><a class="slab dark" style="width:280px;height:96px;justify-content:center;font-size:20px">ホームへ</a><a class="slab gold" style="width:440px;height:96px;justify-content:center"><span class="en" style="font-size:42px;font-weight:700">NEXT BATTLE</span></a></div>
+ <div class="note" style="left:96px;bottom:64px;line-height:1.7">チャレンジでは5ラウンドすべて実施。<br>勝利時はここで記録を送信（S11）</div>
+</section>
+
+<!-- ===================== S11 CHALLENGE ===================== -->
+<section class="screen" id="s11" data-title="S11 週次チャレンジ" style="background:radial-gradient(ellipse 800px 800px at 28% 50%,rgba(255,61,94,.32),transparent 70%),radial-gradient(ellipse 600px 600px at 28% 50%,rgba(232,199,122,.18),transparent 70%),linear-gradient(180deg,#160812,#05080F)">
+ <img class="abs spin" src="../assets/ui/magic_circle.svg" style="left:120px;top:150px;width:820px;height:820px;opacity:.4;filter:hue-rotate(-40deg) saturate(2)" alt="">
+ <img class="abs enemy-portrait" src="../assets/leaders/lumia/pose_vs.png" style="left:330px;top:150px;height:930px" alt="">
+ <div class="back"><a class="slab dark"><img class="ico" src="../assets/ui/icons/back.svg" alt="" style="width:22px;height:22px">戻る</a><div><div class="h-title" style="color:#FFD0D8">WEEKLY CHALLENGE</div><div class="h-sub" style="color:#FF8FA2">週次チャレンジ　第 [N] 週</div></div></div>
+ <div class="abs" style="left:72px;top:250px;width:420px"><div class="lbl">LAST WEEK'S CHAMPION</div><div class="jp" style="font-size:52px;line-height:1.15;margin-top:6px">[チャンピオン名]</div><div style="font-size:17px;margin-top:8px">リーダー：ルミア</div>
+  <div style="margin-top:20px;font-size:16px;line-height:1.9">今週の挑戦者 <span class="en" style="font-size:28px">[N]</span> 人<br>撃破した挑戦者 <span class="en" style="font-size:28px">[N]</span> 人</div>
+  <div style="margin-top:20px;font-size:14px;letter-spacing:.2em;color:#FF8FA2">デッキ</div><div id="champDeck" style="display:flex;gap:6px;margin-top:8px"></div>
+  <div style="font-size:13px;color:rgba(244,241,234,.6);margin-top:8px">5ラウンド分の配置は各ラウンド開始まで非公開</div></div>
+ <section class="abs" style="right:72px;top:150px;width:900px;height:640px;padding:34px 36px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(160deg,rgba(28,14,26,.92),rgba(8,8,18,.95));border:1px solid rgba(255,143,162,.3);clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,34px 100%,0 calc(100% - 34px))">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span class="en" style="font-size:24px;letter-spacing:.3em;color:#FFD0D8">CHALLENGER RANKING</span><span style="font-size:14px;color:rgba(244,241,234,.75)">1位が翌週のチャンピオン</span></div>
+  <div id="ranking" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div style="margin-top:auto;font-size:13px;line-height:1.7;color:rgba(244,241,234,.65)">順位：勝ちラウンド数 ＞ 破壊タワー数（5R合計）＞ 残存タワーHP ＞ 先着。敗北した挑戦は送信されないため対象外（最下段は端末内の自分の記録）。</div>
+ </section>
+ <div class="abs" style="right:72px;bottom:64px;display:flex;align-items:center;gap:36px">
+  <div><div style="font-size:14px;letter-spacing:.2em;color:rgba(244,241,234,.8)">今週の残り挑戦回数</div><div style="display:flex;gap:10px;margin-top:10px;align-items:center"><i class="tri" style="width:34px;height:30px;background:var(--enemy);filter:drop-shadow(0 0 8px #FF3D5E)"></i><i class="tri" style="width:34px;height:30px;background:var(--enemy)"></i><i class="tri" style="width:34px;height:30px;background:var(--enemy)"></i><i class="tri" style="width:34px;height:30px;background:rgba(255,61,94,.2)"></i><i class="tri" style="width:34px;height:30px;background:rgba(255,61,94,.2)"></i><span class="en" style="font-size:34px;margin-left:10px">3 / 5</span></div><div style="font-size:15px;margin-top:8px">締切まで <span class="en" style="font-size:22px">2D 14:22</span>　毎週月曜 0:00 更新</div></div>
+  <a class="slab red" style="width:460px;height:116px;flex-direction:column;justify-content:center"><span class="en" style="font-size:54px;font-weight:700;line-height:1">CHALLENGE</span><span style="font-size:15px;letter-spacing:.2em;margin-top:4px">挑戦する（回数を1消費）</span></a>
+ </div>
+ <div class="note" style="left:72px;bottom:72px;line-height:1.7">オンライン接続が必要です。<br>勝利時のみ記録を送信。敗北しても送信しません。</div>
+</section>
+
+<!-- ===================== S12 HISTORY ===================== -->
+<section class="screen bg-default" id="s12" data-title="S12 履歴・リプレイ">
+ <div class="back"><a class="slab dark"><img class="ico" src="../assets/ui/icons/back.svg" alt="" style="width:22px;height:22px">戻る</a><div><div class="h-title">HISTORY</div><div class="h-sub">履歴・リプレイ</div></div></div>
+ <section class="abs" style="left:72px;top:190px;width:640px;height:850px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;gap:8px;margin-bottom:8px"><a class="slab gold" style="height:56px;padding:0 34px;font-weight:700">通常対戦</a><a class="slab dark" style="height:56px;padding:0 34px">チャレンジ</a><a class="slab dark" style="height:56px;padding:0 34px">挑戦者の記録</a></div>
+  <div class="row-item" style="background:linear-gradient(90deg,rgba(232,199,122,.24),rgba(232,199,122,.05));box-shadow:inset 4px 0 0 var(--gold);padding:18px 24px">
+   <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:20px;font-weight:700">vs [対戦相手名]</span><span class="en" style="font-size:28px;font-weight:700;color:var(--ally)">WIN 3—1</span></div>
+   <div style="font-size:14px;color:rgba(244,241,234,.7)">[日時]　SILVER 2,490 RP（+150）</div>
+   <div style="display:flex;gap:8px;margin-top:14px"><span class="btn-sq" style="height:44px;min-width:64px;background:rgba(95,211,255,.25)">R1</span><span class="btn-sq" style="height:44px;min-width:64px;background:var(--ally);color:#0B1222;font-weight:700">R2</span><span class="btn-sq" style="height:44px;min-width:64px;background:rgba(255,61,94,.25)">R3</span><span class="btn-sq" style="height:44px;min-width:64px;background:rgba(95,211,255,.25)">R4</span><span class="btn-sq" style="height:44px;min-width:64px;opacity:.35">R5</span></div>
+  </div>
+  <div id="histList" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="note" style="position:static;margin-top:auto">端末内に直近50試合を保存。チャレンジ挑戦者の記録はサーバーから取得（ステップごとのJSON）。</div>
+ </section>
+ <section class="abs" style="right:72px;top:150px;width:1060px;height:890px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><div><span class="lbl">REPLAY</span><span style="font-size:18px;margin-left:16px">ROUND 2　vs [対戦相手名]</span></div><span class="note" style="position:static">ルール v1.0.0</span></div>
+  <div style="position:relative;margin-top:14px;height:620px;overflow:hidden;box-shadow:0 0 0 1px rgba(232,199,122,.4);background:#04070D"><div style="position:absolute;left:-219px;top:-70px;width:1920px;height:1080px;transform:scale(.78);transform-origin:0 0"><div class="persp fit" id="fieldReplay"></div></div>
+   <div style="position:absolute;left:20px;top:16px;font-size:14px;line-height:1.8;background:rgba(5,8,15,.75);padding:10px 14px"><div><span class="en" style="color:var(--ally)">0:41</span>　右レーン塔を破壊</div><div><span class="en" style="color:#FFE08A">0:47</span>　アサシン SHADOW STRIKE</div></div></div>
+  <div style="margin-top:22px;position:relative;height:40px"><div style="position:absolute;left:0;right:0;top:18px;height:4px;background:rgba(244,241,234,.18)"></div><div style="position:absolute;left:0;width:52%;top:18px;height:4px;background:linear-gradient(90deg,var(--gold),var(--light))"></div><div style="position:absolute;left:calc(45% - 7px);top:6px;width:14px;height:14px;background:var(--ally);transform:rotate(45deg)"></div><div style="position:absolute;left:calc(70% - 7px);top:6px;width:14px;height:14px;background:var(--enemy);transform:rotate(45deg)"></div><div style="position:absolute;left:calc(52% - 12px);top:8px;width:24px;height:24px;border-radius:50%;background:var(--light);box-shadow:0 0 16px var(--gold)"></div></div>
+  <div style="display:flex;justify-content:space-between;font-size:14px;color:rgba(244,241,234,.7)"><span class="en">0:47 / 1:30</span><span>◆ 青：破壊　◆ 赤：被破壊</span></div>
+  <div style="display:flex;gap:8px;margin-top:14px;align-items:center"><button class="btn-sq" style="min-width:64px"><img class="ico" src="../assets/ui/icons/step_back.svg" alt="1ステップ戻る"></button><button class="btn-sq gold" style="min-width:90px"><img class="ico" src="../assets/ui/icons/play.svg" alt="再生" style="filter:invert(1)"></button><button class="btn-sq" style="min-width:64px"><img class="ico" src="../assets/ui/icons/step_forward.svg" alt="1ステップ進む"></button><span style="width:20px"></span><button class="btn-sq"><span class="en" style="font-size:20px">1×</span></button><button class="btn-sq" style="background:rgba(232,199,122,.35)"><span class="en" style="font-size:20px">2×</span></button><button class="btn-sq"><span class="en" style="font-size:20px">4×</span></button><span style="margin-left:auto;font-size:14px">視点</span><button class="btn-sq" style="min-width:110px;font-size:15px">自陣側</button><button class="btn-sq" style="min-width:110px;font-size:15px">相手側</button></div>
+ </section>
+</section>
+
+<!-- ===================== S10 SETTINGS ===================== -->
+<section class="screen bg-default" id="s10" data-title="S10 設定">
+ <div class="back"><a class="slab dark"><img class="ico" src="../assets/ui/icons/back.svg" alt="" style="width:22px;height:22px">戻る</a><div><div class="h-title">SETTINGS</div><div class="h-sub">設定</div></div></div>
+ <nav class="abs" style="left:0;top:200px;width:470px;display:flex;flex-direction:column;gap:10px" id="setCats"></nav>
+ <section class="abs" style="left:570px;top:190px;width:1280px">
+  <div class="lbl">SOUND</div><div id="setRows"></div>
+  <div class="lbl" style="margin-top:40px">DISPLAY / EFFECTS / GAME / ACCOUNT（各タブの項目）</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 40px;margin-top:14px;font-size:17px;line-height:1.6;color:rgba(244,241,234,.88)"><div>表示モード：フルスクリーン／ウィンドウ（最大化可）</div><div>演出品質：高／標準／軽量</div><div>解像度（ウィンドウ時）・垂直同期・FPS上限</div><div>カットイン演出：オン／オフ</div><div>画面の揺れ：オン／弱／オフ</div><div>ダメージ数値の表示：オン／オフ</div><div>戦闘の既定速度：1× / 2× / 4×</div><div>アカウント：表示名（チャレンジのランキング用）</div></div>
+ </section>
+ <a class="abs slab dark" style="right:72px;bottom:56px;width:260px;height:80px;justify-content:center;font-size:18px">初期値に戻す</a>
+</section>
+
+<!-- ===================== STYLE GUIDE ===================== -->
+<section class="screen" id="sg" data-title="スタイルガイド" style="background:linear-gradient(180deg,#0B1222,#05080F);padding:56px 72px">
+ <div style="display:flex;align-items:flex-end;gap:30px"><div class="logo"><img src="../assets/ui/emblem.svg" style="width:64px;height:64px" alt=""><span style="font-size:40px">TRINITY SIEGE</span></div><div style="font-size:18px;color:rgba(244,241,234,.85)">光の荘厳（FF）× 斜めの切れ味（P5）× ソシャゲの壮大さ。戦闘中は引き算。モチーフは「三角」。</div></div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:36px 56px;margin-top:36px">
+  <section><div class="lbl" style="margin-bottom:12px">COLOR</div><div id="swatches" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div><div style="display:flex;gap:10px;margin-top:12px;font-size:13px;align-items:center">ルミア：<span style="width:28px;height:28px;background:#E7C5A1"></span><span style="width:28px;height:28px;background:#B98149"></span><span style="width:28px;height:28px;background:#F8DED1"></span><span style="width:28px;height:28px;background:#E6EDF3"></span><span style="width:28px;height:28px;background:#9EAFC1"></span><span style="width:28px;height:28px;background:#292624;box-shadow:0 0 0 1px #555"></span></div></section>
+  <section><div class="lbl" style="margin-bottom:12px">TYPE</div><div class="serif" style="font-size:40px;font-weight:800;color:var(--light)">VICTORY</div><div class="note" style="position:static">Cinzel：ロゴ・勝利など荘厳な場面のみ</div><div class="en" style="font-size:56px;font-weight:700;line-height:1.1">BATTLE 0:47</div><div class="note" style="position:static">Oswald Italic：英字見出し・数値</div><div class="jp" style="font-size:32px">ラウンド勝利</div><div class="note" style="position:static">Dela Gothic One：和文見出し</div><div style="font-size:18px;margin-top:6px">本文 Zen Kaku Gothic New 18px</div></section>
+  <section><div class="lbl" style="margin-bottom:12px">COMPONENTS</div><div style="display:flex;flex-direction:column;gap:12px"><a class="slab gold" style="height:76px;justify-content:center"><span class="en" style="font-size:36px;font-weight:700">PRIMARY</span>　主要行動（1画面に1つ）</a><a class="slab dark" style="height:62px;justify-content:center;font-size:18px">セカンダリ</a><a class="slab red" style="height:62px;justify-content:center"><span class="en" style="font-size:28px;font-weight:700">CHALLENGE</span>　チャレンジ専用</a></div></section>
+  <section><div class="lbl" style="margin-bottom:12px">ICONS</div><div id="iconGrid" style="display:grid;grid-template-columns:repeat(10,1fr);gap:14px"></div><div style="display:flex;gap:10px;margin-top:18px" id="rankRow"></div></section>
+  <section><div class="lbl" style="margin-bottom:12px">VFX TEXTURES</div><div id="vfxGrid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px"></div><div class="note" style="position:static;margin-top:8px">白基調で作り、色はシェーダー（物理=白金／魔法=青紫／回復=翠金／奥義=金白）</div></section>
+  <section><div class="lbl" style="margin-bottom:12px">MOTION</div><div style="font-size:15px;line-height:1.9">画面遷移：斜め三角ワイプ 0.30s<br>ボタン押下：縮小 0.96 ＋ 金の閃光 0.12s<br>ラウンド開始：帯が斜めに走る → 「ROUND n」0.9s<br>カットイン：奥義・ラウンド勝利のみ 0.6s<br>ヒットストップ／画面揺れ：表示のみ（判定に影響なし）</div></section>
+ </div>
+</section>
+
+</div></div>
+
+<script>
+const UNITS=[
+ {id:'guardian',name:'ガーディアンナイト',en:'GUARDIAN KNIGHT',short:'ナイト',cost:5,hp:'4200',atk:'240',role:'前衛・建物狙い',cols:6},
+ {id:'healer',name:'エンシェントヒーラー',en:'ANCIENT HEALER',short:'ヒーラー',cost:3,hp:'520',atk:'—',role:'回復',cols:6},
+ {id:'wizard',name:'ハイウィザード',en:'HIGH WIZARD',short:'ウィザード',cost:5,hp:'720',atk:'340',role:'範囲魔法',cols:6},
+ {id:'assassin',name:'ダークアサシン',en:'DARK ASSASSIN',short:'アサシン',cost:4,hp:'100',atk:'480',role:'転移奇襲',cols:8},
+ {id:'archer',name:'トライデントアーチャー',en:'TRIDENT ARCHER',short:'アーチャー',cost:4,hp:'560',atk:'110×3',role:'三連射',cols:6},
+ {id:'slime',name:'レギオンスライム',en:'LEGION SLIME',short:'スライム',cost:3,hp:'280×10',atk:'40×10',role:'群体',cols:6}];
+const U=Object.fromEntries(UNITS.map(u=>[u.id,u]));
+const A='../assets/';
+const $=id=>document.getElementById(id);
+const html=(id,s)=>{const e=$(id);if(e)e.insertAdjacentHTML('beforeend',s)};
+
+function cardHTML(u,{w=370,h=330,on=true,slot=0,tilt=0}={}){
+ return `<div class="card ${on?'on':'off'}" style="height:${h}px;transform:rotate(${tilt}deg)">
+ <img class="art" src="${A}cards/card_${u.id}.png" alt=""><div class="shade"></div>
+ <div class="cost"><span>${u.cost}</span></div>
+ <div style="position:absolute;right:18px;top:18px;font-size:13px;letter-spacing:.15em;background:rgba(5,8,15,.7);padding:4px 10px">${u.role}</div>
+ <div class="name"><div class="en" style="font-size:15px;letter-spacing:.2em;color:var(--gold)">${u.en}</div><div class="jp" style="font-size:28px;line-height:1.25">${u.name}</div><div class="en" style="font-size:17px;color:rgba(244,241,234,.85)">HP ${u.hp}　ATK ${u.atk}</div></div>
+ ${on&&slot?`<div style="position:absolute;right:0;bottom:0;width:72px;height:72px;background:var(--gold);clip-path:polygon(100% 0,100% 100%,0 100%);display:flex;align-items:flex-end;justify-content:flex-end;padding:6px 12px"><span class="en" style="color:#0B1222;font-size:26px;font-weight:700">${slot}</span></div>`:''}</div>`;}
+
+/* ---------- battlefield ---------- */
+function sprite(u,view,size){const c=U[u].cols;return `<div class="sprite" style="width:${size}px;height:${size}px;background-image:url(${A}characters/${u}/${u}_${view}.png);background-size:${c*100}% auto"></div>`}
+function tower(kind,state,x,y,enemy,hp){
+ const h=kind==='main'?250:180;
+ return `<div class="bill" style="left:${x}px;top:${y}px;width:${kind==='main'?260:130}px">${hp!=null?`<div class="hp" style="width:${kind==='main'?150:100}px"><i style="width:${hp}%;background:${enemy?'#FF6B86':'#5FD3FF'}"></i></div>`:''}<img src="${A}towers/${kind}_${state}.png" class="${enemy?'enemy-tint':''}" style="height:${h}px;margin:0 auto" alt=""></div>`}
+function field(id,opt){
+ const L=[170,500,830];
+ let s=`<div class="plane" style="left:460px;top:-470px">`;
+ s+=`<div class="tint-e"></div><div class="tint-a"></div>`;
+ L.forEach(x=>s+=`<div class="lane" style="left:${x-120}px"></div>`);
+ s+=`<div class="river"></div>`;
+ L.forEach(x=>s+=`<div class="bridge" style="left:${x-85}px"></div>`);
+ if(opt.placement){
+  L.forEach(x=>[380,460,540].forEach(y=>s+=`<div class="fog" style="left:${x}px;top:${y}px">?</div>`));
+  const placed={'0-0':'ナイト','0-2':'ヒーラー'};
+  L.forEach((x,li)=>[['前',860],['中',940],['後',1020]].forEach(([r,y],ri)=>{const p=placed[li+'-'+ri];s+=`<div class="slot ${p?'on':''}" style="left:${x}px;top:${y}px">${p||r+'列 ＋'}</div>`}));
+ }
+ if(opt.effects){
+  s+=`<img src="${A}vfx/magic_circle_ground.png" style="position:absolute;left:400px;top:330px;width:200px;height:200px;filter:drop-shadow(0 0 10px #9B7BFF) drop-shadow(0 0 22px #9B7BFF);opacity:.95" alt="">`;
+ }
+ // towers
+ const eHP=opt.effects?[34,72,null]:[100,100,100];
+ [['side',L[0]],['center',L[1]],['side',L[2]]].forEach(([k,x],i)=>{s+= (opt.effects&&i===2)?tower('side','ruin',x,262,true,null):tower(k,'intact',x,262,true,opt.effects?eHP[i]:null)});
+ s+=tower('main','intact',500,90,true,opt.effects?100:null);
+ const aHP=[100,88,61];
+ [['side',L[0]],['center',L[1]],['side',L[2]]].forEach(([k,x],i)=>s+=tower(k,'intact',x,1170,false,opt.effects?aHP[i]:null));
+ s+=tower('main','intact',500,1395,false,opt.effects?100:null);
+ if(opt.placement){
+  s+=`<div class="bill" style="left:150px;top:870px">${sprite('guardian','back',170)}</div>`;
+  s+=`<div class="bill" style="left:170px;top:1030px">${sprite('healer','back',150)}</div>`;
+ }
+ if(opt.effects){
+  const units=[['guardian','back',170,470,170,80,0],['healer','back',185,900,150,100,0],['wizard','back',500,560,150,55,0],['assassin','back',860,480,150,90,0],['archer','back',560,640,150,70,0],
+   ['guardian','front',170,400,170,64,1],['wizard','front',830,540,150,12,1]];
+  for(let i=0;i<6;i++)units.push(['slime','front',440+(i%3)*50,410+Math.floor(i/3)*50,110,[20,0,40,70,55,90][i],1]);
+  units.forEach(([u,v,x,y,sz,hp,e])=>s+=`<div class="bill" style="left:${x}px;top:${y}px"><div class="hp" style="width:${sz*.55}px;height:6px"><i style="width:${hp}%;background:${e?'#FF6B86':'#5FD3FF'}"></i></div>${sprite(u,v,sz)}</div>`);
+  s+=`<div class="bill" style="left:185px;top:1010px"><img src="${A}vfx/light_pillar.png" style="width:90px;height:330px;filter:drop-shadow(0 0 12px #6FE3A8) drop-shadow(0 0 26px #6FE3A8);opacity:.9" alt=""></div>`;
+  s+=`<div class="bill" style="left:880px;top:500px"><img src="${A}vfx/slash_arc.png" style="width:200px;height:200px;transform:rotate(-30deg);filter:drop-shadow(0 0 10px #FFE08A) drop-shadow(0 0 22px #FF3D5E)" alt=""></div>`;
+  s+=`<div class="bill" style="left:840px;top:470px"><img src="${A}vfx/mist.png" style="width:220px;height:220px;opacity:.7;filter:brightness(.15) drop-shadow(0 0 8px #FF3D5E)" alt=""></div>`;
+  s+=`<div class="bill" style="left:500px;top:400px"><img src="${A}vfx/flare.png" style="width:150px;height:150px;filter:drop-shadow(0 0 16px #9B7BFF)" alt=""></div>`;
+  s+=`<div class="bill num" style="left:540px;top:330px;font-size:56px;color:#C9B6FF">340</div>`;
+  s+=`<div class="bill num" style="left:190px;top:860px;font-size:44px;color:#8BF0BE">+180</div>`;
+  s+=`<div class="bill num" style="left:880px;top:420px;font-size:72px;color:#FFE08A">900</div>`;
+ }
+ s+=`</div>`;
+ $(id).innerHTML=s;
+}
+
+/* ---------- fill screens ---------- */
+[['ancient_wizard','ANCIENT WIZARD','エンシェント・ウィザード'],['shadow_lord','SHADOW LORD','シャドウ・ロード'],['beast_king','BEAST KING','ビースト・キング'],['iron_emperor','IRON EMPEROR','アイアン・エンペラー']].forEach(([id,en,jp])=>
+ html('futureLeaders',`<div class="slab dark" style="height:84px;gap:18px;padding:0 40px;color:rgba(244,241,234,.5);cursor:default"><img src="${A}leaders/${id}/silhouette.png" style="width:56px;height:70px;object-fit:cover;object-position:top" alt=""><span><span class="serif" style="display:block;font-size:17px">${en}</span><span style="font-size:13px;letter-spacing:.2em">COMING SOON</span></span></div>`));
+UNITS.forEach(u=>html('leaderUnits',`<div style="text-align:center"><img src="${A}characters/${u.id}/${u.id}_face.png" style="width:100%;aspect-ratio:1;border-radius:50%;background:#16203a;box-shadow:0 0 0 1px rgba(232,199,122,.45)" alt=""><div style="font-size:12px;margin-top:4px">${u.short}</div></div>`));
+const tilts=[-1.2,.8,-.4,1,-.8,.6];
+UNITS.forEach((u,i)=>html('deckCards',cardHTML(u,{h:345,on:u.id!=='slime',slot:i<5?i+1:0,tilt:tilts[i]})));
+[['HP','720'],['攻撃','340 魔法'],['攻撃間隔','1.4s'],['移動速度','1.0'],['射程','6.0'],['範囲','r 1.8'],['物理耐性','0%'],['魔法耐性','20%']].forEach(([k,v])=>html('statGrid',`<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(244,241,234,.12);padding:8px 0"><span>${k}</span><span class="en" style="font-size:22px">${v}</span></div>`));
+UNITS.slice(0,5).forEach(u=>html('deckSlots',`<div style="width:150px;height:100px;position:relative;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);overflow:hidden"><img src="${A}cards/card_${u.id}.png" style="width:100%;height:100%;object-fit:cover;object-position:50% 25%" alt=""><div style="position:absolute;inset:auto 0 0 0;background:rgba(5,8,15,.8);font-size:14px;font-weight:700;text-align:center;padding:3px">${u.short}</div></div>`));
+['guardian','wizard','assassin','archer','slime'].forEach(id=>html('rivalDeck',`<div style="height:180px;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,143,162,.6)"><img src="${A}cards/card_${id}.png" style="width:100%;height:100%;object-fit:cover" alt=""><div style="position:absolute;inset:auto 0 0 0;padding:8px 10px;background:linear-gradient(0deg,rgba(30,6,14,.95),transparent)"><span class="en" style="font-size:22px;color:var(--gold)">${U[id].cost}</span> <b style="font-size:15px">${U[id].short}</b></div></div>`));
+for(let i=0;i<15;i++)html('gems',`<span style="width:26px;height:34px;clip-path:polygon(50% 0,100% 30%,100% 70%,50% 100%,0 70%,0 30%);background:${i<8?'rgba(244,241,234,.12)':'linear-gradient(180deg,#FFF1C9,#E8C77A)'};${i>=8?'filter:drop-shadow(0 0 6px #E8C77A)':''}"></span>`);
+[['左・前列','guardian'],['左・後列','healer']].forEach(([pos,id])=>html('deployed',`<div style="display:flex;align-items:center;gap:12px;background:rgba(232,199,122,.1);padding:10px 14px"><img src="${A}characters/${id}/${id}_face.png" style="width:52px;height:52px;border-radius:50%;background:#16203a" alt=""><span style="flex:1"><span style="font-size:13px;color:rgba(244,241,234,.65)">${pos}</span><br><b style="font-size:17px">${U[id].name}</b></span><span class="en" style="font-size:22px;color:var(--gold)">${U[id].cost}</span><img src="${A}ui/icons/close.svg" style="width:26px;opacity:.7" alt="外す"></div>`));
+['guardian','healer','wizard','assassin','archer'].forEach((id,i)=>{const sel=id==='wizard';html('hand',`<div style="height:${sel?170:140}px;position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%);overflow:hidden;box-shadow:inset 0 0 0 ${sel?3:1}px ${sel?'#E8C77A':'rgba(244,241,234,.3)'};${sel?'filter:drop-shadow(0 0 16px rgba(232,199,122,.6))':''}"><img src="${A}cards/card_${id}.png" style="width:100%;height:100%;object-fit:cover;object-position:50% 20%" alt=""><div style="position:absolute;inset:auto 0 0 0;padding:6px 10px;background:linear-gradient(0deg,rgba(5,8,15,.95),transparent);display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">${U[id].short}</b><span class="en" style="font-size:24px;font-weight:700;color:var(--gold)">${U[id].cost}</span></div><div style="position:absolute;left:8px;top:6px;font-size:12px;background:rgba(5,8,15,.7);padding:1px 6px">${i+1}</div></div>`)});
+['W','W','3','4','5'].forEach((t,i)=>html('roundDiamonds',`<div style="width:46px;height:46px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;${t==='W'?'background:#5FD3FF;'+(i===1?'box-shadow:0 0 24px #5FD3FF':''):'border:2px solid rgba(244,241,234,.35)'}"><span class="en" style="transform:rotate(-45deg);font-size:18px;${t==='W'?'color:#0B1222;font-weight:700':''}">${t}</span></div>`));
+html('roundDiamonds',`<span class="en" style="font-size:44px;font-weight:700;margin-left:16px">2 — 0</span>`);
+[['自陣',false,[1,1,0,1],'8,214'],['敵陣',true,[0,1,0,1],'6,930']].forEach(([lbl,e,alive,hp])=>html('towerRows',`<div style="display:flex;align-items:flex-end;gap:14px;margin-top:14px"><span style="width:60px;font-size:15px;color:${e?'#FF8FA2':'#5FD3FF'}">${lbl}</span>${['side','center','side','main'].map((k,i)=>`<img src="${A}towers/${k}_${alive[i]?'intact':'ruin'}.png" class="${e?'enemy-tint':''}" style="height:${k==='main'?96:84}px;${alive[i]?'':'opacity:.5'}" alt="">`).join('')}<span class="en" style="margin-left:auto;font-size:18px;color:rgba(244,241,234,.8)">残HP ${hp}</span></div>`));
+[['R1','WIN','メイン破壊 0:58'],['R2','WIN','破壊数 2 — 1'],['R3','LOSE','サドンデス'],['R4','WIN','破壊数 1 — 0'],['R5','—','未実施（3勝で決着）']].forEach(([r,res,why])=>html('finalRounds',`<div class="row-item" style="display:grid;grid-template-columns:70px 90px 1fr 120px;align-items:center;gap:12px;padding:12px 18px;background:${res==='WIN'?'rgba(95,211,255,.18)':res==='LOSE'?'rgba(255,61,94,.18)':'rgba(244,241,234,.05)'};${res==='—'?'color:rgba(244,241,234,.45)':''}"><span class="en" style="font-size:22px">${r}</span><span class="en" style="font-size:24px;font-weight:700;color:${res==='WIN'?'#5FD3FF':res==='LOSE'?'#FF8FA2':'inherit'}">${res}</span><span style="font-size:15px">${why}</span><span style="font-size:14px;text-align:right;color:var(--gold)">${res==='—'?'':'リプレイ'}</span></div>`));
+['guardian','wizard','assassin','archer','slime'].forEach(id=>html('champDeck',`<img src="${A}characters/${id}/${id}_face.png" style="width:62px;height:62px;border-radius:50%;background:#2a1020;box-shadow:0 0 0 2px rgba(255,143,162,.6)" title="${U[id].name}" alt="${U[id].short}">`));
+[['1','[挑戦者A]','4 — 1','9',1],['2','[挑戦者B]','3 — 2','8',1],['3','[挑戦者C]','3 — 1','7',1],['4','[挑戦者D]','3 — 2','5',1],['—','あなた（ベスト）','2 — 3','6',0]].forEach(([rk,n,res,tw,win],i)=>html('ranking',`<div class="row-item" style="display:grid;grid-template-columns:64px 1fr 110px 110px 110px;align-items:center;gap:10px;padding:12px 16px;background:${i===0?'linear-gradient(90deg,rgba(232,199,122,.32),rgba(232,199,122,.06))':win?'rgba(255,255,255,.05)':'rgba(255,61,94,.12)'}"><span class="en" style="font-size:30px;font-weight:700;color:${i===0?'#FFE08A':'inherit'}">${rk}</span><b style="font-size:18px">${n}</b><span class="en" style="font-size:22px;color:${win?'#8BE8FF':'#FF8FA2'}">${res}</span><span class="en" style="font-size:22px">破壊 ${tw}</span><span style="font-size:14px;text-align:right;color:var(--gold);display:flex;gap:6px;justify-content:flex-end;align-items:center"><img src="${A}ui/icons/play.svg" style="width:16px" alt="">再生</span></div>`));
+[['LOSE 1—3','#FF8FA2'],['WIN 3—0','#5FD3FF'],['DRAW 2—2','#E8C77A'],['WIN 3—2','#5FD3FF'],['WIN 3—1','#5FD3FF']].forEach(([r,c])=>html('histList',`<div class="row-item" style="background:rgba(20,30,52,.78);padding:16px 24px;display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:18px">vs [対戦相手名]</b><br><span style="font-size:13px;color:rgba(244,241,234,.6)">[日時]</span></span><span class="en" style="font-size:24px;font-weight:700;color:${c}">${r}</span></div>`));
+[['SOUND','サウンド',1,'sound'],['DISPLAY','画面',0,'settings'],['EFFECTS','演出',0,'challenge'],['GAME','ゲーム',0,'speed'],['ACCOUNT','アカウント',0,'deck']].forEach(([en,jp,on,ic])=>html('setCats',`<a class="slab ${on?'gold':'dark'}" style="height:84px;padding:0 40px;gap:14px;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%)"><img src="${A}ui/icons/${ic}.svg" style="width:28px;${on?'filter:invert(1)':''}" alt=""><span class="en" style="font-size:30px;font-weight:${on?700:400}">${en}</span><span style="${on?'font-weight:700':''}">${jp}</span></a>`));
+[['マスター音量',80],['BGM',70],['効果音',90]].forEach(([k,v])=>html('setRows',`<div style="display:grid;grid-template-columns:300px 1fr 80px;align-items:center;gap:30px;padding:22px 0;border-bottom:1px solid rgba(244,241,234,.1)"><span style="font-size:20px">${k}</span><div style="height:8px;background:rgba(244,241,234,.15);position:relative"><div style="width:${v}%;height:100%;background:linear-gradient(90deg,#B98E43,#E8C77A)"></div><div style="position:absolute;left:calc(${v}% - 13px);top:-9px;width:26px;height:26px;transform:rotate(45deg);background:var(--light);box-shadow:0 0 12px var(--gold)"></div></div><span class="en" style="font-size:24px">${v}</span></div>`));
+html('setRows',`<div style="display:grid;grid-template-columns:300px 1fr;align-items:center;gap:30px;padding:22px 0;border-bottom:1px solid rgba(244,241,234,.1)"><span style="font-size:20px">ウィンドウが非アクティブのとき</span><div style="display:flex;gap:8px"><span class="slab gold" style="height:52px;padding:0 28px;font-weight:700">ミュート</span><span class="slab dark" style="height:52px;padding:0 28px">鳴らす</span></div></div>`);
+[['Ink','#05080F'],['Navy','#0B1222'],['Gold','#E8C77A'],['Light','#FFF1C9'],['味方','#5FD3FF'],['敵・挑戦','#FF3D5E'],['魔法','#9B7BFF'],['回復','#6FE3A8']].forEach(([n,c])=>html('swatches',`<div style="height:92px;background:${c};display:flex;align-items:flex-end;padding:8px;font-size:13px;color:${['#E8C77A','#FFF1C9','#5FD3FF','#6FE3A8'].includes(c)?'#0B1222':'#F4F1EA'};box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)">${n}<br>${c}</div>`));
+['back','settings','pause','play','step_back','step_forward','speed','close','replay','history','deck','challenge','cost_gem','attempt','tower_alive','tower_broken','lane','warning','check','sound'].forEach(n=>html('iconGrid',`<img src="${A}ui/icons/${n}.svg" style="width:34px;height:34px" title="${n}" alt="${n}">`));
+['beginner','bronze','silver','gold','platinum','master'].forEach(n=>html('rankRow',`<img src="${A}ui/ranks/${n}.png" style="width:64px;height:64px;object-fit:contain" title="${n}" alt="${n}">`));
+['slash_arc','spark','soft_particle','flare','magic_circle_ground','shockwave_ring','light_pillar','light_rays','mist','arrow_trail','shard','smoke','triangle_rune','slime_splash','noise_perlin'].forEach(n=>html('vfxGrid',`<div style="aspect-ratio:1;background:#1a2240;display:flex;align-items:center;justify-content:center"><img src="${A}vfx/${n}.png" style="max-width:90%;max-height:90%" title="${n}" alt="${n}"></div>`));
+field('fieldPlace',{placement:true});
+field('fieldBattle',{effects:true});
+field('fieldReplay',{effects:true});
+
+/* ---------- viewer ---------- */
+const screens=[...document.querySelectorAll('.screen')];
+screens.forEach(s=>{const a=document.createElement('a');a.href='#'+s.id;a.textContent=s.dataset.title;$('nav').appendChild(a)});
+if(new URLSearchParams(location.search).has('shot'))document.body.classList.add('shot');
+function show(){const id=(location.hash||'#s01').slice(1);screens.forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));fit()}
+function fit(){const vp=$('viewport');const sc=Math.min(vp.clientWidth/1920,vp.clientHeight/1080);$('stage').style.transform=`scale(${sc})`;$('stage').style.marginLeft=((vp.clientWidth-1920*sc)/2)+'px';vp.style.justifyContent='flex-start'}
+addEventListener('hashchange',show);addEventListener('resize',fit);
+addEventListener('keydown',e=>{const i=screens.findIndex(s=>s.classList.contains('on'));if(e.key==='ArrowRight')location.hash=screens[(i+1)%screens.length].id;if(e.key==='ArrowLeft')location.hash=screens[(i-1+screens.length)%screens.length].id});
+show();
+</script>
+</body>
+</html>

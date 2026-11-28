@@ -155,3 +155,16 @@ se_time_warning,se,進行,SE：残り10秒の警告,,S07 戦闘,assets/audio/se/
 se_sudden_death,se,進行,SE：サドンデス突入,,S07 戦闘,assets/audio/se/sudden_death.wav,★★,仮,サドンデス突入,,game-sfx MCP で仮音源 → 必要なら差し替え
 se_cutin_whoosh,se,進行,SE：カットインの風切り,,S07 戦闘,assets/audio/se/cutin_whoosh.wav,★,仮,カットインの風切り,,game-sfx MCP で仮音源 → 必要なら差し替え
 se_result_stamp,se,進行,SE：結果表示の決め音,,S07 戦闘,assets/audio/se/result_stamp.wav,★★,仮,結果表示の決め音,,game-sfx MCP で仮音源 → 必要なら差し替え
+ui_prompt_a,ui,controller_prompt,ボタン表示：A,,全画面（コントローラー操作時）,assets/ui/prompts/btn_a.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_b,ui,controller_prompt,ボタン表示：B,,全画面（コントローラー操作時）,assets/ui/prompts/btn_b.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_x,ui,controller_prompt,ボタン表示：X,,全画面（コントローラー操作時）,assets/ui/prompts/btn_x.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_y,ui,controller_prompt,ボタン表示：Y,,全画面（コントローラー操作時）,assets/ui/prompts/btn_y.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_lb,ui,controller_prompt,ボタン表示：LB,,全画面（コントローラー操作時）,assets/ui/prompts/btn_lb.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_rb,ui,controller_prompt,ボタン表示：RB,,全画面（コントローラー操作時）,assets/ui/prompts/btn_rb.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_lt,ui,controller_prompt,ボタン表示：LT,,全画面（コントローラー操作時）,assets/ui/prompts/btn_lt.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_rt,ui,controller_prompt,ボタン表示：RT,,全画面（コントローラー操作時）,assets/ui/prompts/btn_rt.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_dpad,ui,controller_prompt,ボタン表示：DPAD,,全画面（コントローラー操作時）,assets/ui/prompts/btn_dpad.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_start,ui,controller_prompt,ボタン表示：START,,全画面（コントローラー操作時）,assets/ui/prompts/btn_start.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_prompt_select,ui,controller_prompt,ボタン表示：SELECT,,全画面（コントローラー操作時）,assets/ui/prompts/btn_select.png,★★,仮,コントローラー操作時の操作ガイド表示（128px）,,tools/art/make_prompt_icons.py
+ui_title_badge,ui,achievement,称号バッジ,,称号一覧・獲得通知,assets/ui/title_badge.png,★★,仮,三角の金メダル（256px）,,tools/art/make_prompt_icons.py
+ui_title_badge_locked,ui,achievement,称号バッジ（未獲得）,,称号一覧,assets/ui/title_badge_locked.png,★,仮,灰色版（256px）,,tools/art/make_prompt_icons.py
