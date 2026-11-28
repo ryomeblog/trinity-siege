@@ -1,0 +1,24 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Export artifacts / credentials
+/build/
+/export/
+*.apk
+*.aab
+*.exe
+*.pck
+export_credentials.cfg
+
+# Local Claude Code settings (personal)
+.claude/settings.local.json
+
+# Claude scratch (消えても困らない作業用ファイル置き場)
+.cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+__pycache__/

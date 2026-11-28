@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__godot-mcp__godot_scene",
+      "mcp__godot-mcp__godot_node_read",
+      "mcp__godot-mcp__godot_animation_read",
+      "mcp__godot-mcp__godot_editor_read",
+      "mcp__godot-mcp__godot_gridmap_read",
+      "mcp__godot-mcp__godot_tilemap_read",
+      "mcp__godot-mcp__godot_runtime_state",
+      "mcp__godot-mcp__godot_docs",
+      "mcp__godot-mcp__godot_profiler",
+      "mcp__godot-mcp__godot_validate_meshes",
+      "mcp__ide__getDiagnostics",
+      "Read(docs/**)",
+      "Edit(**/*.gd)",
+      "Edit(**/*.tscn)",
+      "Edit(**/*.tres)"
+    ],
+    "deny": [
+      "Read(.godot/**)",
+      "Edit(.godot/**)"
+    ]
+  }
+}
