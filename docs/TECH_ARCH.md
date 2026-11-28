@@ -13,7 +13,7 @@
 │      ▼              │                             │
 │ core/replay      core/data ◀── data/*.json        │
 │      │                                            │
-│ net/ (チャレンジのみ) ── HTTPS ──▶ Firebase        │
+│ net/ (チャレンジのみ) ── HTTPS ──▶ CF Workers+D1   │
 └───────────────────────────────────────────────────┘
 ```
 - **core/ は Node・描画・物理エンジンに依存しない**（RefCounted のクラスだけ）。ヘッドレスのテストから直接呼べる。
@@ -36,14 +36,14 @@
 | `docs/csv/` | パラメータシートの正本（`characters.csv`, `cards.csv`, `schema.json`）。`csveditor/`（Electron）で編集 |
 | `tests/` | ヘッドレステスト。`run_tests.gd` |
 | `tools/` | 自動対戦（バランス測定）、データ検証、スプライトシート書き出し |
-| `server/` | Cloud Functions（TypeScript）。チャレンジの受付・静的チェック |
+| `server/` | Cloudflare Workers（TypeScript）＋ D1 ＋ R2。チャレンジの受付・静的チェック・週替わり（`docs/SERVER_SPEC.md`） |
 
 ## 3. 決定論
 - 座標・HP・時間はすべて整数（`int` = 64bit）。1 タイル = 1000。浮動小数点は描画側でだけ使う。
 - 乱数はダメージの ±1% のみ。`core/fixed/xorshift32.gd`（独自実装、Godot の RNG に依存しない）。引く順番は「同じ Tick 内で攻撃元 ID 順 → 対象 ID 順」に固定。
 - 平方根は使わず距離の二乗で比較する。
 - 反復順は配列の添字順に固定（Dictionary の反復順に依存しない）。
-- `rulesVersion` = データ JSON の正規化文字列の SHA-256 先頭 16 桁＋ルールコードの版番号。
+- `rulesVersion` = `"<RULES_CODE_VERSION>-"` ＋ SHA-256（`units.json` + "\n" + `towers.json` + "\n" + `leaders.json` + "\n" + `rules.json` の**バイト列そのもの**）の先頭 16 桁。サーバーも同じ計算をする（`SERVER_SPEC.md` §9）。
 - イベント列のハッシュ（SHA-256）を記録とテストに使う。同じ入力で 100 回一致、陣営入替で鏡映を確認する。
 
 ## 4. 戦闘イベント（描画・リプレイ・送信で共通）

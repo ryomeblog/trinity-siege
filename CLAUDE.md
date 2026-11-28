@@ -15,7 +15,7 @@ Godot 4.7 / GDScript / Mobile レンダラー / Jolt Physics。Windows PC 先行
 ## 構成（詳細は docs/TECH_ARCH.md §2）
 - `core/` UI 非依存のゲームロジック（battle / match / data / replay / fixed）。テスト対象
 - `view/` 戦闘の描画・VFX　`scenes/` 画面　`ui/` 共通 UI 部品　`autoload/` シングルトン　`net/` チャレンジ API
-- `data/` マスターデータ JSON　`assets/` 素材　`docs/` 設計書　`tests/` テスト　`tools/` 補助　`server/` Cloud Functions
+- `data/` マスターデータ JSON　`assets/` 素材　`docs/` 設計書　`tests/` テスト　`tools/` 補助　`server/` Cloudflare Workers＋D1（`docs/SERVER_SPEC.md`）
 - `addons/godot_mcp/` Godot MCP 連携用アドオン
 - `.godot/` はエディタ生成物。読み書き禁止。
 

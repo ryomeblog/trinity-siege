@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>S11 週次チャレンジ</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&amp;family=Dela+Gothic+One&amp;family=Oswald:wght@500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#05080F}
+a{color:#E8C77A}a:hover{color:#FFF1C9}
+.ts-root{font-family:'Zen Kaku Gothic New',sans-serif;color:#F4F1EA}
+.ts-en{font-family:'Oswald',sans-serif;font-style:italic}
+.ts-jp{font-family:'Dela Gothic One',sans-serif}
+.ts-serif{font-family:'Cinzel',serif}
+.ts-bg{background:radial-gradient(ellipse 800px 800px at 28% 50%, rgba(255,61,94,.32), transparent 70%),radial-gradient(ellipse 600px 600px at 28% 50%, rgba(232,199,122,.18), transparent 70%),linear-gradient(180deg,#160812,#05080F)}
+.ts-spin{animation:tsSpin 110s linear infinite;transform-origin:50% 50%}
+@keyframes tsSpin{to{transform:rotate(360deg)}}
+.ts-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ts-slab{clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.ts-red{background:linear-gradient(100deg,#FF6B86,#FF3D5E 50%,#B81E3C);color:#FFF}
+.ts-dark{background:linear-gradient(100deg,rgba(20,30,52,.92),rgba(10,16,30,.92));border-top:1px solid rgba(232,199,122,.3)}
+.ts-side{background:linear-gradient(160deg,rgba(28,14,26,.9),rgba(8,8,18,.94));border:1px solid rgba(255,143,162,.3);clip-path:polygon(0 0,calc(100% - 32px) 0,100% 32px,100% 100%,32px 100%,0 calc(100% - 32px))}
+.ts-rank{display:grid;grid-template-columns:64px minmax(0,1fr) 110px 110px 96px;align-items:center;gap:10px;padding:12px 16px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+</style>
+</helmet>
+<div class="ts-root ts-bg" style="width:1920px;height:1080px;position:relative;overflow:hidden">
+ <svg class="ts-spin" aria-hidden="true" viewBox="0 0 800 800" style="position:absolute;left:140px;top:150px;width:800px;height:800px;opacity:.45">
+  <g fill="none" stroke="#FF8FA2"><circle cx="400" cy="400" r="390" stroke-width="1.5"></circle><circle cx="400" cy="400" r="355" stroke-dasharray="20 8 2 8"></circle><polygon points="400,40 712,580 88,580" stroke-width="2"></polygon><circle cx="400" cy="400" r="170"></circle></g>
+ </svg>
+
+ <div style="position:absolute;left:0;top:44px;display:flex;align-items:center;gap:28px">
+  <a href="Main.dc.html" class="ts-slab ts-dark" style="height:64px;width:150px;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-size:18px"><span class="ts-tri" style="width:14px;height:12px;background:#E8C77A;transform:rotate(-90deg)"></span>戻る</a>
+  <div>
+   <div class="ts-en" style="font-size:64px;font-weight:700;line-height:1;color:#FFD0D8">WEEKLY CHALLENGE</div>
+   <div class="ts-jp" style="font-size:18px;letter-spacing:.4em;color:#FF8FA2">週次チャレンジ　第 [N] 週</div>
+  </div>
+ </div>
+
+ <!-- champion -->
+ <img src="./assets/ca14d0505905aaf3721a69d90c0e1420.png" alt="チャンピオンのリーダー（仮：赤色化）" style="position:absolute;left:290px;top:170px;width:520px;height:780px;object-fit:cover;filter:hue-rotate(-45deg) saturate(1.6) brightness(.85);-webkit-mask-image:radial-gradient(ellipse 60% 58% at 50% 46%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 60% 58% at 50% 46%,#000 55%,transparent 100%)">
+ <div style="position:absolute;left:72px;top:250px;width:420px">
+  <div class="ts-en" style="font-size:22px;letter-spacing:.3em;color:#E8C77A">LAST WEEK'S CHAMPION</div>
+  <div class="ts-jp" style="font-size:52px;line-height:1.15;margin-top:6px">[チャンピオン名]</div>
+  <div style="font-size:17px;color:rgba(244,241,234,.8);margin-top:8px">ルミナス・パラディン</div>
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:22px;font-size:16px">
+   <div>今週の挑戦者 <span class="ts-en" style="font-size:28px">[N]</span> 人</div>
+   <div>撃破した挑戦者 <span class="ts-en" style="font-size:28px">[N]</span> 人</div>
+  </div>
+  <div style="margin-top:24px">
+   <div style="font-size:14px;letter-spacing:.2em;color:#FF8FA2">デッキ</div>
+   <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+    <span style="background:rgba(255,61,94,.18);padding:6px 10px;font-size:14px">ナイト</span><span style="background:rgba(255,61,94,.18);padding:6px 10px;font-size:14px">ウィザード</span><span style="background:rgba(255,61,94,.18);padding:6px 10px;font-size:14px">アサシン</span><span style="background:rgba(255,61,94,.18);padding:6px 10px;font-size:14px">アーチャー</span><span style="background:rgba(255,61,94,.18);padding:6px 10px;font-size:14px">スライム</span>
+   </div>
+   <div style="font-size:13px;color:rgba(244,241,234,.6);margin-top:8px">5ラウンド分の配置は各ラウンド開始まで非公開</div>
+  </div>
+ </div>
+
+ <!-- ranking -->
+ <section class="ts-side" aria-label="今週の挑戦者ランキング" style="position:absolute;right:72px;top:150px;width:900px;height:640px;padding:34px 36px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px">
+   <span class="ts-en" style="font-size:24px;letter-spacing:.3em;color:#FFD0D8">CHALLENGER RANKING</span>
+   <span style="font-size:14px;color:rgba(244,241,234,.7)">1位が翌週のチャンピオン</span>
+  </div>
+  <div class="ts-rank" style="font-size:13px;letter-spacing:.1em;color:rgba(244,241,234,.6);padding-top:0;padding-bottom:4px"><span>順位</span><span>挑戦者</span><span>勝敗</span><span>破壊数</span><span></span></div>
+  <sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+   <div class="ts-rank" style="background:{{ r.bg }}">
+    <span class="ts-en" style="font-size:30px;font-weight:700;color:{{ r.rc }}">{{ r.rank }}</span>
+    <span style="font-size:18px;font-weight:700">{{ r.name }}</span>
+    <span class="ts-en" style="font-size:22px;color:{{ r.wc }}">{{ r.res }}</span>
+    <span class="ts-en" style="font-size:22px">{{ r.tw }}</span>
+    <a href="History.dc.html" style="font-size:14px;text-align:right">再生</a>
+   </div>
+  </sc-for>
+  <div style="margin-top:auto;font-size:13px;line-height:1.7;color:rgba(244,241,234,.65)">順位：勝利 ＞ ラウンド勝数 ＞ 破壊タワー数（5R合計）＞ 先着。敗北した挑戦は送信されないため対象外（最下段の自分の記録は端末内のみ）。</div>
+ </section>
+
+ <!-- attempts + start -->
+ <div style="position:absolute;right:72px;bottom:64px;display:flex;align-items:center;gap:36px">
+  <div>
+   <div style="font-size:14px;letter-spacing:.2em;color:rgba(244,241,234,.75)">今週の残り挑戦回数</div>
+   <div style="display:flex;gap:10px;margin-top:10px;align-items:center" aria-label="残り 5回中3回">
+    <span class="ts-tri" style="width:34px;height:30px;background:#FF3D5E;box-shadow:0 0 12px #FF3D5E"></span><span class="ts-tri" style="width:34px;height:30px;background:#FF3D5E"></span><span class="ts-tri" style="width:34px;height:30px;background:#FF3D5E"></span><span class="ts-tri" style="width:34px;height:30px;background:rgba(255,61,94,.2)"></span><span class="ts-tri" style="width:34px;height:30px;background:rgba(255,61,94,.2)"></span>
+    <span class="ts-en" style="font-size:34px;margin-left:10px">3 / 5</span>
+   </div>
+   <div style="font-size:15px;margin-top:8px;color:rgba(244,241,234,.8)">締切まで <span class="ts-en" style="font-size:22px">[2D 14:22]</span>　毎週 [月曜 0:00] 更新</div>
+  </div>
+  <a href="Match.dc.html" class="ts-slab ts-red" style="width:460px;height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 0 60px rgba(255,61,94,.55)">
+   <span class="ts-en" style="font-size:54px;font-weight:700;line-height:1">CHALLENGE</span>
+   <span style="font-size:15px;letter-spacing:.2em;margin-top:4px">挑戦する（回数を1消費）</span>
+  </a>
+ </div>
+ <div style="position:absolute;left:72px;bottom:72px;font-size:14px;line-height:1.7;color:rgba(244,241,234,.6)">オンライン接続が必要です。<br>勝利したときだけ記録を送信。敗北しても送信しません。</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+const raw = [
+ ['1', '[挑戦者A]', '4 — 1', '9', true],
+ ['2', '[挑戦者B]', '3 — 2', '8', true],
+ ['3', '[挑戦者C]', '3 — 1', '7', true],
+ ['4', '[挑戦者D]', '3 — 2', '5', true],
+ ['—', 'あなた（ベスト）', '2 — 3', '6', false]
+];
+const rows = raw.map((r, i) => ({ rank: r[0], name: r[1], res: r[2], tw: r[3],
+ rc: i === 0 ? '#FFE08A' : '#F4F1EA', wc: r[4] ? '#8BE8FF' : '#FF8FA2',
+ bg: i === 0 ? 'linear-gradient(90deg,rgba(232,199,122,.30),rgba(232,199,122,.06))' : (r[4] ? 'rgba(255,255,255,.05)' : 'rgba(255,61,94,.10)') }));
+return { rows };
+}
+}
+</script>
+</body>
+</html>

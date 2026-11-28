@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>イメージボード</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&amp;family=Oswald:wght@500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#05080F}
+a{color:#E8C77A}a:hover{color:#FFF1C9}
+.ts-en{font-family:'Oswald',sans-serif;font-style:italic}
+</style>
+</helmet>
+<div style="width:1920px;height:1080px;box-sizing:border-box;padding:48px 64px;background:linear-gradient(180deg,#0B1222,#05080F);font-family:'Zen Kaku Gothic New',sans-serif;color:#F4F1EA;display:grid;grid-template-columns:420px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);gap:20px 28px">
+ <div style="grid-column:span 3;display:flex;align-items:baseline;gap:24px">
+  <span style="font-family:'Cinzel',serif;font-size:36px;font-weight:800;letter-spacing:.12em;color:#FFF1C9">IMAGE BOARD v1</span>
+  <span style="font-size:16px;color:rgba(244,241,234,.75)">codex（image_gen）で生成。ルックの方向性確認用で、最終素材ではない</span>
+ </div>
+ <figure style="grid-row:span 2;margin:0;display:flex;flex-direction:column;gap:8px;min-height:0">
+  <img src="./assets/ca14d0505905aaf3721a69d90c0e1420.png" alt="リーダー ルミナス・パラディンのキービジュアル" style="width:100%;flex:1;min-height:0;object-fit:contain;background:#05080F">
+  <figcaption style="font-size:15px"><span class="ts-en" style="color:#E8C77A">01</span>　リーダー キービジュアル（ホーム・リーダー・VS・結果）</figcaption>
+ </figure>
+ <figure style="margin:0;display:flex;flex-direction:column;gap:8px;min-height:0">
+  <img src="./assets/9947d163395cc76e6e6260f701a15907.png" alt="ガーディアンナイトの正面と背面の設定画" style="width:100%;flex:1;min-height:0;object-fit:contain;background:#05080F">
+  <figcaption style="font-size:15px"><span class="ts-en" style="color:#E8C77A">02</span>　ガーディアンナイト 2.5D 設定画（手前 3/4・奥 3/4）→ パーツ分けの元</figcaption>
+ </figure>
+ <figure style="margin:0;display:flex;flex-direction:column;gap:8px;min-height:0">
+  <img src="./assets/508d5eb9a8df3378019c88d01acecdcb.png" alt="3レーンのアリーナ俯瞰" style="width:100%;flex:1;min-height:0;object-fit:contain;background:#05080F">
+  <figcaption style="font-size:15px"><span class="ts-en" style="color:#E8C77A">03</span>　アリーナ俯瞰（3 レーン・川・橋 3 本・塔）</figcaption>
+ </figure>
+ <figure style="grid-column:span 2;margin:0;display:flex;flex-direction:column;gap:8px;min-height:0">
+  <img src="./assets/885ce17e6d13d8dad5dfedbce00aa78a.png" alt="戦闘中のエフェクトのムードショット" style="width:100%;flex:1;min-height:0;object-fit:contain;background:#05080F">
+  <figcaption style="font-size:15px"><span class="ts-en" style="color:#E8C77A">04</span>　戦闘エフェクトのムード（魔法陣・斬撃・回復の光柱・影の霧）</figcaption>
+ </figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

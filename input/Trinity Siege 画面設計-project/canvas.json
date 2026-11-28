@@ -1,0 +1,158 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "title": "S01 ホーム"
+    },
+    {
+      "file": "Leader.dc.html",
+      "x": 2000,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "title": "S02 リーダー選択"
+    },
+    {
+      "file": "Deck.dc.html",
+      "x": 4000,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "title": "S03 デッキ編成"
+    },
+    {
+      "file": "Match.dc.html",
+      "x": 0,
+      "y": 1500,
+      "w": 1920,
+      "h": 1080,
+      "title": "S05 マッチング（VS）"
+    },
+    {
+      "file": "Placement.dc.html",
+      "x": 2000,
+      "y": 1500,
+      "w": 1920,
+      "h": 1080,
+      "title": "S06 配置"
+    },
+    {
+      "file": "Battle.dc.html",
+      "x": 4000,
+      "y": 1500,
+      "w": 1920,
+      "h": 1080,
+      "title": "S07 戦闘"
+    },
+    {
+      "file": "RoundResult.dc.html",
+      "x": 0,
+      "y": 3000,
+      "w": 1920,
+      "h": 1080,
+      "title": "S08 ラウンド結果"
+    },
+    {
+      "file": "FinalResult.dc.html",
+      "x": 2000,
+      "y": 3000,
+      "w": 1920,
+      "h": 1080,
+      "title": "S09 最終結果"
+    },
+    {
+      "file": "Challenge.dc.html",
+      "x": 4000,
+      "y": 3000,
+      "w": 1920,
+      "h": 1080,
+      "title": "S11 週次チャレンジ"
+    },
+    {
+      "file": "History.dc.html",
+      "x": 0,
+      "y": 4500,
+      "w": 1920,
+      "h": 1080,
+      "title": "S12 履歴・リプレイ"
+    },
+    {
+      "file": "Settings.dc.html",
+      "x": 2000,
+      "y": 4500,
+      "w": 1920,
+      "h": 1080,
+      "title": "S10 設定"
+    },
+    {
+      "file": "StyleGuide.dc.html",
+      "x": 4000,
+      "y": 4500,
+      "w": 1920,
+      "h": 1080,
+      "title": "スタイルガイド"
+    },
+    {
+      "file": "ImageBoard.dc.html",
+      "x": 0,
+      "y": 6000,
+      "w": 1920,
+      "h": 1080,
+      "title": "イメージボード v1"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "row1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 5920,
+      "text": "ホーム・編成",
+      "kind": "title1"
+    },
+    {
+      "id": "row2",
+      "x": 0,
+      "y": 1200,
+      "w": 240,
+      "maxW": 5920,
+      "text": "対戦の流れ",
+      "kind": "title1"
+    },
+    {
+      "id": "row3",
+      "x": 0,
+      "y": 2700,
+      "w": 240,
+      "maxW": 5920,
+      "text": "結果・チャレンジ",
+      "kind": "title1"
+    },
+    {
+      "id": "row4",
+      "x": 0,
+      "y": 4200,
+      "w": 240,
+      "maxW": 5920,
+      "text": "履歴・設定・スタイル",
+      "kind": "title1"
+    },
+    {
+      "id": "row5",
+      "x": 0,
+      "y": 5700,
+      "w": 240,
+      "maxW": 5920,
+      "text": "イメージボード",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

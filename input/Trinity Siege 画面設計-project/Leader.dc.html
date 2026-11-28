@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>S02 リーダー選択</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&amp;family=Dela+Gothic+One&amp;family=Oswald:wght@500;700&amp;family=Zen+Kaku+Gothic+New:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#05080F}
+a{color:#E8C77A}a:hover{color:#FFF1C9}
+.ts-root{font-family:'Zen Kaku Gothic New',sans-serif;color:#F4F1EA}
+.ts-bg{background:radial-gradient(ellipse 800px 800px at 50% 50%, rgba(232,199,122,.26), transparent 70%),radial-gradient(ellipse 700px 500px at 100% 100%, rgba(95,211,255,.14), transparent 70%),linear-gradient(180deg,#0B1222 0%,#05080F 100%)}
+.ts-dust{background-image:radial-gradient(circle,rgba(255,241,201,.55) 1px,transparent 1.6px);background-size:120px 110px;opacity:.4}
+.ts-spin{animation:tsSpin 100s linear infinite;transform-origin:50% 50%}
+@keyframes tsSpin{to{transform:rotate(360deg)}}
+.ts-slab{clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%)}
+.ts-dark{background:linear-gradient(100deg,rgba(20,30,52,.92),rgba(10,16,30,.92));border-top:1px solid rgba(232,199,122,.3)}
+.ts-gold{background:linear-gradient(100deg,#F6DE9E,#E8C77A 45%,#B98E43);color:#0B1222}
+.ts-en{font-family:'Oswald',sans-serif;font-style:italic}
+.ts-jp{font-family:'Dela Gothic One',sans-serif}
+.ts-serif{font-family:'Cinzel',serif}
+.ts-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ts-panel{background:linear-gradient(160deg,rgba(18,28,50,.88),rgba(8,12,24,.92));border:1px solid rgba(232,199,122,.28);clip-path:polygon(0 0,calc(100% - 40px) 0,100% 40px,100% 100%,40px 100%,0 calc(100% - 40px))}
+</style>
+</helmet>
+<div class="ts-root ts-bg" style="width:1920px;height:1080px;position:relative;overflow:hidden">
+ <div class="ts-dust" style="position:absolute;inset:0"></div>
+ <svg class="ts-spin" aria-hidden="true" viewBox="0 0 800 800" style="position:absolute;left:560px;top:110px;width:860px;height:860px;opacity:.5">
+  <g fill="none" stroke="#E8C77A"><circle cx="400" cy="400" r="390" stroke-width="1.5"></circle><circle cx="400" cy="400" r="350" stroke-dasharray="3 9"></circle><polygon points="400,50 703,575 97,575" stroke-width="2"></polygon><circle cx="400" cy="400" r="175"></circle></g>
+ </svg>
+
+ <!-- header -->
+ <div style="position:absolute;left:0;top:44px;display:flex;align-items:center;gap:28px">
+  <a href="Main.dc.html" class="ts-slab ts-dark" style="height:64px;width:150px;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-size:18px" aria-label="ホームへ戻る">
+   <span class="ts-tri" style="width:14px;height:12px;background:#E8C77A;transform:rotate(-90deg)"></span>戻る
+  </a>
+  <div>
+   <div class="ts-en" style="font-size:64px;font-weight:700;line-height:1;color:#FFF1C9">SELECT LEADER</div>
+   <div class="ts-jp" style="font-size:18px;letter-spacing:.4em;color:#E8C77A">リーダー選択</div>
+  </div>
+ </div>
+
+ <!-- leader list -->
+ <div role="list" aria-label="リーダー一覧" style="position:absolute;left:72px;top:230px;width:420px;display:flex;flex-direction:column;gap:14px">
+  <button role="listitem" class="ts-slab ts-gold" style="height:110px;border:0;display:flex;align-items:center;gap:20px;padding:0 44px;text-align:left;cursor:pointer;box-shadow:0 0 40px rgba(232,199,122,.4)">
+   <span style="width:70px;height:70px;background:rgba(11,18,34,.25);display:flex;align-items:center;justify-content:center;font-size:12px">[顔]</span>
+   <span><span class="ts-serif" style="display:block;font-size:22px;font-weight:800">LUMINOUS PALADIN</span><span style="font-size:17px;font-weight:700">ルミナス・パラディン</span></span>
+  </button>
+  <button role="listitem" disabled="" class="ts-slab ts-dark" style="height:84px;border:0;display:flex;align-items:center;gap:20px;padding:0 44px;color:rgba(244,241,234,.45);text-align:left">
+   <span style="width:52px;height:52px;background:rgba(255,255,255,.06)"></span><span><span class="ts-serif" style="display:block;font-size:17px">ANCIENT WIZARD</span><span style="font-size:13px;letter-spacing:.2em">COMING SOON</span></span>
+  </button>
+  <button role="listitem" disabled="" class="ts-slab ts-dark" style="height:84px;border:0;display:flex;align-items:center;gap:20px;padding:0 44px;color:rgba(244,241,234,.45);text-align:left">
+   <span style="width:52px;height:52px;background:rgba(255,255,255,.06)"></span><span><span class="ts-serif" style="display:block;font-size:17px">SHADOW LORD</span><span style="font-size:13px;letter-spacing:.2em">COMING SOON</span></span>
+  </button>
+  <button role="listitem" disabled="" class="ts-slab ts-dark" style="height:84px;border:0;display:flex;align-items:center;gap:20px;padding:0 44px;color:rgba(244,241,234,.45);text-align:left">
+   <span style="width:52px;height:52px;background:rgba(255,255,255,.06)"></span><span><span class="ts-serif" style="display:block;font-size:17px">BEAST KING</span><span style="font-size:13px;letter-spacing:.2em">COMING SOON</span></span>
+  </button>
+  <button role="listitem" disabled="" class="ts-slab ts-dark" style="height:84px;border:0;display:flex;align-items:center;gap:20px;padding:0 44px;color:rgba(244,241,234,.45);text-align:left">
+   <span style="width:52px;height:52px;background:rgba(255,255,255,.06)"></span><span><span class="ts-serif" style="display:block;font-size:17px">IRON EMPEROR</span><span style="font-size:13px;letter-spacing:.2em">COMING SOON</span></span>
+  </button>
+ </div>
+
+ <!-- key art -->
+ <img src="./assets/ca14d0505905aaf3721a69d90c0e1420.png" alt="ルミナス・パラディンの全身キービジュアル" style="position:absolute;left:670px;top:150px;width:620px;height:930px;object-fit:cover;-webkit-mask-image:radial-gradient(ellipse 62% 60% at 50% 46%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 62% 60% at 50% 46%,#000 58%,transparent 100%)">
+ <div class="ts-serif" aria-hidden="true" style="position:absolute;left:560px;bottom:30px;font-size:120px;font-weight:800;color:rgba(232,199,122,.12);letter-spacing:.06em;white-space:nowrap">PALADIN</div>
+
+ <!-- info panel -->
+ <section class="ts-panel" aria-label="リーダー詳細" style="position:absolute;right:72px;top:170px;width:520px;height:720px;padding:44px 48px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px">
+  <div>
+   <div style="font-size:15px;letter-spacing:.35em;color:#5FD3FF">光の聖騎士</div>
+   <div class="ts-jp" style="font-size:44px;line-height:1.2;margin-top:6px">ルミナス・パラディン</div>
+   <p style="font-size:16px;line-height:1.8;color:rgba(244,241,234,.8);margin:12px 0 0">[フレーバーテキスト：2〜3行。リーダーの来歴と戦い方の一言]</p>
+  </div>
+  <div>
+   <div class="ts-en" style="font-size:20px;letter-spacing:.15em;color:#E8C77A">TOWERS</div>
+   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px">
+    <div style="border-top:2px solid #E8C77A;background:rgba(232,199,122,.08);padding:12px"><div style="font-size:14px;color:rgba(244,241,234,.7)">サイド</div><div style="font-size:20px;font-weight:700">標準</div><div class="ts-en" style="font-size:14px;color:rgba(244,241,234,.7)">物理 / 0.8s</div></div>
+    <div style="border-top:2px solid #5FD3FF;background:rgba(95,211,255,.08);padding:12px"><div style="font-size:14px;color:rgba(244,241,234,.7)">中央</div><div style="font-size:20px;font-weight:700">速射</div><div class="ts-en" style="font-size:14px;color:rgba(244,241,234,.7)">物理 / 0.5s</div></div>
+    <div style="border-top:2px solid #9B7BFF;background:rgba(155,123,255,.10);padding:12px"><div style="font-size:14px;color:rgba(244,241,234,.7)">メイン</div><div style="font-size:20px;font-weight:700">魔法</div><div class="ts-en" style="font-size:14px;color:rgba(244,241,234,.7)">全レーン / 1.0s</div></div>
+   </div>
+  </div>
+  <div>
+   <div class="ts-en" style="font-size:20px;letter-spacing:.15em;color:#E8C77A">UNITS　<span style="font-size:16px;color:rgba(244,241,234,.7)">使用可能 6</span></div>
+   <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px">
+    <div style="aspect-ratio:3/4;background:rgba(255,255,255,.06);border:1px solid rgba(232,199,122,.3);display:flex;align-items:flex-end;justify-content:center;font-size:12px;padding-bottom:4px">ナイト</div>
+    <div style="aspect-ratio:3/4;background:rgba(255,255,255,.06);border:1px solid rgba(232,199,122,.3);display:flex;align-items:flex-end;justify-content:center;font-size:12px;padding-bottom:4px">ヒーラー</div>
+    <div style="aspect-ratio:3/4;background:rgba(255,255,255,.06);border:1px solid rgba(232,199,122,.3);display:flex;align-items:flex-end;justify-content:center;font-size:12px;padding-bottom:4px">ウィザード</div>
+    <div style="aspect-ratio:3/4;background:rgba(255,255,255,.06);border:1px solid rgba(232,199,122,.3);display:flex;align-items:flex-end;justify-content:center;font-size:12px;padding-bottom:4px">アサシン</div>
+    <div style="aspect-ratio:3/4;background:rgba(255,255,255,.06);border:1px solid rgba(232,199,122,.3);display:flex;align-items:flex-end;justify-content:center;font-size:12px;padding-bottom:4px">アーチャー</div>
+    <div style="aspect-ratio:3/4;background:rgba(255,255,255,.06);border:1px solid rgba(232,199,122,.3);display:flex;align-items:flex-end;justify-content:center;font-size:12px;padding-bottom:4px">スライム</div>
+   </div>
+  </div>
+ </section>
+ <a href="Deck.dc.html" class="ts-slab ts-gold" style="position:absolute;right:72px;bottom:64px;width:520px;height:100px;display:flex;align-items:center;justify-content:center;gap:20px;text-decoration:none;box-shadow:0 0 50px rgba(232,199,122,.45)">
+  <span class="ts-en" style="font-size:48px;font-weight:700">DECIDE</span><span class="ts-jp" style="font-size:20px;letter-spacing:.3em">決定</span>
+ </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

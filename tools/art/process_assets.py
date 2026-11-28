@@ -277,7 +277,8 @@ def main():
     copy_resized("assassin", "cutin.png", A("characters", "assassin", "assassin_cutin.png"), 1600, 400)
     print("[lumia]")
     copy_resized("lumia", "card.png", A("cards", "card_lumia.png"), 768, 1024)
-    keyed("lumia", "keyart.png", A("leaders", "lumia", "keyart.png"), 1200, 1800)
+    # lumia2 = ミニスカート版で作り直した全身立ち絵（オーナー決定 2026-11-28）
+    keyed("lumia2" if src("lumia2", "keyart.png") else "lumia", "keyart.png", A("leaders", "lumia", "keyart.png"), 1200, 1800)
     keyed("lumia", "pose_vs.png", A("leaders", "lumia", "pose_vs.png"), 1100, 1450)
     keyed("lumia", "pose_victory.png", A("leaders", "lumia", "pose_victory.png"), 1100, 1450)
     if src("lumia", "card.png"):
