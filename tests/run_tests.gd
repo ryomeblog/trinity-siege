@@ -17,6 +17,7 @@ var _count: int = 0
 ## 追加のテスト群（各ファイルは names() と test_<name>() を持つ）。
 const SUITES: Array[String] = [
 	"res://tests/test_battle.gd",
+	"res://tests/test_match.gd",
 ]
 
 
@@ -33,7 +34,11 @@ func _initialize() -> void:
 		print(("  ok   " if _failures == before else "  FAIL ") + t)
 	var data := GameData.load_default()
 	for path in SUITES:
-		var suite: Object = load(path).new(self, data)
+		var scr: Variant = load(path)
+		if scr == null or not scr.can_instantiate():
+			check(false, "suite failed to load: " + path)
+			continue
+		var suite: Object = scr.new(self, data)
 		for n: String in suite.names():
 			if only != "" and not n.contains(only):
 				continue

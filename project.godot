@@ -11,12 +11,21 @@ config_version=5
 [application]
 
 config/name="TrinitySiege"
-run/main_scene="res://scenes/main/main.tscn"
+config/version="1.0.0"
+run/main_scene="res://scenes/s01_home/s01_home.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 
 [autoload]
 
+GameDataProvider="*res://autoload/game_data_provider.gd"
+SaveData="*res://autoload/save_data.gd"
+AudioBus="*res://autoload/audio_bus.gd"
+Settings="*res://autoload/settings.gd"
+App="*res://autoload/app.gd"
+Achievements="*res://autoload/achievements.gd"
+Toast="*res://autoload/toast.gd"
+InputHints="*res://autoload/input_hints.gd"
 MCPGameBridge="res://addons/godot_mcp/game_bridge/mcp_game_bridge.gd"
 
 [display]

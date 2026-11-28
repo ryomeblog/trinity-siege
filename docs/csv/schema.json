@@ -57,6 +57,7 @@
         {"key": "char_id", "label": "キャラクター", "type": {"kind": "ref", "csv": "characters"}, "required": true},
         {"key": "card_type", "label": "種別", "type": {"kind": "enum", "values": ["unit", "leader"], "labels": {"unit": "ユニットカード", "leader": "リーダーカード"}}, "required": true},
         {"key": "name", "label": "カード名", "type": {"kind": "text"}, "required": true},
+        {"key": "short_name", "label": "略称", "type": {"kind": "text"}, "hint": "手札・デッキ枠など狭い場所の表示名"},
         {"key": "cost", "label": "コスト", "type": {"kind": "int", "min": 1,"max": 10}, "hint": "ユニットカードのみ。召喚組単位"},
         {"key": "role", "label": "役割", "type": {"kind": "text"}},
         {"key": "description", "label": "説明文", "type": {"kind": "textarea"}},

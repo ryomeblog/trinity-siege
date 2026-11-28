@@ -42,8 +42,12 @@ static func load_from(dir: String) -> GameData:
 		if f.ends_with(".json"):
 			var l := LineupDef.from_dict(_json(dir + "lineups/" + f))
 			g.lineups[l.id] = l
-	if FileAccess.file_exists(dir + "text/ja.json"):
-		g.texts = _json(dir + "text/ja.json")
+	# 文言：data/text/ja*.json をすべて読み、キーをまとめる（画面ごとにファイルを分けてよい）
+	var tfiles: Array = Array(DirAccess.get_files_at(dir + "text")) if DirAccess.dir_exists_absolute(dir + "text") else []
+	tfiles.sort()
+	for f in tfiles:
+		if f.begins_with("ja") and f.ends_with(".json"):
+			g.texts.merge(_json(dir + "text/" + f), true)
 	if FileAccess.file_exists(dir + "achievements.json"):
 		g.achievements = _json(dir + "achievements.json").get("achievements", [])
 	if FileAccess.file_exists(dir + "net.json"):

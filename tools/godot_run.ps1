@@ -1,14 +1,16 @@
 ﻿# Godot をヘッドレスで時間制限付きで実行する（開発用）。
+#   画面を撮るとき：-Window を付ける（例：-Window -Script res://tools/capture_screen.gd -UserArgs "--screen s01 --out .cache/shots/s01.png"）
 #   powershell -File tools/godot_run.ps1 -Script res://tests/run_tests.gd [-Timeout 120] [-UserArgs "--only=battle"]
 param(
 	[string]$Script = "",
 	[int]$Timeout = 180,
 	[switch]$Import,
+	[switch]$Window,
 	[string]$UserArgs = ""
 )
 $godot = 'C:\Program Files\Godot\Godot_v4.7-stable_win64_console.exe'
 $root = Split-Path -Parent $PSScriptRoot
-$args2 = @('--headless', '--path', $root)
+$args2 = if ($Window) { @('--path', $root, '--resolution', '1920x1080', '--windowed') } else { @('--headless', '--path', $root) }
 if ($Import) { $args2 += '--import' }
 if ($Script -ne '') { $args2 += @('-s', $Script) }
 if ($UserArgs -ne '') { $args2 += @('--') + ($UserArgs -split ' ') }

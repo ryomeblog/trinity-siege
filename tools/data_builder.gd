@@ -116,7 +116,19 @@ static func build_all() -> Dictionary:
 					"allowedUnitIds": _split(c["allowed_units"]),
 					"sideTowerId": c["side_tower_id"], "centerTowerId": c["center_tower_id"], "mainTowerId": c["main_tower_id"],
 				})
+	var card_list: Array = []
+	var card_ids: Array = cards.keys()
+	card_ids.sort_custom(func(a, b) -> bool: return int(cards[a].get("sort_order", "0")) < int(cards[b].get("sort_order", "0")))
+	for cid in card_ids:
+		var k: Dictionary = cards[cid]
+		card_list.append({
+			"id": k["card_id"], "charId": k["char_id"], "type": k["card_type"], "name": k["name"],
+			"short": k.get("short_name", k["name"]), "role": k["role"], "description": k["description"],
+			"strong": k["strong_against"], "weak": k["weak_against"], "combo": k["combo_hint"],
+			"art": k["card_art"], "icon": k["icon"], "enabled": k["enabled"] == "true",
+		})
 	return {
+		"cards.json": {"_generated": GENERATED_NOTE, "cards": card_list},
 		"units.json": {"_generated": GENERATED_NOTE, "units": units},
 		"towers.json": {"_generated": GENERATED_NOTE, "towers": towers},
 		"leaders.json": {"_generated": GENERATED_NOTE, "leaders": leaders},
