@@ -133,6 +133,7 @@ class WipeOverlay extends Control:
 			queue_redraw(), 0.0, 1.0, dur)
 		await tw.finished
 		if not cover:
+			covering = true
 			progress = 0.0
 			queue_redraw()
 

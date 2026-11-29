@@ -17,14 +17,14 @@ Claude Code からの引き継ぎ。仕様の正は `docs/` の各設計書、�
    - `export_presets.cfg` の Windows Desktop で `build/windows/` に書き出し、別フォルダから起動して 1 試合完走
    - 設定の全項目が即時反映・再起動後も保持されること、品質 3 段階で粒子量が変わること
    - 1280×800（`--resolution 1280x800`）で全画面を確認（16:10 の切れ・重なりがないこと。まだ未確認）
-2. **バランスの最終確認**：`.cache/ab_final/summary.txt`（1 万試合、seed 2）の結果を `docs/BALANCE.md` の「最終確認」に追記。範囲外があれば同じ手順で調整（CSV 編集 → `tools/build_data.gd` → `tools/export_challenge_fixture.gd` でチャレンジ用フィクスチャを再生成 → `cd server; npm test`）
-3. **設計書への追記**（実装で変えた点）
+2. ~~バランスの最終確認~~ **完了**：1 万試合で全ユニット 45〜55%（`docs/BALANCE.md`）
+3. ~~設計書への追記~~ **完了**（`docs/IMPLEMENTATION_PLAN.md` §5.1/5.2/5.6 に反映済み）
    - カメラ fov 43 / pitch −49、ユニットのセル 4.4m・タワー約 1.35 倍（`view/battle/unit_view.gd`, `tower_view.gd` の定数）
    - 遠景はカメラの後ろの 2D レイヤー、VFX は `vfx_library.gd` のコード定義
    - これらを `docs/IMPLEMENTATION_PLAN.md` §5 に反映する
 4. **小さな不具合**
-   - 全画面のスクリーンショット左上に小さな「<」が出る（原因未調査。App のワイプか HintBar の可能性）
-   - S12 で挑戦者の記録を再生したときの自動検証報告（`ChallengeVerifier` を S12 から呼ぶ）が未接続
+   - ~~左上の「<」~~ **完了**（ワイプを開け終えた後の描画を修正）
+   - ~~S12 からの自動検証報告~~ **完了**（`ChallengeVerifier.report_replay`、二重送信防止つき）
    - `user://save.json` の RP がスクリーンショット撮影で 20 になっている（開発用データ。必要なら 0 に戻す）
 5. **サーバーの公開**（オーナーの判断で実施）：`docs/SERVER_SPEC.md` §15 の手順。`npx wrangler login` の再ログインが必要。公開後に `data/net.json` の `baseUrl` を設定
 

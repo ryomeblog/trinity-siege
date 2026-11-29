@@ -6,12 +6,15 @@ param(
 	[int]$Timeout = 180,
 	[switch]$Import,
 	[switch]$Window,
-	[string]$UserArgs = ""
+	[string]$UserArgs = "",
+	[string]$ExportRelease = "",
+	[string]$ExportPath = ""
 )
 $godot = 'C:\Program Files\Godot\Godot_v4.7-stable_win64_console.exe'
 $root = Split-Path -Parent $PSScriptRoot
 $args2 = if ($Window) { @('--path', $root, '--resolution', '1920x1080', '--windowed') } else { @('--headless', '--path', $root) }
 if ($Import) { $args2 += '--import' }
+if ($ExportRelease -ne '') { $args2 += @('--export-release', ('"{0}"' -f $ExportRelease), $ExportPath) }
 if ($Script -ne '') { $args2 += @('-s', $Script) }
 if ($UserArgs -ne '') { $args2 += @('--') + ($UserArgs -split ' ') }
 $out = [System.IO.Path]::GetTempFileName()

@@ -35,7 +35,7 @@ var _time_l: Label
 var _play_btn: TsKit.SqButton
 var _speed_btns: Dictionary = {}
 var _view_btns: Array = []
-var _extra: Array = []           # 挑戦者の記録（params から受け取ったもの）
+var _incoming_replay: Dictionary = {}
 var _current: Dictionary = {}    # 進行中の試合の記録
 var _log_events: Array = []      # [{t, text, color}]
 var _job: int = 0
@@ -67,8 +67,7 @@ func _ready() -> void:
 					_select(i, maxi(1, open_round))
 					return
 	elif str(p.get("tab", "")) == "challenger" and p.get("replay") is Dictionary:
-		var rec2 := record_from_replay(p["replay"])
-		_extra.append(rec2)
+		_incoming_replay = p["replay"]
 		_set_tab(2)
 		_select(0, maxi(1, open_round))
 		return
@@ -126,14 +125,13 @@ func _entries_for(t: StringName) -> Array:
 					r2["_index"] = i
 					out.append(r2)
 		&"challenger":
-			var seen := {}
-			for r in _extra:
-				out.append(r)
-				seen[str(r.get("entryId", ""))] = true
+			var incoming_id: String = str(_incoming_replay.get("entryId", ""))
+			if not _incoming_replay.is_empty():
+				out.append(record_from_replay(_incoming_replay))
 			var ch: Dictionary = sd.get("challenge", {})
 			var viewed: Array = ch.get("viewedReplays", []) if ch.get("viewedReplays") is Array else []
 			for v in viewed:
-				if v is Dictionary and not seen.has(str(v.get("entryId", "-"))):
+				if v is Dictionary and str(v.get("entryId", "-")) != incoming_id:
 					out.append(record_from_replay(v))
 	return out
 
@@ -524,6 +522,14 @@ func _open_replay() -> void:
 	if rv != data.rules_version():
 		_msg.text = BattleView.txt("s12.mismatch")
 		return
+	if str(rec.get("mode", "")) == "challenger":
+		var save: Node = get_node("/root/SaveData")
+		var entry_id: String = str(rec.get("entryId", ""))
+		var replay: Dictionary = _incoming_replay
+		if replay.is_empty() or entry_id != str(replay.get("entryId", "")):
+			replay = ChallengeVerifier.cached_replay(save, entry_id)
+		var verifier: ChallengeVerifier = ChallengeVerifier.new(ChallengeApi.create_default(), data, save)
+		verifier.report_replay(replay)
 	var inp := MatchController.input_from_record(rec, r)
 	var box := {}
 	var gd := data

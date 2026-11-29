@@ -3,16 +3,17 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tools/capture_screen.gd -- --screen s01 --out .cache/shots/s01.png [--wait 90] [--params '{"k":1}']
 ## --screen は App.SCREENS のキー。--setup normal_match を付けると通常対戦の MatchFlow を用意してから開く（S05〜S09 用）。
 
-var _frames := 0
-var _wait := 90
-var _out := "res://.cache/shots/shot.png"
+var _frames: int = 0
+var _wait: int = 90
+var _out: String = "res://.cache/shots/shot.png"
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	var screen := "s01"
-	var params := {}
-	var setup := ""
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var screen: String = "s01"
+	var params: Dictionary = {}
+	var setup: String = ""
+	var requested_size: Vector2i = Vector2i.ZERO
 	for i in args.size():
 		match args[i]:
 			"--screen": screen = args[i + 1]
@@ -20,14 +21,27 @@ func _initialize() -> void:
 			"--wait": _wait = int(args[i + 1])
 			"--params": params = JSON.parse_string(args[i + 1])
 			"--setup": setup = args[i + 1]
+			"--size":
+				var dimensions: PackedStringArray = args[i + 1].split("x")
+				if dimensions.size() != 2 or int(dimensions[0]) <= 0 or int(dimensions[1]) <= 0:
+					push_error("--size expects WIDTHxHEIGHT")
+					quit(1)
+					return
+				requested_size = Vector2i(int(dimensions[0]), int(dimensions[1]))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out.get_base_dir()))
 	await process_frame
+	if requested_size != Vector2i.ZERO:
+		root.mode = Window.MODE_WINDOWED
+		root.size = requested_size
+		root.move_to_center()
+	var save: Node = root.get_node("SaveData")
+	save.path = "user://capture_screen.json"
 	var app: Node = root.get_node("App")
 	if setup == "normal_match":
 		var flow: MatchFlow = MatchFlow.start_normal()
 		if screen in ["s07", "s08", "s09"]:
 			var p: Array = flow.controller.opponent_placements(1).filter(func(x: Placement) -> bool: return flow.controller.deck.has(x.unit_id))
-			var res := flow.compute_round(p)
+			var res: BattleResult = flow.compute_round(p)
 			if screen != "s07":
 				await flow.commit(p, res)
 			app.match_state["pending_placements"] = p
@@ -41,7 +55,7 @@ func _initialize() -> void:
 func _tick() -> void:
 	_frames += 1
 	if _frames == _wait:
-		var img := root.get_texture().get_image()
-		img.save_png(_out)
+		var img: Image = root.get_texture().get_image()
+		var err: Error = img.save_png(_out)
 		print("saved ", ProjectSettings.globalize_path(_out), " ", img.get_size())
-		quit(0)
+		quit(0 if err == OK else 1)

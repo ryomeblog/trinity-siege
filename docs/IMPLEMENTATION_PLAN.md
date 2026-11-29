@@ -225,25 +225,24 @@ Ink #05080F／Navy #0B1222／Gold #E8C77A／Light #FFF1C9／Ally #5FD3FF／Enemy
 ```
 BattleView (Node3D)
  ├ WorldEnvironment   glow: on, intensity 0.8, bloom 0.1, hdr_threshold 1.0, 背景色 #05080F
- ├ Camera3D           perspective, fov 40（keep_height）, position (0, 35.2, 31.6), rotation_degrees.x = −50
+ ├ Camera3D           perspective, fov 43（keep_height）, position (0, 35.2, 31.6), rotation_degrees.x = −49
  ├ Arena
  │  ├ Ground   PlaneMesh 20×36, ground_grass.png（UV 1 リピート = 4m）, unshaded
  │  ├ Lane×3   PlaneMesh 4×36（x = −6/0/+6）, lane_stone.png（1 リピート = 4m）, unshaded, y = 0.01
  │  ├ River    PlaneMesh 20×4（z = 0）, water.gdshader（water_noise.png）, y = 0.02
- │  ├ Bridge×3 Sprite3D 平置き（rotation.x = −90°）, bridge.png, 幅 3m × 長さ 4.6m, y = 0.03
- │  └ Backdrop Sprite3D backdrop.png, 位置 (0, 10, −44), 幅 96m, unshaded
+ │  └ Bridge×3 Sprite3D 平置き（rotation.x = −90°）, bridge.png, 幅 3m × 長さ 4.6m, y = 0.03
  ├ Towers  TowerView×8
  ├ Units   UnitView（プール 240）
  ├ Vfx     （プール）
  └ HUD (CanvasLayer) … S07 の 2D 部分
 ```
-- カメラ値は初期値。M3 で `docs/wireframes.html#s07` と並べ、敵メインが画面上端から 110px 以内に収まるよう **fov ±3、pitch ±5° の範囲でのみ**調整してよい。
+- 遠景は `BattleViewport.make_backdrop()` で作る 2D レイヤー。透過した戦闘ビューポートの背面に `backdrop.png` を置き、下端のフェードと雲の移動をシェーダーで表現する。
 - 描画順：地面 < レーン < 川 < 橋 < タワー・ユニット（Sprite3D の深度ソート）< VFX（加算）< ダメージ数字（`no_depth_test`）< HUD。
 
 ### 5.2 スプライト（UnitView / TowerView）
 - シート：セル 256×256、メタデータ `<id>_<front|back>.json` の `motions[name] = {row, frames, loop}`、`fps` 12、原点は下端中央。
-- Sprite3D：`billboard = BILLBOARD_FIXED_Y`、`shaded = false`、`alpha_cut = ALPHA_CUT_DISABLED`、`texture_filter = LINEAR_WITH_MIPMAPS`、`pixel_size = 2.0 / 256`（セル高 = 2.0m）、`offset.y = 128`。`region_enabled` でセル切り出し。
-- タワーの world 高さ：サイド 3.4m、中央 3.6m、メイン 5.6m（`pixel_size` = 高さ / 画像高）。
+- Sprite3D：`billboard = BILLBOARD_FIXED_Y`、`shaded = false`、`alpha_cut = ALPHA_CUT_DISABLED`、`texture_filter = LINEAR_WITH_MIPMAPS`、`pixel_size = 4.4 / 256`（セル高 = 4.4m）、`offset.y = 128`。`region_enabled` でセル切り出し。
+- タワーの world 高さ：サイド 4.6m、中央 4.9m、メイン 7.2m（初期設計の約 1.35 倍、`pixel_size` = 高さ / 画像高）。
 - 向き：自軍 `_back`、敵 `_front`。
 - モーションの割り当て：
 
@@ -276,7 +275,9 @@ BattleView (Node3D)
 動き：0.08s で 1.3→1.0 に縮み、0.7s で 0.6m 上昇、最後 0.25s でフェード。スライムの同一 Tick・同一対象への複数ヒットは合算して 1 つ表示。
 
 ### 5.6 VFX とイベントの対応（テクスチャは `assets/vfx/`、色はシェーダー）
-| VFX シーン | 起点イベント | テクスチャ | 色 | SE |
+演出と粒子は `view/battle/vfx_library.gd` のコードで定義する。
+
+| VFX | 起点イベント | テクスチャ | 色 | SE |
 |---|---|---|---|---|
 | spawn_circle | spawn（召喚組ごとに 1 回） | magic_circle_ground + light_pillar | Gold | ui_place |
 | slash_phys | ナイト・アサシン通常・スライムの atk→hit | slash_arc + spark | 白金 | sw_knight_attack / sw_slime_attack |

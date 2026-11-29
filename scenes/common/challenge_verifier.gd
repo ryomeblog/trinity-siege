@@ -15,6 +15,7 @@ var data: GameData
 var store: Object
 var use_thread: bool = true
 var running: bool = false
+static var _reporting: Dictionary = {}
 
 
 func _init(api_: ChallengeApi, data_: GameData, store_: Object) -> void:
@@ -53,23 +54,34 @@ func run(ranking: Dictionary) -> Array:
 			continue
 		rep.erase("_status")
 		remember_replay(store, rep)
-		if str(rep.get("rulesVersion", "")) != data.rules_version():
-			continue   # ルール版が違う記録は計算できない（報告もしない）
-		var rounds := await _compute(rep)
-		if rounds.size() != 5:
-			continue
-		var v := await api.verify(id, data.rules_version(), rounds)
-		if ChallengeApi.is_error(v):
-			continue
-		var lst := _verified_list()
-		if not lst.has(id):
-			lst.append(id)
-		_chal()["verifiedEntries"] = lst
-		_save()
-		done.append(id)
-		entry_verified.emit(id, int(v.get("verified", 0)), bool(v.get("match", false)))
+		if await report_replay(rep):
+			done.append(id)
 	running = false
 	return done
+
+
+## 取得済みの記録を再計算して報告する。画面をまたいだ二重送信を防ぐ。
+func report_replay(rep: Dictionary) -> bool:
+	var id: String = str(rep.get("entryId", ""))
+	var version: String = data.rules_version()
+	if not api.is_online() or id == "" or str(rep.get("rulesVersion", "")) != version:
+		return false
+	if _reporting.has(id) or _verified_list().has(id):
+		return false
+	_reporting[id] = true
+	var rounds: Array = await _compute(rep)
+	var response: Dictionary = {}
+	if rounds.size() == 5:
+		response = await api.verify(id, version, rounds)
+	_reporting.erase(id)
+	if response.is_empty() or ChallengeApi.is_error(response):
+		return false
+	var verified: Array = _verified_list()
+	if not verified.has(id):
+		verified.append(id)
+	_save()
+	entry_verified.emit(id, int(response.get("verified", 0)), bool(response.get("match", false)))
+	return true
 
 
 func _verified_list() -> Array:

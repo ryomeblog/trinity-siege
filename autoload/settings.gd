@@ -27,7 +27,7 @@ func set_value(key: String, v: Variant) -> void:
 
 
 func apply_all() -> void:
-	for k in ["master", "windowMode", "vsync", "fpsCap"]:
+	for k in ["master", "windowMode", "vsync", "fpsCap", "muteInactive"]:
 		_apply(k)
 
 
@@ -50,6 +50,8 @@ func _apply(key: String) -> void:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if st["vsync"] else DisplayServer.VSYNC_DISABLED)
 		"fpsCap":
 			Engine.max_fps = int(st["fpsCap"])
+		"muteInactive":
+			_on_focus(get_window().has_focus())
 
 
 func toggle_fullscreen() -> void:
