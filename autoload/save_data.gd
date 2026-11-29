@@ -48,7 +48,8 @@ func load_or_default() -> void:
 		save()
 		return
 	var txt := FileAccess.get_file_as_string(path)
-	var v: Variant = JSON.parse_string(txt)
+	var json := JSON.new()  # parse_string と違い、壊れたファイルでもエンジンのエラーログを出さない
+	var v: Variant = json.data if json.parse(txt) == OK else null
 	if v is Dictionary:
 		d = _merge_defaults(v, defaults())
 	else:

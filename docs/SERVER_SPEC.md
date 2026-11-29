@@ -10,7 +10,7 @@ v1.1 の変更（2026-11-28 オーナー決定）：**Cloudflare の無料プラ
 |---|---|---|
 | 実行環境 | Cloudflare Workers（TypeScript、ES Modules）**Free プラン** | API・軽量チェック・週替わり |
 | DB | Cloudflare D1（SQLite、Free 枠） | プレイヤー、週、挑戦、記録、検証報告、レート制限カウンタ |
-| 定期実行 | Cron Trigger `0 15 * * 0`（UTC 日曜 15:00 = **JST 月曜 0:00**） | 週替わり |
+| 定期実行 | Cron Trigger `0 15 * * SUN`（UTC 日曜 15:00 = **JST 月曜 0:00**） | 週替わり |
 | 本人確認 | セーブデータ単位の ID（ログインなし。Steam 連携は 1st では行わない） | §3 |
 | 言語 | 日本語のみ（エラーの message も日本語） | |
 | アカウント | オーナーの Cloudflare アカウント。名前が `trinity-siege` で始まる新しい Worker・DB を作り、既存のアルカナ系には触れない | |
@@ -251,7 +251,7 @@ S11 ─▶ GET  /v1/challenge/current           今週の情報・チャンピ�
 
 ---
 
-## 10. 週替わり（Cron `0 15 * * 0`）
+## 10. 週替わり（Cron `0 15 * * SUN`）
 1. 終了する週 W（`status='open'` かつ `ends_at ≤ now`）を取得。なければ何もしない（冪等）。
 2. W のランキング 1 位（`status='ok'`、BAN 除外）を取得。
    - あり：その記録の `deck`・リーダー・**5 ラウンド分の A 側配置**から Lineup を作り、次週のチャンピオンにする（`champion_name` = 表示名、`champion_player_id` = そのプレイヤー）。
@@ -370,7 +370,7 @@ database_id = "<wrangler d1 create の出力を記入>"
 migrations_dir = "migrations"
 
 [triggers]
-crons = ["0 15 * * 0"]
+crons = ["0 15 * * SUN"]
 
 [vars]
 RULES_CODE_VERSION = "1"

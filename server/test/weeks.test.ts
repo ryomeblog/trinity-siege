@@ -13,7 +13,7 @@ describe("week ids in JST (§2)", () => {
     expect(weekIdOf(jst("2026-11-29T23:59:59"))).toBe("2026-11-23");
     expect(weekIdOf(jst("2026-12-06T23:59:59"))).toBe("2026-11-30");
     expect(weekStart(jst("2026-12-02T12:00:00"))).toBe(jst("2026-11-30T00:00:00"));
-    // Cron "0 15 * * 0" = 日曜 15:00 UTC = 月曜 0:00 JST
+    // Cron "0 15 * * SUN" = 日曜 15:00 UTC = 月曜 0:00 JST
     expect(weekIdOf(Date.parse("2026-11-29T15:00:00Z"))).toBe("2026-11-30");
   });
 });

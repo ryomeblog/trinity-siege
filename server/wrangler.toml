@@ -1,4 +1,4 @@
-﻿name = "trinity-siege-api"
+name = "trinity-siege-api"
 main = "src/index.ts"
 # ローカルの workerd（miniflare）が対応する日付の上限に合わせる
 compatibility_date = "2026-08-01"
@@ -6,11 +6,11 @@ compatibility_date = "2026-08-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "trinity-siege"
-database_id = "<wrangler d1 create の出力を記入>"
+database_id = "811f8d48-402d-447e-94b5-7609bb0c9c80"
 migrations_dir = "migrations"
 
 [triggers]
-crons = ["0 15 * * 0"]
+crons = ["0 15 * * SUN"]  # Cloudflare は曜日を 1〜7 または英字で書く（日曜 15:00 UTC = 月曜 0:00 JST）
 
 [vars]
 RULES_CODE_VERSION = "1"
