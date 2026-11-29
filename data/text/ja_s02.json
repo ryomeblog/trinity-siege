@@ -1,0 +1,18 @@
+{
+	"_note": "S02 リーダー選択の文言。",
+	"s02.title_jp": "リーダー選択",
+	"s02.decide_jp": "決定",
+	"s02.leader_line": "%s　%s",
+	"s02.lumia.title": "光の令嬢",
+	"s02.tower.side": "サイド",
+	"s02.tower.center": "中央",
+	"s02.tower.main": "メイン",
+	"s02.tower_type.side": "標準",
+	"s02.tower_type.center": "速射",
+	"s02.tower_type.main": "魔法",
+	"s02.tower_all_lanes": "全レーン %s",
+	"s02.units_count": "使用可能 %d",
+	"dmg.phys": "物理",
+	"dmg.magic": "魔法",
+	"dmg.none": "—"
+}

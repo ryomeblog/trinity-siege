@@ -1,0 +1,22 @@
+{
+	"_note": "S03 デッキ編成の文言。",
+	"s03.title_jp": "デッキ編成　6種から5種",
+	"s03.selected": "選択中",
+	"s03.save_jp": "保存",
+	"s03.strong": "得意",
+	"s03.weak": "苦手",
+	"s03.combo": "相性の良い組み合わせ",
+	"s03.stat.hp": "HP",
+	"s03.stat.atk": "攻撃",
+	"s03.stat.heal": "回復",
+	"s03.stat.interval": "攻撃間隔",
+	"s03.stat.speed": "移動速度",
+	"s03.stat.range": "射程",
+	"s03.stat.area": "範囲",
+	"s03.stat.phys": "物理耐性",
+	"s03.stat.magic": "魔法耐性",
+	"s03.area_single": "単体",
+	"s03.area_multi": "%d体",
+	"s03.hint_pick": "選択／解除",
+	"s03.hint_detail": "詳細"
+}

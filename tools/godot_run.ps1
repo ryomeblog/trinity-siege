@@ -17,6 +17,7 @@ if ($UserArgs -ne '') { $args2 += @('--') + ($UserArgs -split ' ') }
 $out = [System.IO.Path]::GetTempFileName()
 $err = [System.IO.Path]::GetTempFileName()
 $p = Start-Process -FilePath $godot -ArgumentList $args2 -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+$null = $p.Handle  # 終了コードを取れるようにハンドルを保持
 if (-not $p.WaitForExit($Timeout * 1000)) {
 	$p.Kill()
 	Write-Output "TIMEOUT after $Timeout s"

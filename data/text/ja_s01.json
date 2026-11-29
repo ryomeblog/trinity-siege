@@ -1,0 +1,21 @@
+{
+	"_note": "S01 ホームの文言。",
+	"ui.player_default": "プレイヤー",
+	"s01.tagline": "三つの戦線、ひとつの王冠。",
+	"s01.leader_vertical": "LEADER — %s",
+	"s01.battle_jp": "対 戦",
+	"s01.battle_desc": "ランク戦・5ラウンド",
+	"s01.need_deck": "デッキを編成してください",
+	"s01.challenge_jp": "週次チャレンジ",
+	"s01.deadline": "締切 月曜 0:00 まで %s",
+	"s01.deck_en": "DECK",
+	"s01.deck_jp": "デッキ編成",
+	"s01.history_en": "HISTORY",
+	"s01.history_jp": "履歴・リプレイ",
+	"s01.leader_change": "リーダー：%s　変更",
+	"s01.ticker": "今週の最強編成：%s　／　挑戦者 %d 人　／　撃破 %d 人",
+	"s01.ticker_offline": "今週のチャレンジ情報：オフライン",
+	"s01.rules": "RULES %s",
+	"s01.quit_confirm": "ゲームを終了しますか？",
+	"s01.hint_quit": "終了"
+}
