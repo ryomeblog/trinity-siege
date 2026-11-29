@@ -209,7 +209,7 @@ S11 ─▶ GET  /v1/challenge/current           今週の情報・チャンピ�
 | C0_FORMAT | 全 API | zod スキーマ不一致、ボディ 64KB 超、未知のキー |
 | C1_META | 挑戦開始・送信 | `rulesVersion`≠現行、`weekId`≠attempt の週、デッキがリーダーの使用可能ユニット外・重複あり・5 種でない |
 | C2_PLACEMENT | ラウンド報告 | ユニットがデッキ外、合計コスト > `roundCosts[n-1]`、`lane`∉0..2、`row`∉0..2、配置数 0〜40 の範囲外 |
-| C3_RESULT | ラウンド報告 | 要約の妥当性（`destroyed[A]` = A が壊した B のタワー数、`towerHp[s]` = s 側の残 HP）：`destroyed[A]` = `towerHp[B]` の 0 の個数、`destroyed[B]` = `towerHp[A]` の 0 の個数。各 HP が 0〜定義の最大 HP。`ticks` ∈1..2800（通常 1800 ＋ サドンデス最大 1000：最大 HP 4824 ÷ 100 × 20 Tick）。理由ごと：`main` → 敗者のメイン HP=0 かつ勝者のメイン HP>0／`towers` → `ticks ≤ 1800` かつ 勝者の破壊数 > 敗者の破壊数／`sudden` → 勝者の破壊数 = 敗者の破壊数 + 1／`draw` → `winner="draw"` かつ（破壊数が同数、または両メイン HP=0）。`eventsHash` が 64 桁の 16 進 |
+| C3_RESULT | ラウンド報告 | 要約の妥当性（`destroyed[A]` = A が壊した B のタワー数、`towerHp[s]` = s 側の残 HP）：`destroyed[A]` = `towerHp[B]` の 0 の個数、`destroyed[B]` = `towerHp[A]` の 0 の個数。各 HP が 0〜定義の最大 HP。`ticks` ∈1..2800（通常 1800 ＋ サドンデス最大 1000：最大 HP 4824 ÷ 100 × 20 Tick）。理由ごと：`main` → 敗者のメイン HP=0 かつ勝者のメイン HP>0／`towers` → `ticks ≤ 1800` かつ 勝者の破壊数 > 敗者の破壊数／`sudden` → 勝者の破壊数 > 敗者の破壊数（サドンデスでは同じ HP の塔が同じ Tick に複数倒れることがあるため、差は 1 とは限らない）／`draw` → `winner="draw"` かつ（破壊数が同数、または両メイン HP=0）。`eventsHash` が 64 桁の 16 進 |
 | C4_SUMMARY | 送信 | 5 ラウンド報告済み、勝ちラウンド数 > 負けラウンド数 |
 
 ### 6.3 再計算による報告（クライアント＋サーバー）

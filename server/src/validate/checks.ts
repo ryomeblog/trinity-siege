@@ -72,7 +72,8 @@ export function checkResult(r: RoundResult, leaderA: string, leaderB: string, ro
       if (r.destroyed[w] <= r.destroyed[l]) return fail("towers: winner must have destroyed more");
       break;
     case "sudden":
-      if (r.destroyed[w] !== r.destroyed[l] + 1) return fail("sudden: winner destroyed must be loser + 1");
+      // サドンデスでは同じ Tick に同じ陣営のタワーが複数壊れることがある（同じ HP の塔が同時に倒れる）
+      if (r.destroyed[w] <= r.destroyed[l]) return fail("sudden: winner must have destroyed more");
       break;
   }
   return null;

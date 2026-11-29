@@ -17,7 +17,7 @@ var _stars: PackedVector2Array = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 160:

@@ -45,6 +45,6 @@ static func _variation(key: String, path: String, weight: int, italic: bool) -> 
 	fv.base_font = _file(path)
 	fv.variation_opentype = {"wght": weight}
 	if italic:
-		fv.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.2, 1), Vector2.ZERO)
+		fv.variation_transform = Transform2D(Vector2(1.0, 0.2), Vector2(0.0, 1.0), Vector2.ZERO)  # Godot の例どおりの斜体（x 軸に傾き）
 	_cache[key] = fv
 	return fv

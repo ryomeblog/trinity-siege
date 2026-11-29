@@ -36,7 +36,10 @@ describe("C1–C4 unit checks", () => {
     const tooLong = res(4); tooLong.ticks = 2801;
     expect(checkResult(tooLong, "lumia", "lumia", 5)?.reason).toContain("ticks");
     const sudden = res(4); sudden.destroyed = [2, 1]; sudden.towerHp[1] = [0, 0, 0, 4824]; sudden.destroyed[0] = 3;
-    expect(checkResult(sudden, "lumia", "lumia", 5)?.reason).toContain("sudden");
+    // 同じ Tick に 2 本以上壊れることがあるので、勝者の破壊数が多ければ有効（差は 1 に限らない）
+    expect(checkResult(sudden, "lumia", "lumia", 5)).toBeNull();
+    const suddenBad = res(4); suddenBad.destroyed = [1, 1]; suddenBad.towerHp[0] = [0, 3052, 3052, 4824]; suddenBad.towerHp[1] = [0, 3052, 3052, 4824];
+    expect(checkResult(suddenBad, "lumia", "lumia", 5)?.reason).toContain("sudden");
     const hash = res(0); hash.eventsHash = "xyz";
     expect(checkResult(hash, "lumia", "lumia", 1)?.reason).toContain("eventsHash");
     const draw = res(3); draw.winner = "A";
