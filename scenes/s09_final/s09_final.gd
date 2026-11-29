@@ -195,7 +195,7 @@ func _reason_text(rd: Dictionary) -> String:
 
 func _replay(n: int) -> void:
 	# finish() 後は履歴の先頭がこの試合
-	App.goto(&"s12", {"history_index": 0 if not record.is_empty() else -1, "round": n})
+	App.goto(&"s12", {"history_index": 0, "round": n} if not record.is_empty() else {"current_match": true, "round": n})
 
 
 func _next() -> void:

@@ -1,0 +1,795 @@
+extends Control
+## S12 履歴・リプレイ（UI_SPEC S12、wireframes #s12、IMPLEMENTATION_PLAN §7・§7.2）。
+## タブ：通常対戦／チャレンジ／挑戦者の記録／称号（LB/RB）。試合リスト（新しい順）と R1〜R5、
+## 記録の入力（配置・シード）から端末で再計算して BattleView で再生（ハッシュ不一致＝ルール版違いは再生しない）。
+## App.params：
+##   {"history_index": int, "round": int}            … SaveData.d.history のその試合を開く
+##   {"tab": "challenger", "replay": <SERVER_SPEC §4.8 の JSON>, "round": int}
+##   {"current_match": true, "round": int}            … 進行中の試合（S06 の「R1 のリプレイを見る」）
+
+const TABS: Array[StringName] = [&"normal", &"challenge", &"challenger", &"titles"]
+
+var data: GameData
+var tab: int = 0
+var entries: Array = []          # 表示中のタブの記録（history 形式の Dictionary）
+var sel: int = 0
+var sel_round: int = 1
+var speed: int = 2
+var playing: bool = false
+
+var _tab_btns: Array[SlabButton] = []
+var _list_box: VBoxContainer
+var _list_scroll: ScrollContainer
+var _left: Control
+var _right: Control
+var _titles: ScrollContainer
+var _bv: BattleViewport
+var _view: BattleView
+var _head: Label
+var _rules: Label
+var _msg: Label
+var _log: Label
+var _log_panel: PanelContainer
+var _timeline: Timeline
+var _time_l: Label
+var _play_btn: TsKit.SqButton
+var _speed_btns: Dictionary = {}
+var _view_btns: Array = []
+var _extra: Array = []           # 挑戦者の記録（params から受け取ったもの）
+var _current: Dictionary = {}    # 進行中の試合の記録
+var _log_events: Array = []      # [{t, text, color}]
+var _job: int = 0
+var initial_focus: Control
+var _tids: Array[int] = []
+
+
+func _exit_tree() -> void:
+	for id in _tids:
+		WorkerThreadPool.wait_for_task_completion(id)
+	_tids.clear()
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	data = get_node("/root/GameDataProvider").data
+	get_node("/root/AudioBus").play_bgm(&"bgm_deck")
+	_build()
+	var p: Dictionary = get_node("/root/App").params
+	var open_round := int(p.get("round", 0))
+	if p.has("history_index"):
+		var hi := int(p["history_index"])
+		var h: Array = get_node("/root/SaveData").d.get("history", [])
+		if hi >= 0 and hi < h.size():
+			var rec: Dictionary = h[hi]
+			_set_tab(1 if str(rec.get("mode", "")) == "challenge" else 0)
+			for i in entries.size():
+				if int(entries[i].get("_index", -1)) == hi:
+					_select(i, maxi(1, open_round))
+					return
+	elif str(p.get("tab", "")) == "challenger" and p.get("replay") is Dictionary:
+		var rec2 := record_from_replay(p["replay"])
+		_extra.append(rec2)
+		_set_tab(2)
+		_select(0, maxi(1, open_round))
+		return
+	elif bool(p.get("current_match", false)):
+		var app := get_node("/root/App")
+		if app.match_state.has("flow"):
+			var flow: MatchFlow = app.match_state["flow"]
+			_current = flow.controller.record()
+			_current["_current"] = true
+			_set_tab(1 if flow.mode == &"challenge" else 0)
+			_select(0, maxi(1, open_round))
+			return
+	_set_tab(int(TABS.find(StringName(str(p.get("tab", "normal"))))) if TABS.has(StringName(str(p.get("tab", "normal")))) else 0)
+	if not entries.is_empty():
+		_select(0, 0)
+
+
+# ---------------------------------------------------------------- data
+
+## SERVER_SPEC §4.8 の replay JSON → history 形式の記録（MatchController.input_from_record で使える形）。
+static func record_from_replay(rp: Dictionary) -> Dictionary:
+	var rounds: Array = []
+	var wins := [0, 0]
+	for rr: Dictionary in rp.get("rounds", []):
+		var res: Dictionary = rr.get("result", {})
+		var w := str(res.get("winner", "draw"))
+		var r := "win" if w == "A" else ("lose" if w == "B" else "draw")
+		if r == "win":
+			wins[0] += 1
+		elif r == "lose":
+			wins[1] += 1
+		rounds.append({"index": int(rr.get("index", rounds.size() + 1)), "placements": rr.get("placementsA", []),
+			"opponentPlacements": rr.get("placementsB", []), "result": r, "reason": str(res.get("reason", "")),
+			"ticks": int(res.get("ticks", 0)), "eventsHash": str(res.get("eventsHash", ""))})
+	rounds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["index"]) < int(b["index"]))
+	var name := str(rp.get("displayName", rp.get("name", rp.get("entryId", ""))))
+	return {"mode": "challenger", "entryId": str(rp.get("entryId", "")), "opponentName": name, "date": str(rp.get("weekId", "")),
+		"seed": int(rp.get("matchSeed", 1)), "rulesVersion": str(rp.get("rulesVersion", "")),
+		"leaderId": str(rp.get("leaderId", "lumia")), "opponentLeaderId": str(rp.get("championLeaderId", "lumia")),
+		"rounds": rounds, "result": "win" if wins[0] > wins[1] else ("lose" if wins[1] > wins[0] else "draw"), "wins": wins}
+
+
+func _entries_for(t: StringName) -> Array:
+	var out: Array = []
+	var sd: Dictionary = get_node("/root/SaveData").d
+	match t:
+		&"normal", &"challenge":
+			if not _current.is_empty() and str(_current.get("mode", "")) == String(t):
+				out.append(_current)
+			var h: Array = sd.get("history", [])
+			for i in h.size():
+				var rec: Dictionary = h[i]
+				if str(rec.get("mode", "")) == String(t):
+					var r2 := rec.duplicate()
+					r2["_index"] = i
+					out.append(r2)
+		&"challenger":
+			var seen := {}
+			for r in _extra:
+				out.append(r)
+				seen[str(r.get("entryId", ""))] = true
+			var ch: Dictionary = sd.get("challenge", {})
+			var viewed: Array = ch.get("viewedReplays", []) if ch.get("viewedReplays") is Array else []
+			for v in viewed:
+				if v is Dictionary and not seen.has(str(v.get("entryId", "-"))):
+					out.append(record_from_replay(v))
+	return out
+
+
+# ---------------------------------------------------------------- build
+
+func _build() -> void:
+	add_child(TsBackground.new())
+	# 戻る＋見出し
+	var back := SlabButton.new()
+	back.variant = &"dark"
+	back.title_jp = BattleView.txt("common.back")
+	back.jp_size = 20
+	back.align_center = false
+	back.position = Vector2(0, 44)
+	back.size = Vector2(150, 64)
+	back.pressed.connect(func() -> void: get_node("/root/App").back())
+	add_child(back)
+	back.focus_mode = Control.FOCUS_NONE
+	var bi := TsKit.icon("back", 22)
+	bi.position = Vector2(26, 21)
+	back.add_child(bi)
+	var tbox := VBoxContainer.new()
+	tbox.position = Vector2(178, 40)
+	tbox.add_theme_constant_override("separation", -4)
+	tbox.add_child(TsKit.en(BattleView.txt("s12.title"), 64, TsColors.LIGHT))
+	tbox.add_child(TsKit.label(BattleView.txt("s12.sub"), TsKit.spaced(TsFonts.jp_display(), 7), 18, TsColors.GOLD))
+	add_child(tbox)
+	# タブ
+	var tabs := HBoxContainer.new()
+	tabs.position = Vector2(72, 190)
+	tabs.add_theme_constant_override("separation", 8)
+	add_child(tabs)
+	for i in TABS.size():
+		var b := SlabButton.new()
+		b.variant = &"dark"
+		b.title_jp = BattleView.txt("s12.tab_%s" % TABS[i])
+		b.jp_size = 20
+		b.custom_minimum_size = Vector2(152, 56)
+		b.pressed.connect(_set_tab.bind(i))
+		tabs.add_child(b)
+		b.focus_mode = Control.FOCUS_NONE
+		_tab_btns.append(b)
+	# 左：試合リスト
+	_left = Control.new()
+	_left.anchor_bottom = 1.0
+	_left.offset_left = 72
+	_left.offset_top = 264
+	_left.offset_right = 72 + 640
+	_left.offset_bottom = -40
+	add_child(_left)
+	_list_scroll = ScrollContainer.new()
+	_list_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_list_scroll.offset_bottom = -44
+	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_left.add_child(_list_scroll)
+	_list_box = VBoxContainer.new()
+	_list_box.add_theme_constant_override("separation", 10)
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_scroll.add_child(_list_box)
+	var note := TsKit.label(BattleView.txt("s12.note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.55))
+	note.anchor_top = 1.0
+	note.anchor_bottom = 1.0
+	note.offset_top = -30
+	note.offset_right = 640
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_left.add_child(note)
+	_build_right()
+	# 称号
+	_titles = ScrollContainer.new()
+	_titles.anchor_right = 1.0
+	_titles.anchor_bottom = 1.0
+	_titles.offset_left = 72
+	_titles.offset_top = 270
+	_titles.offset_right = -72
+	_titles.offset_bottom = -40
+	_titles.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_titles.visible = false
+	add_child(_titles)
+	# パッド・キー操作を受ける初期フォーカス（ボタンはマウス専用。T-INPUT-1）
+	initial_focus = Control.new()
+	initial_focus.focus_mode = Control.FOCUS_ALL
+	initial_focus.position = Vector2(72, 264)
+	initial_focus.size = Vector2(1, 1)
+	initial_focus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	initial_focus.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	add_child(initial_focus)
+	initial_focus.gui_input.connect(func(ev: InputEvent) -> void:
+		if handle_input(ev):
+			initial_focus.accept_event())
+	initial_focus.grab_focus()
+	var hints := HintBar.new()
+	add_child(hints)
+	hints.set_hints([["lb", BattleView.txt("s12.hint_tab")], ["a", BattleView.txt("s12.hint_play")], ["dpad", BattleView.txt("s12.hint_step")],
+		["y", BattleView.txt("s12.hint_view")], ["b", BattleView.txt("hint.back")]])
+
+
+func _build_right() -> void:
+	_right = Control.new()
+	_right.anchor_left = 1.0
+	_right.anchor_right = 1.0
+	_right.offset_left = -72 - 1060
+	_right.offset_right = -72
+	_right.offset_top = 150
+	_right.offset_bottom = 150 + 890
+	add_child(_right)
+	var head := HBoxContainer.new()
+	head.size = Vector2(1060, 40)
+	head.add_theme_constant_override("separation", 16)
+	_right.add_child(head)
+	head.add_child(TsKit.lbl(BattleView.txt("s12.replay")))
+	_head = TsKit.label("", TsFonts.body(), 20)
+	_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_head)
+	_rules = TsKit.label("", TsFonts.body(), 18, Color(TsColors.TEXT, 0.55))
+	head.add_child(_rules)
+	# ビューア
+	var frame := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#04070D")
+	sb.border_color = Color(TsColors.GOLD, 0.4)
+	sb.set_border_width_all(1)
+	frame.add_theme_stylebox_override("panel", sb)
+	frame.position = Vector2(0, 54)
+	frame.size = Vector2(1060, 620)
+	frame.clip_contents = true
+	_right.add_child(frame)
+	_bv = BattleViewport.new()
+	_bv.position = Vector2(1, 1)
+	_bv.size = Vector2(1058, 618)
+	_bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_bv)
+	_view = _bv.view
+	_view.play_sound = true
+	_view.bgm_layers = false
+	_view.camera.fov = 36.0
+	_view.finished.connect(_on_view_finished)
+	_log_panel = PanelContainer.new()
+	var lsb := StyleBoxFlat.new()
+	lsb.bg_color = Color(0.02, 0.03, 0.06, 0.75)
+	lsb.content_margin_left = 14
+	lsb.content_margin_right = 14
+	lsb.content_margin_top = 8
+	lsb.content_margin_bottom = 8
+	_log_panel.add_theme_stylebox_override("panel", lsb)
+	_log_panel.position = Vector2(20, 16)
+	_log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_log_panel)
+	_log = TsKit.label("", TsFonts.body(), 18)
+	_log_panel.add_child(_log)
+	_msg = TsKit.label("", TsFonts.body_bold(), 24, TsColors.LIGHT)
+	_msg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_msg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	frame.add_child(_msg)
+	# タイムライン
+	_timeline = Timeline.new()
+	_timeline.position = Vector2(0, 696)
+	_timeline.size = Vector2(1060, 40)
+	_timeline.seek_requested.connect(func(t: int) -> void:
+		if _view.result:
+			_view.seek(t)
+			_update_log(true))
+	_right.add_child(_timeline)
+	var trow := HBoxContainer.new()
+	trow.position = Vector2(0, 738)
+	trow.size = Vector2(1060, 28)
+	_right.add_child(trow)
+	_time_l = TsKit.label("", TsFonts.en_regular(), 18, Color(TsColors.TEXT, 0.7))
+	_time_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	trow.add_child(_time_l)
+	var leg := HBoxContainer.new()
+	leg.add_theme_constant_override("separation", 6)
+	var parts := BattleView.txt("s12.legend")
+	leg.add_child(TsKit.label(parts, TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
+	trow.add_child(leg)
+	# 操作
+	var crow := HBoxContainer.new()
+	crow.position = Vector2(0, 782)
+	crow.size = Vector2(1060, 60)
+	crow.add_theme_constant_override("separation", 8)
+	_right.add_child(crow)
+	var sb_btn := _sq("", 64, "step_back")
+	sb_btn.pressed.connect(_step.bind(-1))
+	crow.add_child(sb_btn)
+	_play_btn = _sq("", 90, "play")
+	_play_btn.active = true
+	_play_btn.pressed.connect(_toggle_play)
+	crow.add_child(_play_btn)
+	var sf_btn := _sq("", 64, "step_forward")
+	sf_btn.pressed.connect(_step.bind(1))
+	crow.add_child(sf_btn)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(20, 0)
+	crow.add_child(gap)
+	for s in [1, 2, 4]:
+		var b := _sq(BattleView.txt("s07.speed", [s]), 84)
+		b.font_size = 22
+		b.pressed.connect(_set_speed.bind(s))
+		crow.add_child(b)
+		_speed_btns[s] = b
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	crow.add_child(sp)
+	var vl := TsKit.label(BattleView.txt("s12.view"), TsFonts.body(), 18)
+	vl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	crow.add_child(vl)
+	for i in 2:
+		var vb := _sq(BattleView.txt("s12.view_own" if i == 0 else "s12.view_opp"), 120)
+		vb.font_size = 18
+		vb.pressed.connect(_set_flip.bind(i == 1))
+		crow.add_child(vb)
+		_view_btns.append(vb)
+	_update_controls()
+
+
+func _sq(text: String, w: float, icon_name: String = "") -> TsKit.SqButton:
+	var b := TsKit.sq_button(text, w)
+	b.focus_mode = Control.FOCUS_NONE
+	if icon_name != "":
+		b.icon_name = icon_name
+	return b
+
+
+# ---------------------------------------------------------------- tabs / list
+
+func _set_tab(i: int) -> void:
+	tab = clampi(i, 0, TABS.size() - 1)
+	for k in _tab_btns.size():
+		_tab_btns[k].variant = &"gold" if k == tab else &"dark"
+	var titles := TABS[tab] == &"titles"
+	_left.visible = not titles
+	_right.visible = not titles
+	_titles.visible = titles
+	if titles:
+		_view.pause(true)
+		playing = false
+		_build_titles()
+		return
+	entries = _entries_for(TABS[tab])
+	sel = 0
+	sel_round = 0
+	_rebuild_list()
+	_clear_view(BattleView.txt("s12.empty") if entries.is_empty() else BattleView.txt("s12.select"))
+
+
+func _rebuild_list() -> void:
+	for c in _list_box.get_children():
+		c.queue_free()
+	if entries.is_empty():
+		_list_box.add_child(TsKit.label(BattleView.txt("s12.empty"), TsFonts.body(), 20, Color(TsColors.TEXT, 0.6)))
+		return
+	for i in entries.size():
+		_list_box.add_child(_row(i))
+
+
+func _result_text(rec: Dictionary) -> Array:
+	var w: Array = rec.get("wins", [0, 0])
+	var r := str(rec.get("result", "draw"))
+	var col := TsColors.ALLY if r == "win" else (TsColors.ENEMY_SOFT if r == "lose" else TsColors.GOLD)
+	if rec.get("_current", false):
+		return [BattleView.txt("s12.current_match") + "  %d—%d" % [int(w[0]), int(w[1])], TsColors.GOLD]
+	return [BattleView.txt("s12.result", [BattleView.txt("result.%s" % r), int(w[0]), int(w[1])]), col]
+
+
+func _date(s: String) -> String:
+	if s.length() >= 16 and (s[10] == "T" or s[10] == " "):
+		return s.substr(0, 10).replace("-", "/") + " " + s.substr(11, 5)
+	return s
+
+
+func _row(i: int) -> Control:
+	var rec: Dictionary = entries[i]
+	var on := i == sel
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 24)
+	m.add_theme_constant_override("margin_right", 24)
+	m.add_theme_constant_override("margin_top", 16 if not on else 18)
+	m.add_theme_constant_override("margin_bottom", 16 if not on else 18)
+	m.mouse_filter = Control.MOUSE_FILTER_STOP
+	m.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	m.draw.connect(func() -> void:
+		var w := m.size.x
+		var h := m.size.y
+		var pts := PackedVector2Array([Vector2(10, 0), Vector2(w, 0), Vector2(w - 10, h), Vector2(0, h)])
+		if on:
+			m.draw_polygon(pts, PackedColorArray([Color(TsColors.GOLD, 0.24), Color(TsColors.GOLD, 0.05), Color(TsColors.GOLD, 0.05), Color(TsColors.GOLD, 0.24)]))
+			m.draw_line(Vector2(10, 0), Vector2(0, h), TsColors.GOLD, 4.0)
+		else:
+			m.draw_polygon(pts, PackedColorArray([Color(0.078, 0.118, 0.204, 0.78)])))
+	m.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and i != sel:
+			_select(i, 0))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(v)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(top)
+	var nm := TsKit.label(BattleView.txt("s12.vs", [str(rec.get("opponentName", ""))]) if str(rec.get("mode")) != "challenger" else BattleView.txt("s12.challenger_name", [str(rec.get("opponentName", ""))]),
+		TsFonts.body_bold(), 20 if on else 18)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.clip_text = true
+	top.add_child(nm)
+	var rt := _result_text(rec)
+	top.add_child(TsKit.en(str(rt[0]), 28 if on else 24, rt[1]))
+	var sub := _date(str(rec.get("date", "")))
+	if str(rec.get("mode")) == "normal" and on and not rec.get("_current", false):
+		var d := int(rec.get("rpDelta", 0))
+		sub += "　" + BattleView.txt("s12.rp", ["%+d" % d])
+	v.add_child(TsKit.label(sub, TsFonts.body(), 18, Color(TsColors.TEXT, 0.65)))
+	if on:
+		var rr := HBoxContainer.new()
+		rr.add_theme_constant_override("separation", 8)
+		rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0, 10)
+		v.add_child(gap)
+		v.add_child(rr)
+		var rounds: Array = rec.get("rounds", [])
+		for r in 5:
+			var b := TsKit.sq_button("R%d" % (r + 1), 64, 44, 20)
+			b.focus_mode = Control.FOCUS_NONE
+			if r < rounds.size():
+				var res := str((rounds[r] as Dictionary).get("result", ""))
+				if r + 1 == sel_round:
+					b.tint = TsColors.ALLY
+					b.fg_override = TsColors.NAVY
+				else:
+					b.tint = Color(TsColors.ALLY, 0.25) if res == "win" else (Color(TsColors.ENEMY, 0.25) if res == "lose" else Color(TsColors.TEXT, 0.12))
+				b.pressed.connect(_select.bind(i, r + 1))
+			else:
+				b.disabled = true
+				b.modulate.a = 0.35
+			rr.add_child(b)
+	return m
+
+
+func _select(i: int, r: int) -> void:
+	if entries.is_empty():
+		return
+	sel = clampi(i, 0, entries.size() - 1)
+	var rounds: Array = entries[sel].get("rounds", [])
+	if r <= 0:
+		r = 1 if not rounds.is_empty() else 0
+	sel_round = mini(r, rounds.size())
+	_rebuild_list()
+	if sel_round >= 1:
+		_open_replay()
+	else:
+		_clear_view(BattleView.txt("s12.empty"))
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if sel < _list_box.get_child_count():
+		_list_scroll.ensure_control_visible(_list_box.get_child(sel))
+
+
+# ---------------------------------------------------------------- replay
+
+func _clear_view(msg: String) -> void:
+	_view.pause(true)
+	playing = false
+	_msg.text = msg
+	_msg.visible = msg != ""
+	_log.text = ""
+	_log_panel.visible = false
+	_head.text = ""
+	_rules.text = ""
+	_timeline.total = 0
+	_timeline.markers = []
+	_timeline.queue_redraw()
+	_time_l.text = ""
+	_update_controls()
+
+
+func _open_replay() -> void:
+	var rec: Dictionary = entries[sel]
+	var r := sel_round
+	_job += 1
+	var job := _job
+	_clear_view(BattleView.txt("s12.loading"))
+	_head.text = BattleView.txt("s12.replay_head", [r, str(rec.get("opponentName", ""))])
+	var rv := str(rec.get("rulesVersion", ""))
+	_rules.text = BattleView.txt("s12.rules", [rv.substr(0, 10)]) if rv != "" else ""
+	if rv != data.rules_version():
+		_msg.text = BattleView.txt("s12.mismatch")
+		return
+	var inp := MatchController.input_from_record(rec, r)
+	var box := {}
+	var gd := data
+	var tid := WorkerThreadPool.add_task(func() -> void:
+		var sim := BattleSimulator.new(gd)
+		sim.setup(inp)
+		box["r"] = sim.run())
+	_tids.append(tid)
+	while not WorkerThreadPool.is_task_completed(tid):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(tid)
+	_tids.erase(tid)
+	if job != _job or not is_inside_tree():
+		return
+	var res: BattleResult = box.get("r")
+	var want := str((rec["rounds"][r - 1] as Dictionary).get("eventsHash", ""))
+	if res == null or (want != "" and res.events_hash != want):
+		_msg.text = BattleView.txt("s12.mismatch")
+		return
+	_msg.visible = false
+	_view.play(res, inp, speed)
+	playing = true
+	_build_log(res)
+	_timeline.total = res.ticks
+	_timeline.markers = []
+	for e: BattleEvent in res.events:
+		if e.k == &"tower_down":
+			_timeline.markers.append({"t": e.t, "side": 0 if e.s.begins_with("A") else 1})
+	_timeline.queue_redraw()
+	_update_controls()
+
+
+func _build_log(res: BattleResult) -> void:
+	_log_events.clear()
+	for e: BattleEvent in res.events:
+		match e.k:
+			&"tower_down":
+				var side := 0 if e.s.begins_with("A") else 1
+				var tname := BattleView.txt("s12.tower.%s" % e.s.substr(e.s.length() - 1))
+				_log_events.append({"t": e.t, "text": BattleView.txt("s12.log_lost" if side == 0 else "s12.log_destroy", [tname]), "c": TsColors.ENEMY_SOFT if side == 0 else TsColors.ALLY})
+			&"atk":
+				if e.sk == 1:
+					_log_events.append({"t": e.t, "text": BattleView.txt("s12.log_special"), "c": TsColors.SPECIAL})
+			&"sudden":
+				_log_events.append({"t": e.t, "text": BattleView.txt("s12.log_sudden"), "c": TsColors.ENEMY_SOFT})
+			&"end":
+				var w: int = int(e.v[0]) if not e.v.is_empty() else -1
+				_log_events.append({"t": e.t, "text": BattleView.txt("s12.log_end_win" if w == 0 else ("s12.log_end_lose" if w == 1 else "s12.log_end_draw")), "c": TsColors.GOLD})
+	_update_log(true)
+
+
+var _last_log_count: int = -1
+
+func _update_log(force: bool = false) -> void:
+	var t := _view.current_tick()
+	var shown: Array = []
+	for le: Dictionary in _log_events:
+		if int(le["t"]) <= t:
+			shown.append(le)
+	if not force and shown.size() == _last_log_count:
+		return
+	_last_log_count = shown.size()
+	var lines: Array = []
+	for le: Dictionary in shown.slice(maxi(0, shown.size() - 4)):
+		lines.append("%s　%s" % [TsKit.mmss(int(le["t"]) / BattleView.TPS), str(le["text"])])
+	_log.text = "\n".join(lines)
+	_log_panel.visible = not lines.is_empty()
+
+
+func _process(_delta: float) -> void:
+	if _view.result == null or _msg.visible:
+		return
+	var t := _view.current_tick()
+	_timeline.current = t
+	_timeline.queue_redraw()
+	_time_l.text = BattleView.txt("s12.time", [TsKit.mmss(t / BattleView.TPS), TsKit.mmss(_view.total_ticks() / BattleView.TPS)])
+	_update_log()
+
+
+func _toggle_play() -> void:
+	if _view.result == null or _msg.visible:
+		return
+	if playing:
+		_view.pause(true)
+		playing = false
+	else:
+		if _view.current_tick() >= _view.total_ticks():
+			_view.seek(0)
+			_update_log(true)
+		_view.pause(false)
+		playing = true
+	_update_controls()
+
+
+func _step(dir: int) -> void:
+	if _view.result == null or _msg.visible:
+		return
+	_view.seek(_view.current_tick() + dir * ReplayModel.STEP)
+	_view.pause(true)
+	playing = false
+	_update_log(true)
+	_update_controls()
+
+
+func _set_speed(s: int) -> void:
+	speed = s
+	_view.set_speed(s)
+	_update_controls()
+
+
+func _set_flip(on: bool) -> void:
+	_view.set_flipped(on)
+	_update_controls()
+
+
+func _on_view_finished() -> void:
+	playing = false
+	_update_controls()
+
+
+func _update_controls() -> void:
+	_play_btn.set_icon_name("pause" if playing else "play")
+	for s in _speed_btns:
+		var b: TsKit.SqButton = _speed_btns[s]
+		b.tint = Color(TsColors.GOLD, 0.35) if s == speed else Color(0.078, 0.118, 0.204, 0.92)
+		b.queue_redraw()
+	for i in _view_btns.size():
+		var vb: TsKit.SqButton = _view_btns[i]
+		vb.active = (i == 1) == _view.flipped
+
+
+# ---------------------------------------------------------------- titles
+
+func _build_titles() -> void:
+	for c in _titles.get_children():
+		c.queue_free()
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 20)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_titles.add_child(grid)
+	var ach := get_node("/root/Achievements")
+	var got: Dictionary = get_node("/root/SaveData").d.get("achievements", {})
+	for dd: Dictionary in ach.defs:
+		var id := str(dd.get("id", ""))
+		var unlocked := got.has(id)
+		var card := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.071, 0.11, 0.196, 0.92) if unlocked else Color(0.04, 0.06, 0.1, 0.8)
+		sb.border_color = Color(TsColors.GOLD, 0.5 if unlocked else 0.15)
+		sb.set_border_width_all(1)
+		sb.content_margin_left = 20
+		sb.content_margin_right = 20
+		sb.content_margin_top = 18
+		sb.content_margin_bottom = 18
+		card.add_theme_stylebox_override("panel", sb)
+		card.custom_minimum_size = Vector2(429, 220)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		card.add_child(row)
+		var icon := TextureRect.new()
+		var ip := "res://" + str(dd.get("icon", "assets/ui/title_badge.png")) if unlocked else "res://assets/ui/title_badge_locked.png"
+		icon.texture = load(ip) if ResourceLoader.exists(ip) else null
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(110, 110)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(v)
+		if unlocked:
+			v.add_child(TsKit.label(str(dd.get("name", id)), TsFonts.jp_display(), 24, TsColors.LIGHT))
+			var ds := TsKit.label(str(dd.get("desc", "")), TsFonts.body(), 18, TsColors.TEXT)
+			ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ds.custom_minimum_size = Vector2(240, 0)
+			v.add_child(ds)
+			v.add_child(TsKit.label(BattleView.txt("s12.unlocked_at", [_date(str(got[id])).substr(0, 10)]), TsFonts.body(), 18, TsColors.GOLD))
+		else:
+			v.add_child(TsKit.label(BattleView.txt("s12.locked"), TsFonts.jp_display(), 40, Color(TsColors.TEXT, 0.35)))
+			v.add_child(TsKit.label(BattleView.txt("s12.locked_desc"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.4)))
+		grid.add_child(card)
+
+
+# ---------------------------------------------------------------- input
+
+func _unhandled_input(event: InputEvent) -> void:
+	if handle_input(event):
+		accept_event()
+
+
+## キー・パッドの操作。処理したら true。
+func handle_input(event: InputEvent) -> bool:
+	if event.is_action_pressed("tab_prev"):
+		_set_tab((tab - 1 + TABS.size()) % TABS.size())
+	elif event.is_action_pressed("tab_next"):
+		_set_tab((tab + 1) % TABS.size())
+	elif event.is_action_pressed("ui_cancel"):
+		get_node("/root/App").back()
+	elif TABS[tab] == &"titles":
+		return false
+	elif event.is_action_pressed("ui_up", true):
+		if sel > 0:
+			_select(sel - 1, 0)
+	elif event.is_action_pressed("ui_down", true):
+		if sel + 1 < entries.size():
+			_select(sel + 1, 0)
+	elif event.is_action_pressed("ui_left", true):
+		if playing:
+			_step(-1)
+		elif sel_round > 1:
+			_select(sel, sel_round - 1)
+	elif event.is_action_pressed("ui_right", true):
+		if playing:
+			_step(1)
+		elif not entries.is_empty() and sel_round < (entries[sel].get("rounds", []) as Array).size():
+			_select(sel, sel_round + 1)
+	elif event.is_action_pressed("ui_accept"):
+		_toggle_play()
+	elif event.is_action_pressed("act_secondary"):
+		if not entries.is_empty():
+			_select(sel, maxi(1, sel_round))
+	elif event.is_action_pressed("act_tertiary"):
+		_set_flip(not _view.flipped)
+	else:
+		return false
+	return true
+
+
+## タイムライン（破壊マーカー：青＝破壊、赤＝被破壊）。クリック・ドラッグでシーク。
+class Timeline extends Control:
+	signal seek_requested(t: int)
+	var total: int = 0
+	var current: int = 0
+	var markers: Array = []
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	func _gui_input(event: InputEvent) -> void:
+		if total <= 0:
+			return
+		var press: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		var drag: bool = event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
+		if press or drag:
+			var k := clampf(event.position.x / size.x, 0.0, 1.0)
+			seek_requested.emit(int(k * total))
+			accept_event()
+
+	func _draw() -> void:
+		var w := size.x
+		draw_rect(Rect2(0, 18, w, 4), Color(TsColors.TEXT, 0.18))
+		if total <= 0:
+			return
+		var k := clampf(float(current) / total, 0.0, 1.0)
+		draw_polygon(PackedVector2Array([Vector2(0, 18), Vector2(w * k, 18), Vector2(w * k, 22), Vector2(0, 22)]),
+			PackedColorArray([TsColors.GOLD, TsColors.LIGHT, TsColors.LIGHT, TsColors.GOLD]))
+		for m: Dictionary in markers:
+			var x := w * float(m["t"]) / total
+			var c := TsColors.ENEMY if int(m["side"]) == 0 else TsColors.ALLY
+			draw_colored_polygon(PackedVector2Array([Vector2(x, 3), Vector2(x + 8, 11), Vector2(x, 19), Vector2(x - 8, 11)]), c)
+		var kx := w * k
+		draw_circle(Vector2(kx, 20), 16, Color(TsColors.GOLD, 0.25))
+		draw_circle(Vector2(kx, 20), 12, TsColors.LIGHT)

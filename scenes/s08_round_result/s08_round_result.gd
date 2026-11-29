@@ -246,7 +246,7 @@ func _resend() -> void:
 
 
 func _replay() -> void:
-	App.goto(&"s12", {"history_index": -1, "round": round_no})
+	App.goto(&"s12", {"current_match": true, "round": round_no})
 
 
 func _next() -> void:

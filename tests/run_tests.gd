@@ -18,10 +18,14 @@ var _count: int = 0
 const SUITES: Array[String] = [
 	"res://tests/test_battle.gd",
 	"res://tests/test_match.gd",
+	"res://tests/test_view.gd",
+	"res://tests/smoke_ui.gd",
+	"res://tests/test_challenge_client.gd",
 ]
 
 
 func _initialize() -> void:
+	await process_frame  # autoload がツリーに入るのを待つ
 	var only: String = ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
