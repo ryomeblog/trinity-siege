@@ -18,6 +18,8 @@ var radius: int
 var phys_resist: int
 var magic_resist: int
 var count: int
+var footprint_w: int = 1     # 占有マスの幅（DESIGN §3.2）
+var footprint_h: int = 1     # 占有マスの奥行き
 var target_count: int
 var target_mode: StringName  # &"buildings" / &"units_then_buildings" / &"allies"
 var skill_id: StringName
@@ -47,6 +49,8 @@ static func from_dict(d: Dictionary) -> UnitDef:
 	u.phys_resist = int(d.get("physResist", 0))
 	u.magic_resist = int(d.get("magicResist", 0))
 	u.count = maxi(1, int(d.get("count", 1)))
+	u.footprint_w = maxi(1, int(d.get("footprintW", 1)))
+	u.footprint_h = maxi(1, int(d.get("footprintH", 1)))
 	u.target_count = maxi(1, int(d.get("targetCount", 1)))
 	u.target_mode = StringName(d.get("targetMode", "units_then_buildings"))
 	u.skill_id = StringName(d.get("skillId", ""))

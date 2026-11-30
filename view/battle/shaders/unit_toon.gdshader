@@ -14,6 +14,7 @@ uniform float rim_power = 5.0;
 uniform float rim_strength = 0.22;
 uniform float team_hue = -1.0;       // 度。負なら陣営色の面なし
 uniform float team_hue_w = 20.0;
+uniform bool faction_surface = false;
 
 instance uniform vec4 team_color : source_color = vec4(0.39, 0.85, 0.96, 1.0);
 instance uniform float flash = 0.0;
@@ -41,7 +42,9 @@ void fragment() {
 		}
 	}
 	vec3 base = c.rgb;
-	if (team_hue >= 0.0 && COLOR.r > 0.5) {
+	if (faction_surface) {
+		base *= team_color.rgb;
+	} else if (team_hue >= 0.0 && COLOR.r > 0.5) {
 		vec3 hsv = rgb2hsv(base);
 		float dh = abs(fract((hsv.x * 360.0 - team_hue) / 360.0 + 0.5) - 0.5) * 360.0;
 		float k = (1.0 - smoothstep(team_hue_w * 0.7, team_hue_w, dh)) * smoothstep(0.25, 0.45, hsv.y);

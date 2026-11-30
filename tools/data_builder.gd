@@ -8,7 +8,7 @@ const OUT_DIR := "res://data/"
 const GENERATED_NOTE := "docs/csv から tools/build_data.gd で生成。直接編集しない"
 
 const INT_COLS: PackedStringArray = [
-	"hp", "atk", "heal", "phys_resist", "magic_resist", "count", "target_count",
+	"hp", "atk", "heal", "phys_resist", "magic_resist", "count", "footprint_w", "footprint_h", "target_count",
 	"skill_atk", "arrows", "cost", "sort_order",
 ]
 const FLOAT_COLS: PackedStringArray = [
@@ -97,6 +97,7 @@ static func build_all() -> Dictionary:
 					"hp": "hp", "atk": "atk", "heal": "heal", "damageType": "damage_type", "interval": "interval_sec",
 					"speed": "speed", "range": "range", "sight": "sight", "radius": "radius",
 					"physResist": "phys_resist", "magicResist": "magic_resist", "count": "count",
+						"footprintW": "footprint_w", "footprintH": "footprint_h",
 					"targetCount": "target_count", "targetMode": "target_mode", "skillId": "skill_id",
 					"skillAtk": "skill_atk", "skillCooldown": "skill_cooldown_sec", "splashRadius": "splash_radius",
 					"arrows": "arrows", "teleportTime": "teleport_sec", "behindOffset": "behind_offset",

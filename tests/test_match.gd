@@ -25,8 +25,11 @@ func _mc(mode: StringName = &"normal", seed: int = 5) -> MatchController:
 func test_match_validate() -> void:
 	var mc := _mc()
 	t.check(mc.budget() == 10, "T-BATTLE-1 R1 budget 10")
-	t.check(mc.validate_placements([Placement.make(&"guardian", 0, 0), Placement.make(&"wizard", 1, 0)]).is_empty(), "T-BATTLE-1 cost 10 ok")
-	t.check(not mc.validate_placements([Placement.make(&"guardian", 0, 0), Placement.make(&"wizard", 1, 0), Placement.make(&"healer", 1, 0)]).is_empty(), "T-BATTLE-1 cost over rejected")
+	t.check(mc.validate_placements([Placement.make(&"guardian", 0, 0), Placement.make(&"wizard", 3, 0)]).is_empty(), "T-BATTLE-1 cost 10 ok")
+	t.check(not mc.validate_placements([Placement.make(&"guardian", 0, 0), Placement.make(&"wizard", 3, 0), Placement.make(&"healer", 4, 0)]).is_empty(), "T-BATTLE-1 cost over rejected")
+	t.check(not mc.validate_placements([Placement.make(&"guardian", 0, 0), Placement.make(&"healer", 1, 1)]).is_empty(), "T-BATTLE-1 unit inside the knight's 2x2 footprint rejected")
+	t.check(not mc.validate_placements([Placement.make(&"guardian", 17, 12)]).is_empty(), "T-BATTLE-1 footprint sticking out of the grid rejected")
+	t.check(not mc.validate_placements([Placement.make(&"guardian", 3, 4)]).is_empty(), "T-BATTLE-1 footprint touching a tower rejected")
 	t.check(not mc.validate_placements([Placement.make(&"slime", 0, 0)]).is_empty(), "T-BATTLE-1 unit outside deck rejected")
 	t.check(not mc.validate_placements([Placement.make(&"healer", 18, 0)]).is_empty(), "T-BATTLE-1 cell out of grid rejected")
 	t.check(not mc.validate_placements([Placement.make(&"healer", 9, 0)]).is_empty(), "T-BATTLE-1 cell on a tower rejected")

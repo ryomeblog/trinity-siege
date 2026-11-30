@@ -19,6 +19,38 @@
 - 各ユニット：設定画（正面・背面）1 枚、パーツ画（手前 3/4・奥 3/4）、カード絵（胸像・縦長）、アイコン（顔）、カットイン用の目元（アサシンのみ）。
 - 書き出し：2 方向 × 各モーション、12fps、2 倍解像度のスプライトシート。
 
+### ガーディアンナイトの戦闘用 3D モデル
+
+配置・戦闘・リプレイは `view/battle/unit3d/unit_model.gd` で各ユニットの GLB とモーション情報を読み込む。モーションの命中・発射は既存の戦闘イベントに合わせる。陣営色は GLB の `*_Faction` マテリアルに適用する。
+
+| 素材 | ファイル | 仕様 |
+|---|---|---|
+| 三面図 | `docs/art/characters/guardian_3d_turnaround.png` | 既存カード絵・戦闘用全身画・表パーツ画を参照した ImageGen 設定画。正面・右側面・背面。 |
+| スキン付きモデル | `assets/characters/guardian/model3d/guardian.glb` | 3,951 三角形、24 骨、全高約 1.8。足裏の中央が原点。1024×1024 アルベドを 1 枚内蔵。 |
+| モーション情報 | `assets/characters/guardian/model3d/guardian_anim.json` | 60 fps。攻撃の命中は F12（200 ms）。`frames` は F0 から最終キーまでの経過フレーム数で、`impact: null` は命中・発射なし。 |
+| Blender 制作スクリプト | `tools/blender/build_guardian.py` | モデリング、共通アトラス、スキニング、8 クリップ、GLB とプレビューを再生成。 |
+
+- GLB の正面は +Z。Godot で -Z を正面とする親ノードの下では、モデルを Y 軸で 180° 回す。歩行は原点移動なしの 36F ループで、0.95 単位/秒（1 周期 0.57 単位）に合わせて接地を打った。
+- `Guardian_Faction` は盾の青い面・タバード・マントの中央布・髪のリボン。共通アトラスに乗算する色を味方 `#64D8F5`（GLB の初期値）または敵 `#FA7891` に設定する。輪郭線・トゥーン陰影・出現時の足元紋は戦闘描画側で付ける。
+- アニメーションは `idle`、`walk`、`attack`、`hit`、`hit_heavy`、`death`、`spawn`、`victory`。ループ指定はアニメーション情報の `loop` を参照。
+- 再生成はリポジトリのルートで `blender -b --factory-startup -P tools/blender/build_guardian.py`。透過プレビューは `.cache/blender_preview/guardian/` に保存。
+
+### 残りの戦闘用 3D モデル
+
+| ID | 三面図 | スキン付きモデル・モーション情報 | 制作スクリプト | 三角形・骨 |
+|---|---|---|---|---:|
+| healer | `docs/art/characters/healer_3d_turnaround.png` | `assets/characters/healer/model3d/healer.glb`、`healer_anim.json` | `tools/blender/build_healer.py` | 3,986・24 |
+| wizard | `docs/art/characters/wizard_3d_turnaround.png` | `assets/characters/wizard/model3d/wizard.glb`、`wizard_anim.json` | `tools/blender/build_wizard.py` | 3,802・26 |
+| assassin | `docs/art/characters/assassin_3d_turnaround.png` | `assets/characters/assassin/model3d/assassin.glb`、`assassin_anim.json` | `tools/blender/build_assassin.py` | 3,163・24 |
+| archer | `docs/art/characters/archer_3d_turnaround.png` | `assets/characters/archer/model3d/archer.glb`、`archer_anim.json` | `tools/blender/build_archer.py` | 3,926・26 |
+| slime | `docs/art/characters/slime_3d_turnaround.png` | `assets/characters/slime/model3d/slime.glb`、`slime_anim.json` | `tools/blender/build_slime.py` | 837・3 |
+
+- 三面図は各既存カード絵・戦闘用全身画・表パーツ画から ImageGen で制作。モデルは Blender 5.3 で生成し、各 GLB に UV 付き 1024×1024 アルベド 1 枚と 60 fps のクリップを内蔵。共通の制作処理は `tools/blender/unit_build.py`。
+- 接地中心が原点、GLB の正面は +Z。Godot の −Z 前向きに合わせるときは、インスタンスを Y 軸で 180° 回す。`*_Faction` の乗算色は味方 `#64D8F5` が初期値、敵は `#FA7891`。
+- アニメーション情報の `impact` は F0 起点の命中・放出フレーム。連射は配列。再生成は `blender -b --factory-startup -P tools/blender/build_<id>.py`。透過プレビューは `.cache/blender_preview/<id>/` に保存。
+- ウィザードの `cast` は F20 で放出し、4 Tick（200 ms）後の F32 で着弾する想定。
+- スライムの GLB は群れの 1 体分。全高 1.015 単位で、通常人型の目安 1.8 単位の約 56%。
+
 ## 2. リーダー
 | id | 素材 | 手段 |
 |---|---|---|
@@ -53,6 +85,7 @@
 | 画面背景 `bg_leader.jpg`（S02）・`bg_vs.jpg`（S05）・`bg_settings.jpg`（S10）・`bg_history.jpg`（S12）・`bg_challenge.jpg`（S11）・`bg_final_win/lose/draw.jpg`（S09） | codex（`docs/art/prompts/screen_bg2.md` / `screen_bg3.md`）→ `process_cards.py` |
 | タワーの役割シルエット `assets/ui/icons/tower_side/center/main.png`・鍵 `tower_lock.png`・`icon_versus.png`・`icon_round.png`・タイムラインの破壊印 `marker_destroyed.png`・`icon_speed.png` | codex（`docs/art/prompts/tower_icons.md`、4×2 シート）→ `process_cards.py` |
 | ステータスアイコン 12（`assets/ui/icons/stat_*.png`：HP・物理攻撃・魔法攻撃・回復・攻撃間隔・移動速度・射程・対象 地上／建物／味方・出現数・耐性） | codex（`docs/art/prompts/stat_icons.md`、4×3 シート）→ `process_cards.py` |
+| 占有マスのアイコン `assets/ui/icons/stat_footprint.png` | codex（`docs/art/prompts/stat_icon_footprint.md`）→ `process_cards.py` |
 | 役割・状態アイコン 8（`assets/ui/icons/role_*.png`：盾・癒やしの杖・範囲魔法・短刀・弓・群体、`state_adopted.png`・`state_destroyed.png`） | codex（`docs/art/prompts/role_icons.md`、4×2 シート）→ `process_cards.py` |
 | 三角の紋章・ロゴ | 自作 SVG |
 | UI アイコン（戻る・設定・速度・一時停止・再生・ステップ・レーン・列・タワー状態など 約 20） | 自作 SVG |

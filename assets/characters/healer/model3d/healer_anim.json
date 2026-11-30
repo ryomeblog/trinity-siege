@@ -1,0 +1,50 @@
+{
+  "idle": {
+    "frames": 108,
+    "fps": 60,
+    "loop": true,
+    "impact": null
+  },
+  "walk": {
+    "frames": 36,
+    "fps": 60,
+    "loop": true,
+    "impact": null
+  },
+  "heal": {
+    "frames": 45,
+    "fps": 60,
+    "loop": false,
+    "impact": 23
+  },
+  "hit": {
+    "frames": 8,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "hit_heavy": {
+    "frames": 12,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "death": {
+    "frames": 18,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "spawn": {
+    "frames": 15,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "victory": {
+    "frames": 84,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  }
+}

@@ -151,14 +151,9 @@ func validate() -> PackedStringArray:
 			for p: Placement in lu.rounds[r]:
 				if not lu.deck.has(p.unit_id) or not units.has(p.unit_id):
 					errs.append("lineup %s R%d: %s がデッキ外" % [id, r + 1, p.unit_id])
-				if not BattleGeometry.cell_ok(p.cx, p.cy):
-					errs.append("lineup %s R%d: 配置できないマス (%d,%d)" % [id, r + 1, p.cx, p.cy])
-			var used := {}
-			for p: Placement in lu.rounds[r]:
-				var key: int = p.cy * 100 + p.cx
-				if used.has(key):
-					errs.append("lineup %s R%d: 同じマスに 2 つ (%d,%d)" % [id, r + 1, p.cx, p.cy])
-				used[key] = true
+			var le := BattleGeometry.layout_error(lu.rounds[r], self)
+			if le != "":
+				errs.append("lineup %s R%d: 置き方が不正（%s）" % [id, r + 1, le])
 			if placement_cost(lu.rounds[r]) > round_cost(r + 1):
 				errs.append("lineup %s R%d: コスト超過" % [id, r + 1])
 	return errs

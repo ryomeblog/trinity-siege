@@ -100,32 +100,31 @@ func _random_deck(rng: RandomNumberGenerator, ids: Array[StringName]) -> Array[S
 
 func _random_place(rng: RandomNumberGenerator, deck: Array[StringName], budget: int) -> Array:
 	var out: Array = []
+	var used := {}
 	var left := budget
 	while true:
 		var fits: Array = deck.filter(func(u: StringName) -> bool: return data.unit(u).cost <= left)
 		if fits.is_empty():
 			break
 		var u: StringName = fits[rng.randi_range(0, fits.size() - 1)]
-		var c := _random_cell(rng, out)
+		var def := data.unit(u)
+		var c := _random_anchor(rng, def.footprint_w, def.footprint_h, used)
+		if c.x < 0:
+			break   # 置ける場所がない（空間を使い切った）
+		BattleGeometry.mark(c.x, c.y, def.footprint_w, def.footprint_h, used)
 		out.append(Placement.make(u, c.x, c.y))
-		left -= data.unit(u).cost
+		left -= def.cost
 	return out
 
 
-## 空いている配置可能マス。前寄り（川側）をやや多めに選ぶ（実際の配置の傾向に寄せる）。
-func _random_cell(rng: RandomNumberGenerator, used: Array) -> Vector2i:
-	while true:
-		var cx := rng.randi_range(0, BattleGeometry.CELL_COLS - 1)
-		var cy := maxi(rng.randi_range(0, BattleGeometry.CELL_ROWS - 1), rng.randi_range(0, BattleGeometry.CELL_ROWS - 1))
-		if not BattleGeometry.cell_ok(cx, cy):
-			continue
-		var free := true
-		for pl: Placement in used:
-			if pl.cx == cx and pl.cy == cy:
-				free = false
-		if free:
+## 占有範囲が収まる空いた場所。前寄り（川側）をやや多めに選ぶ（実際の配置の傾向に寄せる）。
+func _random_anchor(rng: RandomNumberGenerator, w: int, h: int, used: Dictionary) -> Vector2i:
+	for attempt in 400:
+		var cx := rng.randi_range(0, BattleGeometry.CELL_COLS - w)
+		var cy := maxi(rng.randi_range(0, BattleGeometry.CELL_ROWS - h), rng.randi_range(0, BattleGeometry.CELL_ROWS - h))
+		if BattleGeometry.fits(cx, cy, w, h, used):
 			return Vector2i(cx, cy)
-	return Vector2i.ZERO
+	return Vector2i(-1, -1)
 
 
 func _run_job(i: int) -> void:

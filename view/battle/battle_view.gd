@@ -197,7 +197,7 @@ func show_preview(placements: Array, side: int = 0) -> void:
 		if d == null:
 			continue
 		for sub in d.count:
-			var p := BattleGeometry.spawn_pos(side, pl.cx, pl.cy, sub, d.count)
+			var p := BattleGeometry.spawn_pos(side, pl.cx, pl.cy, d.footprint_w, d.footprint_h, sub, d.count)
 			var uv := _take_unit()
 			uv.setup("P%d" % n, d, side, _front_for(side))
 			uv.clear_track()

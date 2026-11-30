@@ -11,7 +11,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["battle_grid", "battle_river", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
+	return ["battle_grid", "battle_footprint", "battle_push", "battle_river", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
 		"battle_teleport", "battle_splash_boundary", "battle_main_draw", "battle_sudden",
 		"det_repeat", "det_mirror", "perf_worst"]
 
@@ -60,6 +60,52 @@ func test_battle_grid() -> void:
 	t.check(BattleGeometry.cell_at_rel(-8500, 1500) == Vector2i(0, 0) and BattleGeometry.cell_at_rel(8900, 13900) == Vector2i(17, 12) and BattleGeometry.cell_at_rel(0, 16000) == Vector2i(-1, -1), "T-BATTLE-2 cell_at_rel")
 	var p := BattleGeometry.cell_center(1, 0, 0)
 	t.check(p == Vector2i(-8500, 32000 - 1500), "T-BATTLE-2 side 1 cells are mirrored in y only")
+
+
+## 占有マス：ナイト 2×2・スライム 5×2。出現位置は占有範囲の中心／各マスの中心。
+func test_battle_footprint() -> void:
+	var g := data.unit(&"guardian")
+	var s := data.unit(&"slime")
+	t.check(g.footprint_w == 2 and g.footprint_h == 2 and s.footprint_w == 5 and s.footprint_h == 2 and data.unit(&"archer").footprint_w == 1, "T-BATTLE-2 footprints from data (knight 2x2, slime 5x2)")
+	t.check(BattleGeometry.spawn_pos(0, 4, 8, 2, 2, 0, 1) == Vector2i(-4000, 10000), "T-BATTLE-2 2x2 unit spawns at the footprint centre")
+	var cells := {}
+	for i in 10:
+		cells[BattleGeometry.spawn_pos(0, 2, 8, 5, 2, i, 10)] = true
+	t.check(cells.size() == 10 and cells.has(Vector2i(-6500, 9500)) and cells.has(Vector2i(-2500, 10500)), "T-BATTLE-2 slimes one per footprint cell")
+	var used := {}
+	BattleGeometry.mark(0, 6, 2, 2, used)
+	t.check(not BattleGeometry.fits(1, 7, 1, 1, used) and BattleGeometry.fits(2, 7, 1, 1, used), "T-BATTLE-2 fits() respects occupied cells")
+
+
+## 押し合い：ユニット同士は重ならず、速い方が遅い方を押す。
+func test_battle_push() -> void:
+	var worst := 0
+	for r in 5:
+		var sim := BattleSimulator.new(data)
+		sim.setup(BattleInput.make(500 + r, r + 1, _lineup_round(&"gold_01", r), _lineup_round(&"master_01", r)))
+		while sim.step():
+			var alive: Array = sim.units.filter(func(u: UnitState) -> bool: return u.alive and u.tp_left == 0)
+			for i in alive.size():
+				for j in range(i + 1, alive.size()):
+					var a: UnitState = alive[i]
+					var b: UnitState = alive[j]
+					var lim: int = a.def.radius + b.def.radius
+					var d := Fx.isqrt(Fx.dist2(a.x, a.y, b.x, b.y))
+					if d < lim:
+						worst = maxi(worst, (lim - d) * 100 / lim)
+	# 1 Tick に 1 回の押し離しなので完全には離れないが、半径の和の半分以上めり込まない
+	t.check(worst < 50, "T-BATTLE-2 units never sink more than half into each other (worst %d%%)" % worst)
+	# 速さの違う 2 体を同じ点に置く → 遅い方が大きく動く
+	var sim2 := BattleSimulator.new(data)
+	sim2.setup(BattleInput.make(1, 1, [Placement.make(&"guardian", 4, 7), Placement.make(&"assassin", 8, 7)], []))
+	var kn: UnitState = sim2.units[0]
+	var asn: UnitState = sim2.units[1]
+	for u: UnitState in [kn, asn]:
+		u.x = 0; u.y = 9000; u.sx = 0; u.sy = 9000
+	asn.x = 100
+	asn.sx = 100
+	sim2._separate()
+	t.check(absi(kn.x) > absi(asn.x - 100), "T-BATTLE-2 the faster unit pushes the slower one more (knight moved %d, assassin %d)" % [absi(kn.x), absi(asn.x - 100)])
 
 
 ## ユニットは水に入らず、戦場の端の内側にいて、川は橋で渡る。
@@ -148,7 +194,7 @@ func test_battle_arrows() -> void:
 
 
 func test_battle_slimes() -> void:
-	var res := _run([Placement.make(&"slime", 8, 10)], [Placement.make(&"wizard", 9, 10)], 3, 1)
+	var res := _run([Placement.make(&"slime", 6, 10)], [Placement.make(&"wizard", 9, 10)], 3, 1)
 	var spawned := 0
 	var died := {}
 	for e: BattleEvent in res.events:
@@ -347,7 +393,8 @@ func test_det_mirror() -> void:
 func test_perf_worst() -> void:
 	var sl: Array = []
 	for i in 10:
-		sl.append(Placement.make(&"slime", (i * 2) % 18, 11 + i / 9))
+		# 5×2 の占有範囲を重ねずに 10 組（3 列 × 3 段 ＋ 左下）
+		sl.append(Placement.make(&"slime", (i % 3) * 5, 6 + (i / 3) * 2) if i < 9 else Placement.make(&"slime", 0, 0))
 	var t0 := Time.get_ticks_usec()
 	_run(sl, sl, 7, 5)
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0

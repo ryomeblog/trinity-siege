@@ -50,6 +50,46 @@ static func cell_at_screen(camera: Camera3D, pos: Vector2, side: int = 0) -> Vec
 	return BattleGeometry.cell_at_rel(l.x, BattleGeometry.rel_y(l.y, side))
 
 
+## 占有範囲（w×h）を置くときの左下のマス（DESIGN §3.2）：ポインターが占有範囲の中心に来るように吸着する。
+## 自陣のマス目の外なら (-1, -1)。マス目の中なら、占有範囲がマス目に収まるように寄せる。
+static func anchor_at_screen(camera: Camera3D, pos: Vector2, w: int, h: int, side: int = 0) -> Vector2i:
+	var g: Variant = ground_at(camera, pos)
+	if g == null:
+		return Vector2i(-1, -1)
+	var l := logic_of(g)
+	var rx: int = l.x
+	var ry: int = BattleGeometry.rel_y(l.y, side)
+	if BattleGeometry.cell_at_rel(rx, ry).x < 0:
+		return Vector2i(-1, -1)
+	# マスの連続座標（マス k は [k, k+1)）
+	var fx := float(rx - BattleGeometry.CELL_X0 + BattleGeometry.CELL / 2) / BattleGeometry.CELL
+	var fy := float(ry - BattleGeometry.CELL_Y0 + BattleGeometry.CELL / 2) / BattleGeometry.CELL
+	var cx := roundi(fx - w / 2.0)
+	var cy := roundi(fy - h / 2.0)
+	return Vector2i(clampi(cx, 0, BattleGeometry.CELL_COLS - w), clampi(cy, 0, BattleGeometry.CELL_ROWS - h))
+
+
+## 占有範囲の中心（world）。
+static func footprint_world(cx: int, cy: int, w: int, h: int, side: int = 0) -> Vector3:
+	var a := cell_world(cx, cy, side)
+	var b := cell_world(cx + w - 1, cy + h - 1, side)
+	return (a + b) / 2.0
+
+
+## 占有範囲の外形の 4 隅（画面）。
+static func footprint_polygon(camera: Camera3D, cx: int, cy: int, w: int, h: int, side: int = 0, inset: float = 0.0) -> PackedVector2Array:
+	var a := cell_world(cx, cy, side)
+	var b := cell_world(cx + w - 1, cy + h - 1, side)
+	var x0 := minf(a.x, b.x) - 0.5 + inset
+	var x1 := maxf(a.x, b.x) + 0.5 - inset
+	var z0 := minf(a.z, b.z) - 0.5 + inset
+	var z1 := maxf(a.z, b.z) + 0.5 - inset
+	var out := PackedVector2Array()
+	for p: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]:
+		out.append(camera.unproject_position(Vector3(p.x, GROUND_Y, p.y)))
+	return out
+
+
 ## マスの中心（world）。
 static func cell_world(cx: int, cy: int, side: int = 0) -> Vector3:
 	var p := BattleGeometry.cell_center(side, cx, cy)

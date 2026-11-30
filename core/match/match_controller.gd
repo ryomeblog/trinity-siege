@@ -39,20 +39,16 @@ func budget() -> int:
 func validate_placements(p: Array) -> PackedStringArray:
 	var errs: PackedStringArray = []
 	var cost := 0
-	var used := {}
 	for pl: Placement in p:
 		if not deck.has(pl.unit_id):
 			errs.append("deck:%s" % pl.unit_id)
-		if not BattleGeometry.cell_ok(pl.cx, pl.cy):
-			errs.append("cell")
-		var key := pl.cy * 100 + pl.cx
-		if used.has(key):
-			errs.append("dup")
-		used[key] = true
 		var u := data.unit(pl.unit_id)
 		cost += u.cost if u else 999
 	if cost > budget():
 		errs.append("cost:%d>%d" % [cost, budget()])
+	var le := BattleGeometry.layout_error(p, data)
+	if le != "":
+		errs.append(le)   # "cell"（置けないマス）/ "overlap"（占有範囲の重なり）
 	return errs
 
 

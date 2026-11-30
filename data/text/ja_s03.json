@@ -21,6 +21,8 @@
 	"s03.stat.area": "範囲",
 	"s03.stat.target": "対象",
 	"s03.stat.count": "出現数",
+	"s03.stat.footprint": "占有マス",
+	"s03.footprint_val": "%d×%d（%dマス）",
 	"s03.stat.resist": "耐性 物/魔",
 	"s03.per_body": "（1体）",
 	"s03.arrows": "本",

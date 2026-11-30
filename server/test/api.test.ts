@@ -65,7 +65,7 @@ describe("attempts (§4.3–§4.5)", () => {
     const c = await api("/v1/challenge/current", { token: p.token });
     expect(c.status).toBe(200);
     expect(c.json.weekId).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(c.json.rulesVersion).toMatch(/^2-[0-9a-f]{16}$/);
+    expect(c.json.rulesVersion).toMatch(/^3-[0-9a-f]{16}$/);
     expect(c.json.champion.name).toBe("Trinity Siege");
     expect(c.json.champion.deck).toEqual(["guardian", "healer", "wizard", "assassin", "slime"]);
     expect(c.json.champion.isMe).toBe(false);
@@ -106,9 +106,9 @@ describe("attempts (§4.3–§4.5)", () => {
     const a = await start(p.token);
     expect(a.json.round).toBe(1);
     expect(a.json.championPlacements).toEqual([
-      { unit: "slime", x: 2, y: 10 },
+      { unit: "slime", x: 0, y: 10 },
       { unit: "assassin", x: 8, y: 8 },
-      { unit: "slime", x: 15, y: 10 },
+      { unit: "slime", x: 13, y: 10 },
     ]);
     const id = a.json.attemptId;
     const skip = await api(`/v1/challenge/attempts/${id}/rounds/2/complete`, { token: p.token, body: FIXTURE.rounds[1] });

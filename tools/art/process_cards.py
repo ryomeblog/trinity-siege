@@ -105,6 +105,20 @@ def role_icons(job="role_icons", names=None):
         save(fit(sq, 128, 128), os.path.join(OUT_ICONS, name + ".png"))
 
 
+def single_icons():
+    """1 枚もののアイコン（docs/art/prompts/stat_icon_footprint.md）。"""
+    for job, name in [("stat_icon_footprint", "stat_footprint")]:
+        p = os.path.join(GEN, job, "icon.png")
+        if not os.path.exists(p):
+            print("  (missing)", p)
+            continue
+        im = trim(key_magenta(Image.open(p)), 4)
+        s = max(im.width, im.height)
+        sq = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        sq.paste(im, ((s - im.width) // 2, (s - im.height) // 2))
+        save(fit(sq, 128, 128), os.path.join(OUT_ICONS, name + ".png"))
+
+
 def ornaments():
     """UI の飾り（panel_frame は 9-slice 用）。"""
     for name, max_w, max_h in [("panel_frame", 512, 512), ("nameplate", 1200, 300), ("ribbon_red", 2048, 256), ("result_band", 1600, 400)]:
@@ -143,5 +157,6 @@ if __name__ == "__main__":
     icons()
     role_icons()
     role_icons("tower_icons", TOWER_NAMES)
+    single_icons()
     ornaments()
     backgrounds()

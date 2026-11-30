@@ -71,14 +71,68 @@ static func cell_at_rel(x: int, ry: int) -> Vector2i:
 	return Vector2i(cx, cy)
 
 
-## 召喚組の sub 番目の出現位置（スライム 10 体は 5×2）。
-static func spawn_pos(side: int, cx: int, cy: int, sub: int, count: int) -> Vector2i:
+## 占有範囲（左下の角 (cx,cy) から w×h マス）のマス一覧（DESIGN §3.2）。
+static func footprint_cells(cx: int, cy: int, w: int, h: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for dy in h:
+		for dx in w:
+			out.append(Vector2i(cx + dx, cy + dy))
+	return out
+
+
+## 占有範囲のすべてのマスが配置可能か。
+static func footprint_ok(cx: int, cy: int, w: int, h: int) -> bool:
+	for c in footprint_cells(cx, cy, w, h):
+		if not cell_ok(c.x, c.y):
+			return false
+	return true
+
+
+## 占有範囲が配置可能で、used（マスのキー y*100+x → true）と重ならないか。
+static func fits(cx: int, cy: int, w: int, h: int, used: Dictionary) -> bool:
+	if not footprint_ok(cx, cy, w, h):
+		return false
+	for c in footprint_cells(cx, cy, w, h):
+		if used.has(c.y * 100 + c.x):
+			return false
+	return true
+
+
+## 占有範囲のマスを used に記録する。
+static func mark(cx: int, cy: int, w: int, h: int, used: Dictionary) -> void:
+	for c in footprint_cells(cx, cy, w, h):
+		used[c.y * 100 + c.x] = true
+
+
+## 配置一覧の置き方を検査する。問題なければ ""、マスが置けない → "cell"、占有範囲が重なる → "overlap"。
+static func layout_error(placements: Array, data: GameData) -> String:
+	var used := {}
+	for pl: Placement in placements:
+		var def := data.unit(pl.unit_id)
+		var w: int = def.footprint_w if def != null else 1
+		var h: int = def.footprint_h if def != null else 1
+		if not footprint_ok(pl.cx, pl.cy, w, h):
+			return "cell"
+		for c in footprint_cells(pl.cx, pl.cy, w, h):
+			var key: int = c.y * 100 + c.x
+			if used.has(key):
+				return "overlap"
+			used[key] = true
+	return ""
+
+
+## 召喚組の sub 番目の出現位置。1 体の組は占有範囲の中心、複数体の組は各マスの中心に 1 体ずつ（行 → 列の順）。
+static func spawn_pos(side: int, cx: int, cy: int, w: int, h: int, sub: int, count: int) -> Vector2i:
 	var p := cell_center_rel(cx, cy)
 	var x: int = p.x
 	var y: int = p.y
 	if count > 1:
-		x += (sub % 5 - 2) * 500
-		y += (sub / 5) * -500
+		var i: int = sub % maxi(1, w * h)
+		x += (i % w) * CELL
+		y += (i / w) * CELL
+	else:
+		x += (w - 1) * CELL / 2
+		y += (h - 1) * CELL / 2
 	x = clampi(x, -FIELD_HALF_X, FIELD_HALF_X)
 	y = maxi(y, SPAWN_MIN_Y)
 	return Vector2i(x, mirror_y(y, side))

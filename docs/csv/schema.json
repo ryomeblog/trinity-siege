@@ -25,6 +25,8 @@
         {"key": "phys_resist", "label": "物理耐性(%)", "type": {"kind": "int", "min": 0,"max": 95}},
         {"key": "magic_resist", "label": "魔法耐性(%)", "type": {"kind": "int", "min": 0,"max": 95}},
         {"key": "count", "label": "召喚数", "type": {"kind": "int", "min": 1,"max": 30}},
+        {"key": "footprint_w", "label": "占有マス幅", "type": {"kind": "int", "min": 1,"max": 6}},
+        {"key": "footprint_h", "label": "占有マス奥行き", "type": {"kind": "int", "min": 1,"max": 6}},
         {"key": "target_count", "label": "同時対象数", "type": {"kind": "int", "min": 1,"max": 10}},
         {"key": "target_mode", "label": "対象", "type": {"kind": "enum", "values": ["buildings", "units_then_buildings", "allies", "units"], "labels": {"buildings": "建物のみ", "units_then_buildings": "ユニット優先→建物", "allies": "味方（回復）", "units": "ユニットのみ"}}},
         {"key": "skill_id", "label": "スキル", "type": {"kind": "enum", "values": ["heal_lowest", "splash", "shadow_strike", "triple_shot"], "labels": {"heal_lowest": "最低HP割合を回復", "splash": "範囲攻撃", "shadow_strike": "背後転移の奥義", "triple_shot": "三連射"}}},

@@ -71,18 +71,24 @@ func _place(data: GameData, rng: RandomNumberGenerator, ids: Array[StringName], 
 	var deck: Array = ids.duplicate()
 	deck.remove_at(rng.randi_range(0, deck.size() - 1))
 	var out: Array = []
+	var used := {}
 	var left := budget
 	while true:
 		var fits: Array = deck.filter(func(u: StringName) -> bool: return data.unit(u).cost <= left)
 		if fits.is_empty():
 			break
 		var u: StringName = fits[rng.randi_range(0, fits.size() - 1)]
+		var def := data.unit(u)
 		var c := Vector2i(-1, -1)
-		while c.x < 0:
-			var cx := rng.randi_range(0, BattleGeometry.CELL_COLS - 1)
-			var cy := maxi(rng.randi_range(0, BattleGeometry.CELL_ROWS - 1), rng.randi_range(0, BattleGeometry.CELL_ROWS - 1))
-			if BattleGeometry.cell_ok(cx, cy) and not out.any(func(p: Placement) -> bool: return p.cx == cx and p.cy == cy):
+		for attempt in 400:
+			var cx := rng.randi_range(0, BattleGeometry.CELL_COLS - def.footprint_w)
+			var cy := maxi(rng.randi_range(0, BattleGeometry.CELL_ROWS - def.footprint_h), rng.randi_range(0, BattleGeometry.CELL_ROWS - def.footprint_h))
+			if BattleGeometry.fits(cx, cy, def.footprint_w, def.footprint_h, used):
 				c = Vector2i(cx, cy)
+				break
+		if c.x < 0:
+			break
+		BattleGeometry.mark(c.x, c.y, def.footprint_w, def.footprint_h, used)
 		out.append(Placement.make(u, c.x, c.y))
-		left -= data.unit(u).cost
+		left -= def.cost
 	return out

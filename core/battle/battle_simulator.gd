@@ -3,7 +3,7 @@ extends RefCounted
 ## 決定論の戦闘シミュレーター（DESIGN §4、IMPLEMENTATION_PLAN §3）。Node・描画に依存しない。
 ## 2026-11-29 改定：マス目の自由配置・橋を渡る自由移動・最寄りの建物を目標（レーンの制限なし）。
 
-const RULES_CODE_VERSION := 2
+const RULES_CODE_VERSION := 3   # 3：占有マスと押し合い（2026-11-30）
 const NORMAL_TICKS := 1800
 const SD_INTERVAL := 20
 const SD_DAMAGE := 100
@@ -77,7 +77,7 @@ func setup(inp: BattleInput) -> void:
 				u.lane = -1
 				u.group = group
 				u.spawn_index = sub
-				var pos := BattleGeometry.spawn_pos(side, pl.cx, pl.cy, sub, def.count)
+				var pos := BattleGeometry.spawn_pos(side, pl.cx, pl.cy, def.footprint_w, def.footprint_h, sub, def.count)
 				u.x = pos.x
 				u.y = pos.y
 				u.sx = u.x
@@ -131,6 +131,7 @@ func step() -> bool:
 		for u: UnitState in units:
 			if u.alive:
 				_act_unit(u)
+		_separate()
 		for t: TowerState in towers:
 			if t.alive:
 				_act_tower(t)
@@ -378,18 +379,97 @@ func _uids(a: Array) -> Array:
 	return out
 
 
-func _blocked(u: UnitState, nx: int, ny: int) -> bool:
-	var es := _enemy_side(u.side)
-	if not _near_side(es, ny, u.def.radius + REACH_PAD):
-		return false
-	for e: UnitState in side_units[es]:
-		if not e.targetable():
+## ユニット同士の押し合い（DESIGN §4.4）。重なっている組ごとに、相手の移動速度の比で押し離す量を決め、
+## 全組ぶんを集計してから同時に適用する（処理順に依存しない・陣営を入れ替えても鏡映になる）。
+func _separate() -> void:
+	var list: Array = []
+	var max_r := 0
+	for u: UnitState in units:
+		if not u.alive or u.snap_tp > 0 or u.tp_left > 0:
 			continue
-		var lim := u.def.radius + e.def.radius
-		var nd := Fx.dist2(nx, ny, e.sx, e.sy)
-		if nd < lim * lim and nd < Fx.dist2(u.x, u.y, e.sx, e.sy):
-			return true
-	return false
+		list.append(u)
+		max_r = maxi(max_r, u.def.radius)
+	var n := list.size()
+	if n < 2:
+		return
+	# x で並べ、x の差が「半径の和の最大」未満の組だけを調べる（並べ替えは組の判定に影響しない）
+	var order := PackedInt64Array()
+	order.resize(n)
+	for i in n:
+		order[i] = (int(list[i].x) + SEP_ORIGIN) * 1024 + i
+	order.sort()
+	var span: int = max_r * 2
+	var disp := PackedInt64Array()
+	disp.resize(n * 2)
+	for oi in n:
+		var i: int = order[oi] % 1024
+		var a: UnitState = list[i]
+		for oj in range(oi + 1, n):
+			var j: int = order[oj] % 1024
+			var b: UnitState = list[j]
+			if b.x - a.x >= span:
+				break
+			var lim: int = a.def.radius + b.def.radius
+			var dy: int = a.y - b.y
+			if dy >= lim or -dy >= lim:
+				continue
+			var dx: int = a.x - b.x
+			var d2: int = dx * dx + dy * dy
+			if d2 >= lim * lim:
+				continue
+			var d: int = Fx.isqrt(d2)
+			var overlap: int = lim - d
+			if d == 0:
+				# 中心が一致：別陣営は各自の自陣側へ、同陣営は番号の小さい方を -x 側へ
+				if a.side != b.side:
+					dx = 0
+					dy = -1000 if a.side == 0 else 1000
+				else:
+					dx = -1000 if a.num < b.num else 1000
+					dy = 0
+				d = 1000
+			var sa: int = maxi(1, a.def.speed)
+			var sb: int = maxi(1, b.def.speed)
+			var pa: int = overlap * sb / (sa + sb)
+			var pb: int = overlap * sa / (sa + sb)
+			disp[i * 2] += dx * pa / d
+			disp[i * 2 + 1] += dy * pa / d
+			disp[j * 2] -= dx * pb / d
+			disp[j * 2 + 1] -= dy * pb / d
+	for i in list.size():
+		var mx: int = disp[i * 2]
+		var my: int = disp[i * 2 + 1]
+		if mx == 0 and my == 0:
+			continue
+		var u: UnitState = list[i]
+		var c := BattleGeometry.constrain(u.x, u.y, u.x + mx, u.y + my)
+		var p := _push_out_of_buildings(u, c.x, c.y)
+		u.x = p.x
+		u.y = p.y
+
+
+const SEP_ORIGIN := 20000        # 並べ替えのキーを正にするための底上げ
+
+
+## 建物にめり込んだ点を建物の外周まで押し出す（建物は動かない）。
+func _push_out_of_buildings(u: UnitState, x: int, y: int) -> Vector2i:
+	for t: TowerState in towers:
+		if not t.alive:
+			continue
+		var lim := u.def.radius + t.def.radius
+		var dx: int = x - t.x
+		var dy: int = y - t.y
+		var d2: int = dx * dx + dy * dy
+		if d2 >= lim * lim:
+			continue
+		var d: int = Fx.isqrt(d2)
+		if d == 0:
+			dx = 0
+			dy = 1000 if u.side == 0 else -1000
+			d = 1000
+		x = t.x + dx * lim / d
+		y = t.y + dy * lim / d
+	return Vector2i(x, y)
 
 
 ## (nx,ny) へ動くと近づいてしまう建物（敵味方とも）。なければ null。
@@ -415,12 +495,7 @@ func _move_toward(u: UnitState, gx: int, gy: int, collide: bool = true) -> void:
 	var d := Fx.isqrt(dx * dx + dy * dy)
 	if d == 0:
 		return
-	if collide and _blocked(u, u.x + dx * mini(step, d) / d, u.y + dy * mini(step, d) / d):
-		if u.def.target_mode == &"buildings":
-			# ナイトは止まらず 50% に減速して押し進む（DESIGN §4.4）
-			step = maxi(1, step / 2)
-		else:
-			return
+	# ユニット同士の衝突は移動のあとの押し合い（_separate）で解く（DESIGN §4.4）
 	var n := _step_point(u, dx, dy, d, step)
 	var b := _blocking_building(u, n.x, n.y)
 	if b != null:
@@ -438,8 +513,6 @@ func _move_toward(u: UnitState, gx: int, gy: int, collide: bool = true) -> void:
 			return
 		n = _step_point(u, t1x, t1y, tl, step)
 		if _blocking_building(u, n.x, n.y) != null:
-			return
-		if collide and u.def.target_mode != &"buildings" and _blocked(u, n.x, n.y):
 			return
 	u.x = n.x
 	u.y = n.y

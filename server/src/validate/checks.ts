@@ -23,11 +23,21 @@ export function checkPlacements(deck: string[], round: number, placements: Place
   const used = new Set<number>();
   for (const p of placements) {
     if (!deck.includes(p.unit)) return fail(`unit not in deck: ${p.unit}`);
-    if (!cellOk(p.x, p.y)) return fail(`cell not placeable: ${p.x},${p.y}`);
-    const key = p.y * 100 + p.x;
-    if (used.has(key)) return fail(`two placements in one cell: ${p.x},${p.y}`);
-    used.add(key);
-    cost += UNITS.get(p.unit)?.cost ?? 999;
+    // 占有マス（DESIGN §3.2）：(x,y) は左下の角。全マスが置けて、ほかの配置と重ならないこと
+    const u = UNITS.get(p.unit);
+    const w = u?.footprintW ?? 1;
+    const h = u?.footprintH ?? 1;
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const cx = p.x + dx;
+        const cy = p.y + dy;
+        if (!cellOk(cx, cy)) return fail(`cell not placeable: ${cx},${cy}`);
+        const key = cy * 100 + cx;
+        if (used.has(key)) return fail(`two placements in one cell: ${cx},${cy}`);
+        used.add(key);
+      }
+    }
+    cost += u?.cost ?? 999;
   }
   const budget = ROUND_COSTS[round - 1];
   if (budget == null) return fail("round out of range");

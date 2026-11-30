@@ -1,0 +1,68 @@
+{
+  "idle": {
+    "frames": 60,
+    "fps": 60,
+    "loop": true,
+    "impact": null
+  },
+  "run": {
+    "frames": 30,
+    "fps": 60,
+    "loop": true,
+    "impact": null
+  },
+  "attack": {
+    "frames": 22,
+    "fps": 60,
+    "loop": false,
+    "impact": 8
+  },
+  "tp_out": {
+    "frames": 15,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "tp_in": {
+    "frames": 18,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "special": {
+    "frames": 42,
+    "fps": 60,
+    "loop": false,
+    "impact": 18
+  },
+  "hit": {
+    "frames": 8,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "hit_heavy": {
+    "frames": 12,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "death": {
+    "frames": 18,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "spawn": {
+    "frames": 15,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  },
+  "victory": {
+    "frames": 84,
+    "fps": 60,
+    "loop": false,
+    "impact": null
+  }
+}

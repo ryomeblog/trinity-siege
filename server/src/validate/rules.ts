@@ -18,7 +18,7 @@ export interface Lineup {
   rounds: Placement[][];
 }
 
-interface UnitJ { id: string; cost: number }
+interface UnitJ { id: string; cost: number; footprintW?: number; footprintH?: number }
 interface TowerJ { id: string; kind: string; hp: number }
 interface LeaderJ { id: string; enabled: boolean; allowedUnitIds: string[]; sideTowerId: string; centerTowerId: string; mainTowerId: string }
 

@@ -93,6 +93,7 @@ static func tiles(u: UnitDef) -> Array:
 	var tgt_icon := "stat_target_building" if u.target_mode == &"buildings" else ("stat_target_ally" if u.target_mode == &"allies" else "stat_target_ground")
 	out.append([tgt_icon, U.t("s03.stat.target"), U.t("s03.target_short.%s" % u.target_mode)])
 	out.append(["stat_count", U.t("s03.stat.count"), U.t("s03.bodies", [u.count])])
+	out.append(["stat_footprint", U.t("s03.stat.footprint"), U.t("s03.footprint_val", [u.footprint_w, u.footprint_h, u.footprint_w * u.footprint_h])])
 	out.append(["stat_resist", U.t("s03.stat.resist"), U.t("s03.resist_val", [u.phys_resist, u.magic_resist])])
 	return out
 

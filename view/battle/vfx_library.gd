@@ -285,6 +285,12 @@ func spawn(id: StringName, pos: Vector3, params: Dictionary = {}) -> void:
 				_debris(pos + Vector3(0, 1.6 * k, 0), 7 if big else 6, 5.0 * k, 0.75 * k, 1.2, 1.0)
 				_burst("light_shard", pos + Vector3(0, 2.0 * k, 0), int(6 * k), C_GOLD_WHITE, 5.0 * k, Vector3(0, -8, 0), 0.7, 0.3, 1.8)
 				_ground_burst("smoke", pos + Vector3(0, 0.6, 0), int(8 * k), Color(0.6, 0.62, 0.68, 0.5), 3.0 * k, 1.3 * k, 1.5))
+		&"release_flash":
+			var color: Color = params.get("color", Color(1, 0.97, 0.9))
+			_flash50(pos, float(params.get("size", 0.9)), color)
+		&"impact_flash":
+			var color: Color = params.get("color", Color(1, 0.97, 0.9))
+			_flash50(pos, float(params.get("size", 1.1)), color)
 		&"sudden_death":
 			var sr := _flat("shock_ring", Vector3(0, 0.15, 0), 30.0, C_CRIMSON, 2.2)
 			_fx(sr, 1.2, 0.05, 1.0, 1.0)
