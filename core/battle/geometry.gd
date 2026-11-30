@@ -127,9 +127,15 @@ static func spawn_pos(side: int, cx: int, cy: int, w: int, h: int, sub: int, cou
 	var x: int = p.x
 	var y: int = p.y
 	if count > 1:
-		var i: int = sub % maxi(1, w * h)
-		x += (i % w) * CELL
-		y += (i / w) * CELL
+		# 占有範囲を「h 行 × 必要な列数」に等分し、その格子の中心に 1 体ずつ（10 体・4×2 なら 5 列 × 2 行）
+		var rows: int = h
+		var cols: int = (count + rows - 1) / rows
+		var col: int = sub % cols
+		var row: int = sub / cols
+		var left: int = p.x - CELL / 2
+		var bottom: int = p.y - CELL / 2
+		x = left + (col * 2 + 1) * w * CELL / (cols * 2)
+		y = bottom + (row * 2 + 1) * h * CELL / (rows * 2)
 	else:
 		x += (w - 1) * CELL / 2
 		y += (h - 1) * CELL / 2

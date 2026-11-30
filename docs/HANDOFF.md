@@ -1,36 +1,47 @@
-# 引き継ぎ・残タスク（2026-11-29 時点）
+# 引き継ぎ・残タスク（2026-11-30）
 
-仕様の正は `docs/` の各設計書、作業手順は `CLAUDE.md` と `docs/IMPLEMENTATION_PLAN.md`。
+仕様は `docs/DESIGN.md`、画面は `docs/UI_SPEC.md`、作業手順は `CLAUDE.md`。
+デザイン方針は `docs/DESIGN_REVIEW_CR.md`・`docs/BATTLE_REVIEW_CR_2.md`・`docs/BATTLE_REVIEW_CR_3.md`・`docs/MOTION_REVIEW_CR.md`。
+引き継ぎ時点のベースは `94034c9`（3D ユニット・占有マス・押し合い）。
 
-## 完了（main に push 済み）
-- M1 戦闘コア（`core/`）・テスト・自動対戦（`tools/autobattle.gd`、複数プロセス並列）
-- M1b バランス調整：1 万試合で全ユニット 45.6〜53.0%（`docs/BALANCE.md`）
-- M2 試合進行・ランク・相手選択・セーブ・リプレイ
-- M3 戦闘描画（`view/battle/`）。設計書 §5 は実装に合わせて更新済み
-- M4 全画面 S01〜S12、初回ガイド、称号、パッド操作。1280×800 で全 11 画面を撮影し、切れ・重なりなし
-- M5 週次チャレンジのクライアント。S12 からの自動検証報告も接続済み
-- サーバー公開済み：`https://trinity-siege-api.arcana-battle-server.workers.dev`（Workers 無料プラン＋D1 `trinity-siege`）
-  - `/v1/challenge/current` が初代チャンピオン（master_01）を返すことを確認
-  - Cron は `0 15 * * SUN`（Cloudflare は曜日 0 を受け付けないため英字表記）
-  - 管理用トークン `ADMIN_TOKEN` は作業 PC の `%USERPROFILE%\.trinity-siege\ADMIN_TOKEN.txt` に保管（リポジトリには入れない）
-  - `data/net.json` の `baseUrl` 設定済み
-- M6：Windows 書き出し（`build/windows/`）、別フォルダからの起動、設定の保存・再読込、画質 3 段階の粒子倍率（1.0／0.4／0.15）を確認
-- テスト：Godot 479 件・サーバー 34 件、失敗 0（テスト時に出ていた「Parse JSON failed」のログも解消）
+## Claude からの引き継ぎ分
 
-## 残タスク（人の目と手で確認するもの）
-- [ ] `build\windows\TrinitySiege.exe` を起動し、ホーム → デッキ → 5 ラウンド → 最終結果まで実際に 1 試合遊ぶ
-- [ ] パッド（Xbox 系）でホームから 1 試合を操作できる
-- [ ] チャレンジ（S11）で表示名を登録 → 挑戦 → 勝利時に送信 → ランキングに載る、を本番サーバーで 1 回通す
-- [ ] 翌週月曜 0:00（JST）の週替わりで、1 位が新チャンピオンになることを確認
+1. 占有マスの変更：ナイト・ヒーラー・ウィザード・アーチャー 2×2、スライム 4×2（10 体を 5×2 の格子で均等配置）、アサシン 1×1（`docs/csv/characters.csv` → `tools/build_data.gd`）。同梱ラインナップも調整済み。
+2. 押し合い：1 Tick 1 回・25% 過緩和（`core/battle/battle_simulator.gd` の `_separate`）。めり込みテストの基準は 60%。
+3. バランス：アーチャー ATK 82。全ユニット 46.2〜54.3%（`docs/BALANCE.md` 末尾）。チャレンジ用フィクスチャ再生成済み（`server/test/fixtures/valid_win.json`）。
+4. 戦闘中のユニット一覧（S07・S12）：DPS／被ダメージ／撃破／回復のタブ、HP バー、全滅でドクロ（`assets/ui/icons/state_dead_skull.png`）と退場時刻、退場フィード。集計は `view/battle/live_stats.gd`、表示は `ui/live_stats_panel.gd`、テスト `view_live_stats`。
+5. 配置画面 S06 の右パネルを LAST ROUND／キャラ情報のタブに（手札クリックでキャラ情報へ）。
+6. デッキ編成 S03：上をデッキ（大）、下を手持ちカード（8 枚表示・横スクロール）。「保存済みのデッキです」削除。
 
-## 運用メモ（Cloudflare）
-- 同じアカウントにアルカナ系（arcana-web / arcana-battle / arcana-ranking）が並んでいるが、Workers・D1 は無料枠内で並行稼働できるので残している
-- 課金の可能性があるのは R2（`arcana-web` バケット約 9.3GB、無料枠 10GB）。超えそうなら中身を整理するか削除する（削除すると元に戻せない）
+## Codex で完了した UI 作業（A）
+
+- S03 と S06 のカード右下に、真鍮と濃紺のタイル画像だけで占有形状を表示。アサシンは 1×1、スライムは 4×2、ほかの 4 種は 2×2。タイルは image_gen で制作（`assets/ui/icons/footprint_cell.png`）。
+- キャラ情報のステータスタイルは、同じ占有形状を拡大表示。S03 と S06 で右パネルの幅・高さと、射程図や 3 列のステータスを含む詳細欄を共通化。S06 の手札列を細くして盤面を左右パネルの間に配置。
+- `docs/UI_SPEC.md` と `data/text/ja_s03.json`・`data/text/ja_s06.json` を更新。
+- 1920×1080・1280×800 で S03 と S06 の両タブを撮影し目視確認。S06 はタブの切り替え、スライム選択、盤面クリックでの配置も両解像度で確認。確認画像は `.cache/shots/handoff_*.png`。
+
+## 検証・ローカルコミット（B1・B3）
+
+- Godot のインポートは終了コード 0。全テストは 522 checks、0 failures。`perf_worst` は 2411 ms（基準 2500 ms 未満）。
+- `server` の `npm test` は 5 ファイル・34 件すべて成功。ローカルのルール版は `af501c500a66feb7`。
+- 実行ログには Godot の証明書ストアの読み取りエラー、終了時のリソース警告、S11 のフォーカス警告が出た。
+- ローカルコミットは保留。Codex の実行環境では `.git` が読み取り専用で、`git add` が `.git/index.lock` の作成時に `Permission denied` で終了した。変更は作業ツリーにあり、HEAD は `94034c9`。
+
+## 残作業（オーナーまたは Claude）
+
+1. Git に書き込める環境で確認済みの変更をローカルコミット。メッセージ末尾に `Co-Authored-By: Codex <noreply@openai.com>` を付ける。
+2. サーバー更新（ルール版が変わったため必須）：`cd server; npm run deploy`。その後、今週のチャンピオン配置を新しい `data/lineups/master_01.json` に合わせる：
+   `node -e "const d=require('../data/lineups/master_01.json');process.stdout.write(JSON.stringify({leaderId:d.leaderId,deck:d.deck,rounds:d.rounds}))"` の出力で `UPDATE weeks SET champion_lineup='...' WHERE status='open' AND champion_name='Trinity Siege';` を `npx wrangler d1 execute trinity-siege --remote --file <sql>` で実行。`/v1/challenge/current` の `rulesVersion` が `data` から計算した版と一致することを確認（`tools/autobattle.gd` の出力 `rulesVersion=` と同じ）。
+3. 確認済みのコミットを `git push`。
+
+## 未解決・弱いところ（次の候補）
+- 退場時刻は「開始からの経過時間」。HUD のタイマーは残り時間なので表記を合わせるかはオーナー未回答。
+- 敵スライムの色が暗い赤寄り。ダメージ数字が重なる場面がある。
+- 3D ユニット（`assets/characters/<id>/model3d/*.glb`、codex が Blender で制作。`tools/blender/build_<id>.py`）を 100 体以上出したときの負荷は未計測。S06 のドラッグ中のゴーストは旧 2D 絵のまま。
+- サドンデスまでもつれるラウンドが約 54%。
 
 ## 便利なコマンド
-- Godot は必ず `tools/godot_run.ps1` 経由で実行（スクリプトエラー時に止まらないよう時間制限付き）
-- 書き出し：`powershell -NoProfile -File tools\godot_run.ps1 -Timeout 400 -ExportRelease "Windows Desktop" -ExportPath build/windows/TrinitySiege.exe`
-- 画面の撮影：`powershell -NoProfile -File tools\godot_run.ps1 -Window -Timeout 90 -Script res://tools/capture_screen.gd -UserArgs "--screen s01 --out .cache/shots/s01.png --wait 90 --size 1280x800"`（S05〜S09 は `--setup normal_match` を付ける）
-- データ再生成（CSV 変更後）：`powershell -NoProfile -File tools\godot_run.ps1 -Script res://tools/build_data.gd -Timeout 60`
-- 自動対戦：`powershell -NoProfile -File tools\godot_run.ps1 -Script res://tools/autobattle.gd -Timeout 5400 -UserArgs "--n 10000 --seed 2 --workers 6 --out .cache/ab_final"`
-- サーバー：テスト `cd server; npm test`、公開 `cd server; npm run deploy`（ルールを変えたら必ず再公開）
+- Godot は必ず `tools/godot_run.ps1` 経由（直接起動しない）。
+- 画面撮影：`powershell -NoProfile -File tools\godot_run.ps1 -Window -Timeout 120 -Script res://tools/capture_screen.gd -UserArgs "--screen s03 --out .cache/shots/x.png --wait 120 --size 1280x800"`（S05〜S09 は `--setup normal_match`）。戦闘のユニット指定は `tools/capture_units.gd --units guardian,wizard --out ... --wait 300`。
+- データ再生成：`powershell -NoProfile -File tools\godot_run.ps1 -Script res://tools/build_data.gd -Timeout 60`
+- 自動対戦：`powershell -NoProfile -File tools\godot_run.ps1 -Script res://tools/autobattle.gd -Timeout 3000 -UserArgs "--n 2000 --seed 19 --workers 6 --out .cache/ab_x"`

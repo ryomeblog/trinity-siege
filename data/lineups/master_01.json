@@ -15,7 +15,7 @@
 		[
 			{"unit": "slime", "x": 0, "y": 10},
 			{"unit": "assassin", "x": 8, "y": 8},
-			{"unit": "slime", "x": 13, "y": 10}
+			{"unit": "slime", "x": 12, "y": 10}
 		],
 		[
 			{"unit": "slime", "x": 0, "y": 8},
@@ -25,11 +25,11 @@
 		],
 		[
 			{"unit": "slime", "x": 0, "y": 10},
-			{"unit": "slime", "x": 1, "y": 8},
+			{"unit": "slime", "x": 0, "y": 8},
 			{"unit": "healer", "x": 8, "y": 8},
 			{"unit": "wizard", "x": 8, "y": 6},
-			{"unit": "slime", "x": 13, "y": 10},
-			{"unit": "slime", "x": 13, "y": 8}
+			{"unit": "slime", "x": 12, "y": 10},
+			{"unit": "slime", "x": 12, "y": 8}
 		],
 		[
 			{"unit": "assassin", "x": 2, "y": 10},
@@ -42,11 +42,11 @@
 		[
 			{"unit": "guardian", "x": 2, "y": 10},
 			{"unit": "wizard", "x": 2, "y": 6},
-			{"unit": "slime", "x": 6, "y": 10},
-			{"unit": "slime", "x": 7, "y": 8},
-			{"unit": "slime", "x": 6, "y": 6},
-			{"unit": "slime", "x": 11, "y": 6},
-			{"unit": "slime", "x": 2, "y": 8},
+			{"unit": "slime", "x": 5, "y": 10},
+			{"unit": "slime", "x": 6, "y": 8},
+			{"unit": "slime", "x": 5, "y": 6},
+			{"unit": "slime", "x": 10, "y": 6},
+			{"unit": "slime", "x": 1, "y": 8},
 			{"unit": "wizard", "x": 16, "y": 6}
 		]
 	]

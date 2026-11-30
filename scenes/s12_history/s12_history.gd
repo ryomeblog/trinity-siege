@@ -12,7 +12,11 @@ const TABS: Array[StringName] = [&"normal", &"challenge", &"challenger", &"title
 const BOARD_W := 1180.0
 const BOARD_H := 660.0
 const MARKER := preload("res://assets/ui/icons/marker_destroyed.png")
+const STAT_KEYS := ["hand_1", "hand_2", "hand_3", "hand_4"]
 
+var live: LiveStats
+var _stats_tab: LiveStatsPanel.TabStrip
+var _panels: Array[LiveStatsPanel] = []
 var data: GameData
 var tab: int = 0
 var entries: Array = []          # 表示中のタブの記録（history 形式の Dictionary）
@@ -293,6 +297,23 @@ func _build_right() -> void:
 	frame.add_child(_log_panel)
 	_log = TsKit.label("", TsFonts.body(), 18)
 	_log_panel.add_child(_log)
+	# ライブ集計（盤面の左右。S07 と同じ部品の細い版）。タブはクリックか 1〜4 キー
+	_stats_tab = LiveStatsPanel.TabStrip.new()
+	_stats_tab.btn_w = 64.0
+	_stats_tab.position = Vector2(BOARD_W - 290, 10)
+	frame.add_child(_stats_tab)
+	_stats_tab.tab_changed.connect(func(tb: String) -> void:
+		for p in _panels:
+			p.tab = tb)
+	for side in 2:
+		var p := LiveStatsPanel.new()
+		p.side = side
+		p.compact = true
+		p.row_h = 42.0
+		p.position = Vector2(10, 210) if side == 0 else Vector2(BOARD_W - 290, 54)
+		p.size = Vector2(280, BOARD_H - (220 if side == 0 else 64))
+		frame.add_child(p)
+		_panels.append(p)
 	_msg = TsKit.label("", TsFonts.body_bold(), 24, TsColors.LIGHT)
 	_msg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -526,6 +547,10 @@ func _clear_view(msg: String) -> void:
 	_timeline.markers = []
 	_timeline.queue_redraw()
 	_time_l.text = ""
+	live = null
+	for p in _panels:
+		p.live = null
+		p.visible = false
 	_update_controls()
 
 
@@ -570,6 +595,11 @@ func _open_replay() -> void:
 		return
 	_msg.visible = false
 	_view.play(res, inp, speed)
+	live = LiveStats.new()
+	live.setup(inp, data)
+	for p in _panels:
+		p.live = live
+		p.visible = true
 	playing = true
 	_build_log(res)
 	_timeline.total = res.ticks
@@ -618,10 +648,14 @@ func _update_log(force: bool = false) -> void:
 	_log_panel.visible = not lines.is_empty()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _view.result == null or _msg.visible:
 		return
 	var t := _view.current_tick()
+	if live:
+		live.sync(_view.result.events, t)
+		for p in _panels:
+			p.refresh(delta)
 	_timeline.current = t
 	_timeline.queue_redraw()
 	_time_l.text = BattleView.txt("s12.time", [TsKit.mmss(t / BattleView.TPS), TsKit.mmss(_view.total_ticks() / BattleView.TPS)])
@@ -777,9 +811,18 @@ func handle_input(event: InputEvent) -> bool:
 			_select(sel, maxi(1, sel_round))
 	elif event.is_action_pressed("act_tertiary"):
 		_set_flip(not _view.flipped)
+	elif _stat_key(event) >= 0:
+		_stats_tab.select(LiveStatsPanel.TABS[_stat_key(event)], true)
 	else:
 		return false
 	return true
+
+
+func _stat_key(event: InputEvent) -> int:
+	for i in STAT_KEYS.size():
+		if event.is_action_pressed(STAT_KEYS[i]):
+			return i
+	return -1
 
 
 ## タイムライン（破壊マーカー：codex の印。シアン＝敵の塔を破壊、赤＝自陣の塔が破壊）。クリック・ドラッグでシーク。

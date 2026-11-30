@@ -11,7 +11,7 @@ const FRAME_TINT := Color(0.93, 0.86, 0.74)   # 金を少し鈍らせて真鍮�
 const GEM := preload("res://assets/ui/cards/cost_gem.png")
 const EMPTY := preload("res://assets/ui/cards/slot_empty.png")
 const CHECK := preload("res://assets/ui/icons/state_adopted.png")
-const FOOTPRINT := preload("res://assets/ui/icons/stat_footprint.png")
+const FOOTPRINT := preload("res://assets/ui/icons/footprint_cell.png")
 ## 枠の内窓（0..1）。tools/art/process_cards.py が書き出す frame_layout.json の frame_gold の値。
 const WINDOW := Rect2(0.0917, 0.1025, 0.8145, 0.6325)
 const PLATE_BOTTOM := 0.925   # 名札の下端（枠の高さ比）
@@ -33,7 +33,6 @@ var empty: bool = false               # 空き枠（slot_empty の板だけ）
 var lift: float = 0.0                 # 選択中に上へ浮かせる量（px、描画のみ）
 var adopted: bool = false             # 採用済み（右上にチェック）
 var show_role: bool = true            # 帯に役割（compact は役割アイコン、通常は役割の文字）
-var show_footprint: bool = true       # 占有マスが 1×1 より大きいとき、絵の右下に「2×2」
 var _tex: Texture2D
 var _u: UnitDef
 var _card: Dictionary = {}
@@ -83,6 +82,14 @@ func _enter_tree() -> void:
 
 static func role_icon_path(id: StringName) -> String:
 	return "res://assets/ui/icons/%s.png" % ROLE_ICON.get(id, "role_tank")
+
+
+## 右下を基準に、占有範囲のマス数ぶんだけ同じ画像を並べる。
+static func draw_footprint(canvas: CanvasItem, unit: UnitDef, corner: Vector2, cell: float, tint: Color = Color.WHITE) -> void:
+	var origin := corner - Vector2(unit.footprint_w, unit.footprint_h) * cell
+	for y in unit.footprint_h:
+		for x in unit.footprint_w:
+			canvas.draw_texture_rect(FOOTPRINT, Rect2(origin + Vector2(x, y) * cell, Vector2.ONE * cell), false, tint)
 
 
 ## 枠を描く矩形（アスペクトを保って下寄せ・中央）。
@@ -157,16 +164,10 @@ func _draw() -> void:
 	var cpos := Vector2(gr.position.x + (gr.size.x - cw) / 2.0, gr.position.y + gr.size.y / 2.0 - fe.get_height(gfs) / 2.0 + fe.get_ascent(gfs))
 	draw_string_outline(fe, cpos, cs, HORIZONTAL_ALIGNMENT_LEFT, -1, gfs, maxi(3, gfs / 5), Color(0.02, 0.05, 0.15, 0.9))
 	draw_string(fe, cpos, cs, HORIZONTAL_ALIGNMENT_LEFT, -1, gfs, Color.WHITE)
-	# 占有マス（絵の右下。1×1 は出さない）
-	if show_footprint and _u and _u.footprint_w * _u.footprint_h > 1:
-		var ft := "%d×%d" % [_u.footprint_w, _u.footprint_h]
-		var ffs := int(clampf(r.size.x * 0.085, 13.0, 22.0))
-		var fw := fe.get_string_size(ft, HORIZONTAL_ALIGNMENT_LEFT, -1, ffs).x
-		var isz := ffs + 4.0
-		var fr := Rect2(wr.end.x - fw - isz - 14.0, wr.end.y - ffs - 12.0, fw + isz + 10.0, ffs + 8.0)
-		draw_rect(fr, Color(0.03, 0.05, 0.1, 0.85))
-		draw_texture_rect(FOOTPRINT, Rect2(fr.position + Vector2(3, 2), Vector2(isz, isz)), false, tint)
-		draw_string(fe, Vector2(fr.position.x + isz + 6.0, fr.position.y + 4.0 + fe.get_ascent(ffs)), ft, HORIZONTAL_ALIGNMENT_LEFT, -1, ffs, TsColors.LIGHT if not dim else Color(TsColors.TEXT, 0.6))
+	if _u:
+		var step := clampf(r.size.x * 0.085, 8.0, 16.0)
+		var corner := wr.end - Vector2(4, 4)
+		draw_footprint(self, _u, corner, step, tint)
 	# 採用済み：右上にチェック
 	if adopted:
 		var cr := r.size.x * 0.22

@@ -131,6 +131,7 @@ func step() -> bool:
 		for u: UnitState in units:
 			if u.alive:
 				_act_unit(u)
+		# 押し合いは 2 回解く（橋の上など 3 体以上が詰まる場所で、めり込みを半径の和の半分未満に保つ）
 		_separate()
 		for t: TowerState in towers:
 			if t.alive:
@@ -381,7 +382,8 @@ func _uids(a: Array) -> Array:
 
 ## ユニット同士の押し合い（DESIGN §4.4）。重なっている組ごとに、相手の移動速度の比で押し離す量を決め、
 ## 全組ぶんを集計してから同時に適用する（処理順に依存しない・陣営を入れ替えても鏡映になる）。
-func _separate() -> void:
+## 戻り値：この回で見つかった最大のめり込み（半径の和に対する %）。
+func _separate() -> int:
 	var list: Array = []
 	var max_r := 0
 	for u: UnitState in units:
@@ -391,7 +393,8 @@ func _separate() -> void:
 		max_r = maxi(max_r, u.def.radius)
 	var n := list.size()
 	if n < 2:
-		return
+		return 0
+	var worst := 0
 	# x で並べ、x の差が「半径の和の最大」未満の組だけを調べる（並べ替えは組の判定に影響しない）
 	var order := PackedInt64Array()
 	order.resize(n)
@@ -419,6 +422,7 @@ func _separate() -> void:
 				continue
 			var d: int = Fx.isqrt(d2)
 			var overlap: int = lim - d
+			worst = maxi(worst, overlap * 100 / lim)
 			if d == 0:
 				# 中心が一致：別陣営は各自の自陣側へ、同陣営は番号の小さい方を -x 側へ
 				if a.side != b.side:
@@ -430,8 +434,10 @@ func _separate() -> void:
 				d = 1000
 			var sa: int = maxi(1, a.def.speed)
 			var sb: int = maxi(1, b.def.speed)
-			var pa: int = overlap * sb / (sa + sb)
-			var pb: int = overlap * sa / (sa + sb)
+			# 1 回で詰まりを解ききれるよう 25% 多めに押す（過緩和）
+			var push: int = overlap * 5 / 4
+			var pa: int = push * sb / (sa + sb)
+			var pb: int = push * sa / (sa + sb)
 			disp[i * 2] += dx * pa / d
 			disp[i * 2 + 1] += dy * pa / d
 			disp[j * 2] -= dx * pb / d
@@ -446,6 +452,7 @@ func _separate() -> void:
 		var p := _push_out_of_buildings(u, c.x, c.y)
 		u.x = p.x
 		u.y = p.y
+	return worst
 
 
 const SEP_ORIGIN := 20000        # 並べ替えのキーを正にするための底上げ

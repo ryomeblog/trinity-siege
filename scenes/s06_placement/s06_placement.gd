@@ -6,10 +6,11 @@ extends Control
 
 const CARD_SIZE := Vector2(156, 226)
 ## 手札は盤面の左に 2 列で並べる（戦闘と同じカメラで自陣の塔まで見えるように。BATTLE_REVIEW_CR_2）
-const HAND_CARD := Vector2(134, 194)
-const HAND_GAP := Vector2(14, 10)
-const HAND_TOP := 330.0
-const CARD_LIFT := 22.0
+const HAND_CARD := Vector2(94, 126)
+const HAND_GAP := Vector2(12, 10)
+const HAND_TOP := 350.0
+const CARD_LIFT := 16.0
+const LEFT_PANEL_WIDTH := 234.0
 const DRAG_START := 8.0
 const RING_COLOR := Color(1.0, 1.0, 1.0, 0.85)
 const DROP_LIFT := 28.0
@@ -38,7 +39,11 @@ var _clear: SlabButton
 var _dialog: TsConfirmDialog
 var _guide: GuideOverlay
 var _drag_layer: Control
-var _hand_lowered := false
+var _panel_tabs: Array[TsKit.SqButton] = []
+var _panel_last: Control
+var _panel_info: ScrollContainer
+var _info_box: VBoxContainer
+var _info_unit: StringName = &""
 ## 置けなかった理由（マスの近くに出す）：{"text", "cell", "t"}
 var reason: Dictionary = {}
 var _reject: Dictionary = {}      # cell key -> 残り秒（赤く点滅）
@@ -92,12 +97,20 @@ func _build() -> void:
 	add_child(bd)
 	_bv = BattleViewport.new()
 	_bv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bv.offset_left = 32 + LEFT_PANEL_WIDTH
+	_bv.offset_right = UnitDetail.PANEL_LEFT
+	_bv.offset_top = 40
+	_bv.offset_bottom = -64
 	add_child(_bv)
 	_bv.view.show_field([controller.leader_id, controller.lineup.leader_id])
 	_bv.view.show_tower_bars(false)
 	_grid = GridOverlay.new()
 	_grid.screen = self
 	_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_grid.offset_left = _bv.offset_left
+	_grid.offset_right = _bv.offset_right
+	_grid.offset_top = _bv.offset_top
+	_grid.offset_bottom = _bv.offset_bottom
 	add_child(_grid)
 	_build_left()
 	_build_right()
@@ -106,8 +119,8 @@ func _build() -> void:
 	_battle.title_en = BattleView.txt("s06.battle")
 	_battle.title_jp = BattleView.txt("s06.battle_sub")
 	_battle.en_size = 30
-	_battle.jp_size = 44
-	_anchor(_battle, 1, 1, Rect2(-412, -228, 380, 196))
+	_battle.jp_size = 36
+	_anchor(_battle, 1, 1, Rect2(-380, -180, 320, 120))
 	add_child(_battle)
 	_battle.focus_mode = Control.FOCUS_NONE
 	_battle.pressed.connect(_on_battle)
@@ -117,7 +130,7 @@ func _build() -> void:
 	add_child(hints)
 	hints.offset_bottom = -4
 	hints.set_hints([["lb", BattleView.txt("s06.hint_hand")], ["dpad", BattleView.txt("s06.hint_cursor")], ["a", BattleView.txt("s06.hint_place")],
-		["x", BattleView.txt("s06.hint_remove")], ["y", BattleView.txt("s06.hint_clear")], ["start", BattleView.txt("s06.hint_battle")]])
+		["x", BattleView.txt("s06.hint_remove")], ["y", BattleView.txt("s06.hint_clear")], ["select", BattleView.txt("s06.hint_info")], ["start", BattleView.txt("s06.hint_battle")]])
 	_drag_layer = Control.new()
 	_drag_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drag_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -137,17 +150,19 @@ func _anchor(c: Control, ax: int, ay: int, r: Rect2) -> void:
 
 
 func _build_left() -> void:
-	var panel := TsKit.frame_panel(52)
+	var panel := TsKit.frame_panel(22)
+	var frame := panel.get_theme_stylebox("panel")
+	frame.content_margin_top = 48
 	panel.anchor_top = 0
 	panel.anchor_bottom = 1
 	panel.offset_left = 32
-	panel.offset_right = 392
+	panel.offset_right = 32 + LEFT_PANEL_WIDTH
 	panel.offset_top = 32
 	panel.offset_bottom = -32
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 22)
+	box.add_theme_constant_override("separation", 13)
 	panel.add_child(box)
 	# ROUND
 	var rbox := VBoxContainer.new()
@@ -169,11 +184,8 @@ func _build_left() -> void:
 	srow.add_child(_score_col(controller.wins[0], BattleView.txt("s06.you"), TsColors.ALLY))
 	srow.add_child(TsKit.en("—", 36, Color(TsColors.TEXT, 0.4)))
 	srow.add_child(_score_col(controller.wins[1], BattleView.txt("s06.rival"), TsColors.ENEMY_SOFT))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	srow.add_child(sp)
-	srow.add_child(TsKit.label(BattleView.txt("s06.rule_normal" if flow.mode == &"normal" else "s06.rule_challenge"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
 	box.add_child(srow)
+	box.add_child(TsKit.label(BattleView.txt("s06.rule_normal" if flow.mode == &"normal" else "s06.rule_challenge"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
 
 
 func _score_col(v: int, name: String, c: Color) -> VBoxContainer:
@@ -196,20 +208,13 @@ func _build_last_round() -> Control:
 	line.custom_minimum_size = Vector2(0, 1)
 	box.add_child(line)
 	var r := controller.current_round() - 1
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 12)
-	head.add_child(TsKit.label(BattleView.txt("s06.last_round"), TsKit.spaced(TsFonts.en(), 4), 20, TsColors.ENEMY_SOFT))
-	if r >= 1:
-		var sub := TsKit.label(BattleView.txt("s06.last_round_sub", [r]), TsFonts.en_regular(), 18, Color(TsColors.TEXT, 0.75))
-		sub.size_flags_vertical = Control.SIZE_SHRINK_END
-		head.add_child(sub)
-	box.add_child(head)
 	if r < 1:
 		var l := TsKit.label(BattleView.txt("s06.first_round"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(260, 0)
 		box.add_child(l)
 		return box
+	box.add_child(TsKit.label(BattleView.txt("s06.last_round_sub", [r]), TsFonts.body_bold(), 20, TsColors.ENEMY_SOFT))
 	var opp: Array = controller.opponent_placements(r)
 	var mm := MiniMap.new()
 	mm.screen = self
@@ -266,15 +271,29 @@ func _short(id: StringName) -> String:
 
 
 func _build_right() -> void:
-	var panel := TsKit.frame_panel(52)
-	_anchor(panel, 1, 0, Rect2(-412, 32, 380, 740))
-	panel.anchor_bottom = 1
-	panel.offset_bottom = -392
+	var panel := UnitDetail.right_panel(self)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(panel)
+	# タブ：LAST ROUND（前ラウンド・配置一覧）／キャラ情報（S03 共通）
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	panel.add_child(outer)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	outer.add_child(tabs)
+	for i in 2:
+		var tb := TsKit.sq_button(BattleView.txt("s06.panel_tab.%d" % i), 132, 40, 18)
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.pressed.connect(_set_panel_tab.bind(i))
+		tabs.add_child(tb)
+		_panel_tabs.append(tb)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
-	panel.add_child(box)
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(box)
+	_panel_last = box
+	_info_box = UnitDetail.scroll_box(outer)
+	_panel_info = _info_box.get_parent() as ScrollContainer
+	_set_panel_tab(0)
 	box.add_child(_build_last_round())
 	box.add_child(TsKit.lbl(BattleView.txt("s06.deployed")))
 	var scroll := ScrollContainer.new()
@@ -299,6 +318,29 @@ func _build_right() -> void:
 	_clear.pressed.connect(_clear_all)
 
 
+## 右パネルのタブ：0 = LAST ROUND、1 = キャラ情報。
+func _set_panel_tab(i: int) -> void:
+	for k in _panel_tabs.size():
+		_panel_tabs[k].active = k == i
+	_panel_last.visible = i == 0
+	_panel_info.visible = i == 1
+	if i == 1 and _info_unit == &"" and not controller.deck.is_empty():
+		show_unit_info(controller.deck[maxi(selected, 0)])
+
+
+## キャラ情報タブに unit の詳細を出して、タブを切り替える。
+func show_unit_info(unit: StringName) -> void:
+	if unit != _info_unit:
+		_info_unit = unit
+		for c in _info_box.get_children():
+			_info_box.remove_child(c)
+			c.queue_free()
+		UnitDetail.build(_info_box, unit)
+		_panel_info.scroll_vertical = 0
+	if not _panel_info.visible:
+		_set_panel_tab(1)
+
+
 ## 残りコスト（手札と「布陣を確定」の近く）。
 func _build_cost() -> void:
 	var pc := PanelContainer.new()
@@ -311,7 +353,7 @@ func _build_cost() -> void:
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 10
 	pc.add_theme_stylebox_override("panel", sb)
-	_anchor(pc, 1, 1, Rect2(-412, -352, 380, 116))
+	_anchor(pc, 1, 1, Rect2(UnitDetail.PANEL_LEFT, -180, 364, 120))
 	pc.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(pc)
 	var cbox := VBoxContainer.new()
@@ -331,7 +373,7 @@ func _build_cost() -> void:
 	crow.add_child(_cost_of)
 	cbox.add_child(crow)
 	_gems = Control.new()
-	_gems.custom_minimum_size = Vector2(330, 30)
+	_gems.custom_minimum_size = Vector2(300, 30)
 	_gems.draw.connect(_draw_gems)
 	cbox.add_child(_gems)
 	_cost_box = pc
@@ -344,7 +386,7 @@ func _build_hand() -> void:
 	var rows := int(ceil(n / 2.0))
 	var w := HAND_CARD.x * 2.0 + HAND_GAP.x
 	var h := rows * (HAND_CARD.y + CARD_LIFT) + (rows - 1) * HAND_GAP.y
-	_anchor(_hand, 0, 0, Rect2(212.0 - w / 2.0, HAND_TOP, w, h))
+	_anchor(_hand, 0, 0, Rect2(32.0 + (LEFT_PANEL_WIDTH - w) / 2.0, HAND_TOP, w, h))
 	add_child(_hand)
 	for i in n:
 		var c := GameCard.new()
@@ -412,6 +454,7 @@ func _affordable(i: int) -> bool:
 func _select(i: int) -> void:
 	if i < 0 or i >= controller.deck.size():
 		return
+	show_unit_info(controller.deck[i])
 	var f0 := fp(controller.deck[i])
 	cursor = Vector2i(mini(cursor.x, BattleGeometry.CELL_COLS - f0.x), mini(cursor.y, BattleGeometry.CELL_ROWS - f0.y))
 	if not _affordable(i):
@@ -758,7 +801,6 @@ func _update_drag(pos: Vector2) -> void:
 	var cell := _drop_cell(pos)
 	if _over_hand(pos) or not _grid.get_global_rect().has_point(pos):
 		cell = Vector2i(-1, -1)
-	_lower_hand(cell.x >= 0)
 	drag["cell"] = cell
 	var c: GameCard = drag["card"]
 	c.global_position = pos - c.size / 2.0
@@ -779,17 +821,11 @@ func _drop_cell(pos: Vector2) -> Vector2i:
 	return PlacementGrid.anchor_at_screen(_bv.view.camera, local, f.x, f.y)
 
 
-## 手札は盤面の横にあるので、ドラッグ中に下げる必要はない（旧仕様の名残。呼び出し側の互換のため残す）。
-func _lower_hand(on: bool) -> void:
-	_hand_lowered = false and on
-
-
 func _over_hand(pos: Vector2) -> bool:
 	return _hand.get_global_rect().grow(16).has_point(pos)
 
 
 func _drop(pos: Vector2) -> void:
-	_lower_hand(false)
 	var d := drag
 	var cell: Vector2i = d["cell"]
 	var ok := false
@@ -816,7 +852,6 @@ func _drop(pos: Vector2) -> void:
 
 
 func _cancel_drag() -> void:
-	_lower_hand(false)
 	var d := drag
 	drag = {}
 	if d.has("card"):
@@ -891,7 +926,10 @@ func handle_input(event: InputEvent) -> bool:
 		if event.is_action_pressed("hand_%d" % (i + 1)):
 			_select(i)
 			return true
-	if event.is_action_pressed("tab_prev"):
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK):
+		_set_panel_tab(0 if _panel_info.visible else 1)
+	elif event.is_action_pressed("tab_prev"):
 		_cycle(-1)
 	elif event.is_action_pressed("tab_next"):
 		_cycle(1)

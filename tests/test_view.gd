@@ -13,7 +13,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["view_event_map", "view_smoke", "guide_logic", "view_replay_record"]
+	return ["view_event_map", "view_smoke", "guide_logic", "view_replay_record", "view_live_stats"]
 
 
 ## T-VIEW-1：全イベント種別に VFX と SE の対応がある（§5.6 の表を定数化して照合）。
@@ -146,3 +146,45 @@ func test_view_replay_record() -> void:
 	var sim2 := BattleSimulator.new(data)
 	sim2.setup(inp2)
 	t.check(sim2.run().events_hash == str(rec2["rounds"][0]["eventsHash"]), "replay from server JSON matches hash")
+
+
+## S07・S12 のライブ集計：イベント列を最後まで読むと BattleResult.stats と一致し、途中へ戻すと 0 から数え直す。
+func test_view_live_stats() -> void:
+	var deck: Array[StringName] = [&"guardian", &"healer", &"wizard", &"archer", &"slime"]
+	for lid: StringName in [&"gold_01", &"master_01"]:
+		var mc := MatchController.new(data, &"normal", data.lineup(lid), deck, 777)
+		var p: Array = mc.opponent_placements(1).filter(func(x: Placement) -> bool: return deck.has(x.unit_id))
+		if p.is_empty():
+			p = [Placement.make(&"guardian", 2, 8), Placement.make(&"healer", 5, 6), Placement.make(&"slime", 10, 9)]
+		var inp := mc.build_input(p)
+		var sim := BattleSimulator.new(data)
+		sim.setup(inp)
+		var res := sim.run()
+		var live := LiveStats.new()
+		live.setup(inp, data)
+		live.sync(res.events, res.ticks / 2)
+		live.sync(res.events, res.ticks)
+		var bad: Array[String] = []
+		for uid in res.stats:
+			var a: Dictionary = res.stats[uid]
+			var b: Dictionary = live.stats.get(uid, {})
+			for k in ["unit", "side", "group", "dmg", "taken", "heal", "kills", "death"]:
+				if str(a.get(k)) != str(b.get(k)):
+					bad.append("%s.%s %s!=%s" % [uid, k, a.get(k), b.get(k)])
+		t.check(bad.is_empty() and live.stats.size() == res.stats.size(), "live stats at the end == BattleResult.stats (%s) %s" % [lid, ", ".join(bad.slice(0, 6))])
+		# 戻して読み直しても同じ
+		live.sync(res.events, 10)
+		var early := live.rows(0)
+		live.sync(res.events, res.ticks)
+		var again := true
+		for uid in res.stats:
+			if int(res.stats[uid]["dmg"]) != int(live.stats[uid]["dmg"]) or int(res.stats[uid]["kills"]) != int(live.stats[uid]["kills"]):
+				again = false
+		t.check(again and not early.is_empty(), "live stats recompute after seeking back (%s)" % lid)
+		# HP：死亡した個体は 0、生存は 1 以上かつ最大以下
+		var hp_ok := true
+		for uid in live.hp:
+			var dead := int(live.stats[uid]["death"]) >= 0
+			if dead != (int(live.hp[uid]) == 0) or int(live.hp[uid]) > int(live.max_hp[uid]):
+				hp_ok = false
+		t.check(hp_ok, "live HP consistent with deaths (%s)" % lid)

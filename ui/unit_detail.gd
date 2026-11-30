@@ -1,11 +1,35 @@
 class_name UnitDetail
 extends RefCounted
-## ユニット詳細欄（S03 の右パネル。DESIGN_REVIEW_CR §3「ユニット詳細欄」）。
+## S03・S06 共通のユニット詳細欄（DESIGN_REVIEW_CR §3「ユニット詳細欄」）。
 ## 上から：カード（大）＋名前・コスト・役割 → 説明 → 対象・射程・範囲の図 → ステータスのタイル（アイコン＋項目＋値）→ 得意・苦手・相性。
 ## 値は UnitDef の整数を表示単位に戻す（距離 1/1000 タイル、時間 20 Tick/秒）。ヒーラーは回復を先頭、スライムは 1 体あたりと出現数を分ける。
 
 const U = preload("res://scenes/s01_home/ui_build.gd")
 const ICON_DIR := "res://assets/ui/icons/"
+const PANEL_LEFT := -760.0
+
+
+static func right_panel(parent: Control) -> PanelContainer:
+	var panel := TsKit.frame_panel(44)
+	parent.add_child(panel)
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = PANEL_LEFT
+	panel.offset_right = -60
+	panel.offset_top = 40
+	panel.offset_bottom = -200
+	return panel
+
+
+static func scroll_box(parent: Container) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(scroll)
+	var box := U.vbox(scroll, 12)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return box
 
 
 static func build(parent: VBoxContainer, uid: StringName) -> void:
@@ -37,7 +61,6 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 	rl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var desc := U.label(names, str(card.get("description", "")), TsFonts.body(), 18, Color(TsColors.TEXT, 0.9))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(440, 0)
 
 	# 対象・射程・範囲（図＋文字）
 	var trow := U.hbox(parent, 18)
@@ -60,6 +83,11 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 	parent.add_child(grid)
 	for t: Array in tiles(u):
 		grid.add_child(_tile(t[0], t[1], t[2]))
+	var footprint := Footprint.new()
+	footprint.unit = u
+	var footprint_tile := _stat_panel()
+	footprint_tile.add_child(footprint)
+	grid.add_child(footprint_tile)
 
 	# 得意・苦手・相性
 	var sw := HBoxContainer.new()
@@ -93,7 +121,6 @@ static func tiles(u: UnitDef) -> Array:
 	var tgt_icon := "stat_target_building" if u.target_mode == &"buildings" else ("stat_target_ally" if u.target_mode == &"allies" else "stat_target_ground")
 	out.append([tgt_icon, U.t("s03.stat.target"), U.t("s03.target_short.%s" % u.target_mode)])
 	out.append(["stat_count", U.t("s03.stat.count"), U.t("s03.bodies", [u.count])])
-	out.append(["stat_footprint", U.t("s03.stat.footprint"), U.t("s03.footprint_val", [u.footprint_w, u.footprint_h, u.footprint_w * u.footprint_h])])
 	out.append(["stat_resist", U.t("s03.stat.resist"), U.t("s03.resist_val", [u.phys_resist, u.magic_resist])])
 	return out
 
@@ -115,7 +142,7 @@ static func _kv(parent: Node, k: String, v: String) -> void:
 	vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
-static func _tile(icon: String, k: String, v: String) -> Control:
+static func _stat_panel() -> PanelContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.08, 0.15, 0.85)
@@ -127,6 +154,11 @@ static func _tile(icon: String, k: String, v: String) -> Control:
 	sb.content_margin_bottom = 6
 	pc.add_theme_stylebox_override("panel", sb)
 	pc.custom_minimum_size = Vector2(196, 0)
+	return pc
+
+
+static func _tile(icon: String, k: String, v: String) -> Control:
+	var pc := _stat_panel()
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 8)
 	pc.add_child(r)
@@ -159,6 +191,15 @@ static func _note(parent: Node, title: String, body: String, edge: Color) -> voi
 	U.label(v, title, TsFonts.body_bold(), 18, edge)
 	var l := U.label(v, body, TsFonts.body(), 18)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+class Footprint extends Control:
+	var unit: UnitDef
+
+	func _draw() -> void:
+		var dimensions := Vector2(unit.footprint_w, unit.footprint_h)
+		var cell := floorf(minf(26.0, minf(size.x / dimensions.x, size.y / dimensions.y)))
+		GameCard.draw_footprint(self, unit, (size + dimensions * cell) / 2.0, cell)
 
 
 ## 対象・射程・範囲の簡単な図（情報図。左にユニット、右へ射程の線、先に対象、範囲攻撃は円、複数対象は点）。

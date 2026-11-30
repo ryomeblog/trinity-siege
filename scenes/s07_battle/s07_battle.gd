@@ -29,6 +29,11 @@ var _done: bool = false
 var _warned: bool = false
 var initial_focus: Control
 var _tid: int = -1
+## ライブ集計（盤面の左右：自陣・敵陣。下に退場の流れ）
+var live: LiveStats
+var _stats_tab: LiveStatsPanel.TabStrip
+var _panels: Array[LiveStatsPanel] = []
+var _feed: LiveStatsPanel.ExitFeed
 
 
 func _exit_tree() -> void:
@@ -78,6 +83,7 @@ func _build() -> void:
 	_view.show_field([flow.controller.leader_id, flow.controller.lineup.leader_id])
 	_build_hud()
 	_build_speed()
+	_build_stats()
 	var note := TsKit.label(BattleView.txt("s07.note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.55))
 	_note = note
 	note.anchor_top = 1.0
@@ -98,7 +104,7 @@ func _build() -> void:
 	var hints := HintBar.new()
 	add_child(hints)
 	hints.offset_bottom = -124
-	hints.set_hints([["lb", BattleView.txt("s07.hint_speed")], ["rb", ""], ["start", BattleView.txt("s07.hint_pause")]])
+	hints.set_hints([["lb", BattleView.txt("s07.hint_speed")], ["rb", ""], ["y", BattleView.txt("s07.hint_stats")], ["start", BattleView.txt("s07.hint_pause")]])
 
 
 ## 左上の小さな 1 ブロック（BATTLE_REVIEW_CR_2「HUD」。1280×800 で約 180×100px）：
@@ -154,6 +160,48 @@ func _build_hud() -> void:
 	r3.add_child(TsKit.label(BattleView.txt("s07.lost"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
 	_lost_l = _count("0", 26, TsColors.ENEMY_SOFT)
 	r3.add_child(_lost_l)
+
+
+## 盤面の左右の空き：左＝自陣（HUD の下）、右＝敵陣（速度ボタンの上）。左下に退場の流れ。
+## タブ：クリック、Tab／Y で切替（LB/RB・Q/E・1/2/4 は速度、Esc/Start は一時停止）。
+func _build_stats() -> void:
+	_stats_tab = LiveStatsPanel.TabStrip.new()
+	_stats_tab.position = Vector2(32, 196)
+	add_child(_stats_tab)
+	_stats_tab.tab_changed.connect(_on_stats_tab)
+	for side in 2:
+		var p := LiveStatsPanel.new()
+		p.side = side
+		if side == 0:
+			p.anchor_bottom = 1.0
+			p.offset_left = 32
+			p.offset_right = 32 + 420
+			p.offset_top = 248
+			p.offset_bottom = -330
+		else:
+			p.anchor_left = 1.0
+			p.anchor_right = 1.0
+			p.anchor_bottom = 1.0
+			p.offset_left = -32 - 420
+			p.offset_right = -32
+			p.offset_top = 28
+			p.offset_bottom = -130
+		add_child(p)
+		_panels.append(p)
+	_feed = LiveStatsPanel.ExitFeed.new()
+	_feed.anchor_top = 1.0
+	_feed.anchor_bottom = 1.0
+	_feed.offset_left = 32
+	_feed.offset_right = 32 + 420
+	_feed.offset_top = -320
+	_feed.offset_bottom = -150
+	add_child(_feed)
+
+
+func _on_stats_tab(t: String) -> void:
+	for p in _panels:
+		p.tab = t
+	get_node("/root/AudioBus").play_se(&"ui_click")
 
 
 func _count(t: String, sz: int, c: Color) -> Label:
@@ -234,6 +282,11 @@ func _run() -> void:
 		push_error("S07: battle computation failed")
 		return
 	_view.play(result, flow.last_input, speed, 0.6)
+	live = LiveStats.new()
+	live.setup(flow.last_input, flow.data)
+	for p in _panels:
+		p.live = live
+	_feed.live = live
 	_started = true
 	# 「戦闘中は操作できません」は開戦直後だけ（BATTLE_REVIEW_CR_2）
 	if _note:
@@ -320,10 +373,15 @@ func _on_finished() -> void:
 	get_node("/root/App").goto(&"s08")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _started or result == null:
 		return
 	var t := _view.current_tick()
+	if live:
+		live.sync(result.events, t)
+		for p in _panels:
+			p.refresh(delta)
+		_feed.queue_redraw()
 	if _view.is_sudden() or t > BattleView.NORMAL_TICKS:
 		_timer.text = BattleView.txt("s07.sudden_short")
 		_timer.add_theme_color_override("font_color", TsColors.ENEMY_SOFT)
@@ -454,6 +512,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_speed(maxi(1, speed / 2))
 	elif _menu == null and event.is_action_pressed("tab_next"):
 		_set_speed(mini(4, speed * 2))
+	elif _menu == null and event.is_action_pressed("act_tertiary") and _stats_tab:
+		_stats_tab.cycle(1)
 	else:
 		return
 	accept_event()

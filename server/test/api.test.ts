@@ -108,7 +108,7 @@ describe("attempts (§4.3–§4.5)", () => {
     expect(a.json.championPlacements).toEqual([
       { unit: "slime", x: 0, y: 10 },
       { unit: "assassin", x: 8, y: 8 },
-      { unit: "slime", x: 13, y: 10 },
+      { unit: "slime", x: 12, y: 10 },
     ]);
     const id = a.json.attemptId;
     const skip = await api(`/v1/challenge/attempts/${id}/rounds/2/complete`, { token: p.token, body: FIXTURE.rounds[1] });

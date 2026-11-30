@@ -1,15 +1,16 @@
 extends ScreenBase
-## S03 デッキ編成（UI_SPEC S03、DESIGN_REVIEW_CR §3「デッキ編成」「ユニット詳細欄」）。6 種から 5 種を選ぶ。
-## 下の 5 枠 = 配置画面（S06）の手札の並び。
-## マウス：カードをクリックで採用／解除（満枠なら入れ替え先の枠を選ぶ）。ドラッグ＆ドロップ：一覧 → 枠で採用・入れ替え、
-##   枠 → 枠で並べ替え、枠 → 枠の外で外す。
-## パッド：十字＝カード／枠の移動（フォーカスで詳細を表示）、A＝採用（満枠なら入れ替え先の枠へ）、X＝外す、
-##   枠で A＝並べ替えの開始／入れ替え先の決定、B＝入れ替え・並べ替えの取り消し（なければ戻る）。
+## S03 デッキ編成（UI_SPEC S03、DESIGN_REVIEW_CR §3「デッキ編成」「ユニット詳細欄」）。
+## 上の大きな 5 枠 = デッキ（= 配置画面 S06 の手札の並び）。下の帯 = 手持ちのカード（一度に 8 枚。それ以上は横にスクロール）。
+## マウス：カードをクリックで採用／解除（満枠なら入れ替え先の枠を選ぶ）。ドラッグ＆ドロップ：帯 → 枠で採用・入れ替え、
+##   枠 → 枠で並べ替え、枠 → デッキの外（帯など）で外す。ホイールで帯をスクロール。
+## パッド：十字＝カード／枠の移動（フォーカスで詳細を表示。帯はフォーカスに合わせてスクロール）、LB/RB＝帯を 8 枚ずつ送る、
+##   A＝採用（満枠なら入れ替え先の枠へ）、X＝外す、枠で A＝並べ替えの開始／入れ替え先の決定、B＝取り消し（なければ戻る）。
 
 const U = preload("res://scenes/s01_home/ui_build.gd")
 const DECK_SIZE := 5
-const CARD := Vector2(256, 340)
-const SLOT := Vector2(108, 143)
+const SLOT := Vector2(196, 262)       # デッキの枠（大）
+const CARD := Vector2(110, 146)       # 帯のカード（小）
+const STRIP_VISIBLE := 8
 const DRAG_START := 8.0
 
 var btn_back: SlabButton
@@ -18,7 +19,6 @@ var cards: Array[GameCard] = []
 var unit_ids: Array[StringName] = []
 var picked: Array[StringName] = []      # 採用順 = 手札順
 var saved: Array[StringName] = []
-var detail: PanelContainer
 var detail_box: VBoxContainer
 var count_label: Label
 var mode_label: Label
@@ -30,7 +30,8 @@ var swap_from: StringName = &""
 var move_from: int = -1
 var drag: Dictionary = {}
 var _drag_layer: Control
-var _bar: Control
+var _bar: Control                      # デッキの範囲（ここから外へ出すと外す）
+var _strip: ScrollContainer
 
 
 func _build() -> void:
@@ -48,13 +49,52 @@ func _build() -> void:
 	btn_back = U.header(self, "DECK", U.t("s03.title_jp"))
 	btn_back.pressed.connect(_cancel)
 
-	# カード 3×2（左）
+	# デッキ（上・大きな 5 枠）
+	_bar = Control.new()
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bar)
+	U.pos_tl(_bar, 72, 220, 1060, 380)
+	var dh := U.hbox(_bar, 16)
+	U.pos_tl(dh, 6, 0, 1050, 40)
+	U.lbl(dh, "DECK")
+	count_label = U.label(dh, "", U.en(), 30)
+	U.label(dh, U.t("s03.hand_order"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.75)).size_flags_vertical = Control.SIZE_SHRINK_END
+	for i in DECK_SIZE:
+		var sl := GameCard.new()
+		_bar.add_child(sl)
+		U.pos_tl(sl, i * (SLOT.x + 22), 56, SLOT.x, SLOT.y)
+		sl.button_mask = 0
+		sl.pressed.connect(func() -> void: _gui_activate(sl))
+		sl.gui_input.connect(_on_slot_input.bind(i))
+		sl.focus_entered.connect(_on_slot_focus.bind(i))
+		slots.append(sl)
+	mode_label = U.label(_bar, "", TsFonts.body_bold(), 20, TsColors.LIGHT)
+	mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	U.pos_tl(mode_label, 6, 56 + SLOT.y + 16, 1050, 40)
+
+	# 手持ちのカード（下の帯。一度に 8 枚、それ以上は横スクロール）
+	var sh := U.hbox(self, 16)
+	U.pos_bl(sh, 78, 26 + CARD.y + 40, 900, 40)
+	U.lbl(sh, "CARDS")
+	U.label(sh, U.t("s03.pickup_note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)).size_flags_vertical = Control.SIZE_SHRINK_END
+	_strip = ScrollContainer.new()
+	_strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_strip.follow_focus = true
+	add_child(_strip)
+	U.pos_bl(_strip, 72, 26, STRIP_VISIBLE * (CARD.x + 22) + 12, CARD.y + 30)
+	_strip.gui_input.connect(_on_strip_input)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	_strip.add_child(row)
+	var lead := Control.new()
+	lead.custom_minimum_size = Vector2(4, CARD.y + 16)
+	row.add_child(lead)
 	for i in unit_ids.size():
 		var cv := GameCard.new()
-		add_child(cv)
-		var col := i % 3
-		var row := i / 3
-		U.pos_tl(cv, 110 + col * (CARD.x + 44), 168 + row * (CARD.y + 24), CARD.x, CARD.y)
+		cv.compact = true
+		cv.custom_minimum_size = CARD + Vector2(0, 12)
+		cv.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(cv)
 		cv.button_mask = 0
 		cv.pressed.connect(func() -> void: _gui_activate(cv))
 		cv.gui_input.connect(_on_card_input.bind(i))
@@ -63,40 +103,7 @@ func _build() -> void:
 		cards.append(cv)
 
 	# 詳細パネル（右）
-	detail = TsKit.frame_panel(44)
-	add_child(detail)
-	detail.anchor_left = 1.0
-	detail.anchor_right = 1.0
-	detail.anchor_bottom = 1.0
-	detail.offset_left = -60 - 700
-	detail.offset_right = -60
-	detail.offset_top = 40
-	detail.offset_bottom = -200
-	detail_box = U.vbox(detail, 12)
-
-	# デッキ帯（下端）：枚数・5 枠（手札順）・状態・保存
-	_bar = Control.new()
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bar)
-	U.pos_bl(_bar, 72, 26, 1060, 166)
-	var cnt := U.vbox(_bar, -6)
-	U.pos_tl(cnt, 0, 30, 150, 110)
-	cnt.alignment = BoxContainer.ALIGNMENT_CENTER
-	count_label = U.label(cnt, "", U.en(), 46)
-	U.label(cnt, U.t("s03.hand_order"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.75))
-	for i in DECK_SIZE:
-		var s := GameCard.new()
-		s.compact = true
-		_bar.add_child(s)
-		U.pos_tl(s, 170 + i * (SLOT.x + 18), 12, SLOT.x, SLOT.y)
-		s.button_mask = 0
-		s.pressed.connect(func() -> void: _gui_activate(s))
-		s.gui_input.connect(_on_slot_input.bind(i))
-		s.focus_entered.connect(_on_slot_focus.bind(i))
-		slots.append(s)
-	mode_label = U.label(_bar, "", TsFonts.body_bold(), 18, TsColors.LIGHT)
-	mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	U.pos_tl(mode_label, 170 + DECK_SIZE * (SLOT.x + 18), 30, 1060 - 170 - DECK_SIZE * (SLOT.x + 18), 110)
+	detail_box = UnitDetail.scroll_box(UnitDetail.right_panel(self))
 
 	btn_save = U.slab_row(self, &"gold", "SAVE", U.t("s03.save_jp"), 48, 22)
 	U.pos_br(btn_save, 60, 60, 520, 104)
@@ -107,21 +114,15 @@ func _build() -> void:
 	add_child(_drag_layer)
 	U.fill(_drag_layer)
 
-	# フォーカス：カード 3×2 → 下で 5 枠 → 右端で SAVE
-	for i in cards.size():
-		var c := cards[i]
-		var col := i % 3
-		var row := i / 3
-		var left: Control = cards[i - 1] if col > 0 else null
-		var right: Control = cards[i + 1] if col < 2 and i + 1 < cards.size() else btn_save
-		var up: Control = cards[i - 3] if row > 0 else btn_back
-		var down: Control = cards[i + 3] if i + 3 < cards.size() else slots[mini(col * 2, DECK_SIZE - 1)]
-		U.nb(c, left, up, right, down)
+	# フォーカス：上の 5 枠（左右）⇔ 下の帯（左右。右端で SAVE）
 	for i in DECK_SIZE:
-		var up_card: Control = cards[mini(3 + i * 3 / DECK_SIZE, cards.size() - 1)]
-		U.nb(slots[i], slots[i - 1] if i > 0 else null, up_card, slots[i + 1] if i + 1 < DECK_SIZE else btn_save, null)
-	U.nb(btn_save, slots[DECK_SIZE - 1], cards[mini(2, cards.size() - 1)], null, null)
-	U.nb(btn_back, null, null, cards[0], cards[0])
+		var down_card: Control = cards[mini(i, cards.size() - 1)]
+		U.nb(slots[i], slots[i - 1] if i > 0 else null, btn_back, slots[i + 1] if i + 1 < DECK_SIZE else btn_save, down_card)
+	for i in cards.size():
+		var up_slot: Control = slots[mini(i, DECK_SIZE - 1)]
+		U.nb(cards[i], cards[i - 1] if i > 0 else null, up_slot, cards[i + 1] if i + 1 < cards.size() else btn_save, null)
+	U.nb(btn_save, cards[cards.size() - 1], slots[DECK_SIZE - 1], null, null)
+	U.nb(btn_back, null, null, slots[0], slots[0])
 	initial_focus = cards[0]
 
 	_refresh()
@@ -154,7 +155,7 @@ func _refresh() -> void:
 	elif not full:
 		mode_label.text = U.t("s03.need_more", [DECK_SIZE - picked.size()])
 	else:
-		mode_label.text = "" if dirty else U.t("s03.saved_note")
+		mode_label.text = ""
 
 
 func _set_save_label(s: String) -> void:
@@ -229,6 +230,27 @@ func _put(i: int, uid: StringName) -> void:
 func _cancel_modes() -> void:
 	swap_from = &""
 	move_from = -1
+
+
+## 帯：ホイールで横にスクロール。
+func _on_strip_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		var step := int(CARD.x + 22)
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_LEFT:
+			_strip.scroll_horizontal -= step
+			_strip.accept_event()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN or event.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
+			_strip.scroll_horizontal += step
+			_strip.accept_event()
+
+
+## LB/RB：帯を 8 枚ずつ送る（フォーカスも移す）。
+func _tab(dir: int) -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	var ci := cards.find(f)
+	var ni := clampi((ci if ci >= 0 else 0) + dir * STRIP_VISIBLE, 0, cards.size() - 1)
+	cards[ni].grab_focus()
+	AudioBus.play_se(&"ui_hover")
 
 
 func _on_card_focus(i: int) -> void:
@@ -358,7 +380,7 @@ func _begin_drag() -> void:
 	c.compact = true
 	c.focus_mode = Control.FOCUS_NONE
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.size = SLOT * 1.15
+	c.size = CARD * 1.25
 	_drag_layer.add_child(c)
 	c.bind(drag["unit"], &"on")
 	drag["card"] = c
@@ -412,7 +434,9 @@ func _show_detail(uid: StringName) -> void:
 		return
 	shown = uid
 	for c in detail_box.get_children():
+		detail_box.remove_child(c)
 		c.queue_free()
 	UnitDetail.build(detail_box, uid)
+	(detail_box.get_parent() as ScrollContainer).scroll_vertical = 0
 	if is_inside_tree():
 		_refresh()
