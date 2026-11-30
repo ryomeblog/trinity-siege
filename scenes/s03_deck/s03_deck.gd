@@ -139,12 +139,12 @@ func _refresh() -> void:
 		var n := picked.find(uid) + 1
 		cards[i].adopted = n > 0
 		var st: StringName = &"on" if uid == shown or uid == swap_from else &"normal"
-		cards[i].bind(uid, st, 0)
+		cards[i].bind(uid, st)
 	count_label.text = "%d / %d" % [picked.size(), DECK_SIZE]
 	for i in slots.size():
 		var id: StringName = picked[i] if i < picked.size() else &""
 		var st: StringName = &"on" if (swap_from != &"" or i == move_from) else &"normal"
-		slots[i].bind(id, st, i + 1 if id != &"" else 0)
+		slots[i].bind(id, st)
 	var dirty := picked != saved
 	btn_save.disabled = not full or not dirty
 	_set_save_label(U.t("s03.save_jp") if dirty or not full else U.t("s03.saved_jp"))

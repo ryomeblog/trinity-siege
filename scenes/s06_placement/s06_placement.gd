@@ -167,8 +167,11 @@ func _build_left() -> void:
 	# ROUND
 	var rbox := VBoxContainer.new()
 	rbox.add_theme_constant_override("separation", 0)
-	rbox.add_child(TsKit.lbl(BattleView.txt("s06.round")))
+	var heading := TsKit.lbl(BattleView.txt("s06.round"))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rbox.add_child(heading)
 	var rrow := HBoxContainer.new()
+	rrow.alignment = BoxContainer.ALIGNMENT_CENTER
 	rrow.add_theme_constant_override("separation", 6)
 	var rn := TsKit.en(str(controller.current_round()), 64, TsColors.LIGHT)
 	rrow.add_child(rn)
@@ -180,12 +183,15 @@ func _build_left() -> void:
 	box.add_child(rbox)
 	# スコア
 	var srow := HBoxContainer.new()
+	srow.alignment = BoxContainer.ALIGNMENT_CENTER
 	srow.add_theme_constant_override("separation", 18)
 	srow.add_child(_score_col(controller.wins[0], BattleView.txt("s06.you"), TsColors.ALLY))
 	srow.add_child(TsKit.en("—", 36, Color(TsColors.TEXT, 0.4)))
 	srow.add_child(_score_col(controller.wins[1], BattleView.txt("s06.rival"), TsColors.ENEMY_SOFT))
 	box.add_child(srow)
-	box.add_child(TsKit.label(BattleView.txt("s06.rule_normal" if flow.mode == &"normal" else "s06.rule_challenge"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
+	var rule := TsKit.label(BattleView.txt("s06.rule_normal" if flow.mode == &"normal" else "s06.rule_challenge"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
+	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(rule)
 
 
 func _score_col(v: int, name: String, c: Color) -> VBoxContainer:
@@ -400,7 +406,7 @@ func _build_hand() -> void:
 		c.position = Vector2(x, row * (HAND_CARD.y + CARD_LIFT + HAND_GAP.y))
 		c.size = Vector2(HAND_CARD.x, HAND_CARD.y + CARD_LIFT)
 		_hand.add_child(c)
-		c.bind(controller.deck[i], &"normal", i + 1)
+		c.bind(controller.deck[i], &"normal")
 		c.button_mask = 0
 		c.gui_input.connect(_on_card_input.bind(i))
 		_cards.append(c)
@@ -630,7 +636,7 @@ func _refresh() -> void:
 		var c := _cards[i]
 		var ok := _affordable(i)
 		var dragging_this: bool = drag.get("active", false) and drag["kind"] == &"hand" and int(drag["index"]) == i
-		c.bind(controller.deck[i], &"on" if i == selected else (&"normal" if ok else &"off"), i + 1)
+		c.bind(controller.deck[i], &"on" if i == selected else (&"normal" if ok else &"off"))
 		c.lift = CARD_LIFT if i == selected else 0.0
 		c.modulate.a = 0.35 if dragging_this else 1.0
 		c.queue_redraw()

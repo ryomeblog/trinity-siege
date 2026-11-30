@@ -11,7 +11,6 @@ const FRAME_TINT := Color(0.93, 0.86, 0.74)   # 金を少し鈍らせて真鍮�
 const GEM := preload("res://assets/ui/cards/cost_gem.png")
 const EMPTY := preload("res://assets/ui/cards/slot_empty.png")
 const CHECK := preload("res://assets/ui/icons/state_adopted.png")
-const FOOTPRINT := preload("res://assets/ui/icons/footprint_cell.png")
 ## 枠の内窓（0..1）。tools/art/process_cards.py が書き出す frame_layout.json の frame_gold の値。
 const WINDOW := Rect2(0.0917, 0.1025, 0.8145, 0.6325)
 const PLATE_BOTTOM := 0.925   # 名札の下端（枠の高さ比）
@@ -28,7 +27,6 @@ const ROLE_ICON := {
 		_load()
 @export var compact: bool = false     # 名前を短い名前（short）にする
 var state: StringName = &"normal"
-var slot_number: int = 0
 var empty: bool = false               # 空き枠（slot_empty の板だけ）
 var lift: float = 0.0                 # 選択中に上へ浮かせる量（px、描画のみ）
 var adopted: bool = false             # 採用済み（右上にチェック）
@@ -54,9 +52,8 @@ func _ready() -> void:
 	mouse_exited.connect(queue_redraw)
 
 
-func bind(id: StringName, st: StringName = &"normal", number: int = 0) -> void:
+func bind(id: StringName, st: StringName = &"normal") -> void:
 	state = st
-	slot_number = number
 	empty = id == &""
 	unit_id = id
 	queue_redraw()
@@ -89,7 +86,8 @@ static func draw_footprint(canvas: CanvasItem, unit: UnitDef, corner: Vector2, c
 	var origin := corner - Vector2(unit.footprint_w, unit.footprint_h) * cell
 	for y in unit.footprint_h:
 		for x in unit.footprint_w:
-			canvas.draw_texture_rect(FOOTPRINT, Rect2(origin + Vector2(x, y) * cell, Vector2.ONE * cell), false, tint)
+			var tile := Rect2(origin + Vector2(x, y) * cell, Vector2.ONE * cell).grow(-maxf(0.75, cell * 0.06))
+			canvas.draw_rect(tile, TsColors.GOLD * tint)
 
 
 ## 枠を描く矩形（アスペクトを保って下寄せ・中央）。
@@ -174,14 +172,6 @@ func _draw() -> void:
 		var cc := Rect2(r.position + Vector2(r.size.x - cr * 0.85, -cr * 0.15), Vector2(cr, cr))
 		draw_circle(cc.get_center(), cr * 0.5, Color(0.07, 0.1, 0.16))
 		draw_texture_rect(CHECK, cc, false, TsColors.ALLY)
-	# 番号（右下の小さな札。手札順）
-	if slot_number > 0:
-		var ns := str(slot_number)
-		var nfs := int(clampf(r.size.x * 0.1, 14.0, 24.0))
-		var nw := fe.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
-		var nr := Rect2(r.end.x - r.size.x * WINDOW.position.x - nw - 14.0, r.position.y + r.size.y * WINDOW.position.y + 4.0, nw + 10.0, nfs + 6.0)
-		draw_rect(nr, Color(0.03, 0.05, 0.1, 0.85))
-		draw_string(fe, Vector2(nr.position.x + 5.0, nr.position.y + 3.0 + fe.get_ascent(nfs)), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, TsColors.GOLD)
 	# 閲覧中・選択中：明るい外枠
 	if state == &"on":
 		draw_rect(r.grow(2.0), TsColors.LIGHT, false, 3.0)
