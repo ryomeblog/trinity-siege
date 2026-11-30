@@ -15,6 +15,7 @@
   "px_m": 0.0040,
   "face_yaw": 15,
   "display_scale": 0.9,
+  "team_hue": [195, 30],
   "ground": [520, 985],
   "atlas_scale": 0.5,
   "bones": [
@@ -56,12 +57,12 @@
    {"name": "leg_r_lo", "front": "f_leg_r_lo", "back": "b_leg_r_lo", "bone": "leg_r_lo", "pivot": [489, 790], "at": [450, 848], "rot": 0, "scale": 0.7, "z": 28, "thick": 0.9},
    {"name": "arm_l_up", "front": "f_arm_l_up", "back": "b_arm_l_up", "bone": "arm_l_up", "pivot": [338, 560], "at": [610, 440], "rot": -38, "scale": 1.0, "z": -12, "thick": 0.7},
    {"name": "arm_l_lo", "front": "f_arm_l_lo", "back": "b_arm_l_lo", "bone": "arm_l_lo", "pivot": [700, 560], "at": [680, 530], "rot": -72, "scale": 0.8, "z": -6, "thick": 0.8},
-   {"name": "torso", "front": "f_torso", "back": "b_torso", "bone": "chest", "pivot": [124, 440], "at": [530, 540], "rot": 0, "scale": 1.15, "z": 0, "thick": 0.72},
+   {"name": "torso", "front": "f_torso", "back": "b_torso", "bone": "chest", "pivot": [124, 440], "at": [530, 540], "rot": 0, "scale": 1.15, "z": 0, "thick": 0.72, "team": true, "trim_dim": 0.25},
    {"name": "skirt", "front": "f_skirt", "back": "b_skirt", "bone": "skirt", "pivot": [378, 305], "at": [530, 548], "rot": 0, "scale": 1.4, "z": 36, "thick": 0.3},
    {"name": "head", "front": "f_head", "back": "b_head", "bone": "head", "pivot": [125, 230], "at": [540, 378], "rot": 0, "scale": 1.3, "z": 60, "thick": 0.78},
-   {"name": "hat", "front": "f_hat", "back": "b_hat", "bone": "hat", "pivot": [381, 215], "at": [560, 232], "rot": -4, "scale": 1.4, "z": 50, "thick": 0.7},
+   {"name": "hat", "front": "f_hat", "back": "b_hat", "bone": "hat", "pivot": [381, 215], "at": [560, 232], "rot": -4, "scale": 1.4, "width_scale": 1.15, "z": 50, "thick": 0.7},
    {"name": "arm_r_up", "front": "f_arm_r_up", "back": "b_arm_r_up", "bone": "arm_r_up", "pivot": [108, 560], "at": [460, 440], "rot": 26, "scale": 1.0, "z": 95, "thick": 0.7},
-   {"name": "staff", "front": "f_staff", "back": "b_staff", "bone": "wpn", "pivot": [908, 454], "at": [300, 465], "rot": -5, "scale": 0.92, "z": 100, "thick": 0.25},
+   {"name": "staff", "front": "f_staff", "back": "b_staff", "bone": "wpn", "pivot": [908, 454], "at": [300, 465], "rot": -5, "scale": 0.92, "z": 100, "thick": 0.25, "team": true},
    {"name": "arm_r_lo", "front": "f_arm_r_lo", "back": "b_arm_r_lo", "bone": "arm_r_lo", "pivot": [505, 560], "at": [390, 560], "rot": 136, "scale": 0.85, "z": 108, "thick": 0.8}
   ]
  }

@@ -52,6 +52,9 @@ var _ended: bool = false
 var _end_wait: float = 0.0
 var _preroll: float = 0.0
 var _hitstop: float = 0.0
+var _pending_heals: Dictionary = {}
+var _pending_downs: Array = []     # [実時間の期限, TowerView]：上部が落ちたら破壊数を更新
+var _fx_clock: float = 0.0
 var _slow: float = 0.0
 var _destroyed: Array[int] = [0, 0]
 var _sudden: bool = false
@@ -270,6 +273,8 @@ func play(res: BattleResult, inp: BattleInput, spd: int = 1, preroll: float = 0.
 	_release_units()
 	vfx.clear()
 	numbers.clear()
+	_pending_heals.clear()
+	_pending_downs.clear()
 	overlay.reset()
 	arena.set_sudden(false, true)
 	_group_heads.clear()
@@ -383,6 +388,8 @@ func seek(tick: int) -> void:
 	tick = clampi(tick, 0, result.ticks)
 	vfx.clear()
 	numbers.clear()
+	_pending_heals.clear()
+	_pending_downs.clear()
 	_timed.clear()
 	_clear_glows()
 	var st := _model.state_at(tick)
@@ -446,6 +453,8 @@ func _process(delta: float) -> void:
 
 ## 時間を進める（テストからも直接呼べる）。
 func advance(delta: float) -> void:
+	_fx_clock += delta
+	_run_downs(false)
 	if _hitstop > 0.0:
 		_hitstop -= delta
 		return
@@ -465,10 +474,12 @@ func advance(delta: float) -> void:
 		_run_timed()
 		_dispatch_until(int(_t), false)
 	_update_units(anim, fx)
+	_flush_heals(int(_t), _ended)
 	_update_glows()
 	if _ended:
 		_end_wait -= delta
 		if _end_wait <= 0.0 and _playing:
+			_run_downs(true)
 			_playing = false
 			finished.emit()
 
@@ -496,6 +507,7 @@ func _update_units(anim_dt: float, fx_dt: float) -> void:
 				vel = u.velocity_at(_t) if moving else Vector3.ZERO
 				u.play_base(&"walk" if moving else &"idle")
 		u.animate(_t, anim_dt, fx_dt, vel, moving)
+	UnitView.view_pass(_units.values(), get_viewport().get_camera_3d())
 
 
 func _dispatch_until(tick: int, silent: bool) -> void:
@@ -579,8 +591,8 @@ func _pre_attack(e: BattleEvent) -> void:
 	if _towers.has(e.s):
 		var tv: TowerView = _towers[e.s]
 		var side := tv.side
-		var flight := 3.0 if tv.kind != &"main" else 2.0
-		var charge_ticks := 5.0 if tv.kind == &"main" else (2.0 if tv.kind == &"center" else 3.0)
+		var flight := 3.0 if tv.kind == &"side" else 2.0
+		var charge_ticks := 2.4
 		var t_fire := ta - flight
 		_at(t_fire - charge_ticks, func() -> void:
 			tv.aim(_pos_at_tick(tgt0, ta), camera_sign())
@@ -593,7 +605,8 @@ func _pre_attack(e: BattleEvent) -> void:
 			if tv.kind == &"main":
 				vfx.spawn(&"main_beam", to, {"from": tv.top_position(), "to": to, "side": side})
 			else:
-				vfx.spawn(&"tower_shot", to, {"from": tv.top_position(), "to": to, "dur": _secs(ta - _t), "side": side})
+				vfx.spawn(&"tower_shot", to, {"from": tv.top_position(), "to": to, "dur": _secs(ta - _t),
+					"side": side, "burst": tv.kind == &"center"})
 			_se(&"tw_shot_magic" if _tower_magic(e.s) else &"tw_shot_phys"))
 		return
 	if not _units.has(e.s):
@@ -638,10 +651,7 @@ func _pre_attack(e: BattleEvent) -> void:
 		&"healer":
 			_at(ta - 3.0, func() -> void:
 				if u.alive:
-					vfx.spawn(&"heal_charge", u.position))
-			_at(ta, func() -> void:
-				if u.alive:
-					vfx.spawn(&"release_flash", _staff_tip(u), {"color": VfxLibrary.C_HEAL, "size": 0.8}))
+					vfx.spawn(&"heal_charge", _staff_tip(u)))
 		&"assassin":
 			if e.sk != 1:
 				_at(ta - 1.0, func() -> void:
@@ -803,15 +813,20 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 		&"hit":
 			_on_hit(e, silent)
 		&"heal":
-			var src_pos := _pos_of(e.s)
 			for i in e.tg.size():
 				var tg: String = e.tg[i]
 				if _units.has(tg):
 					var u2: UnitView = _units[tg]
+					var before := u2.hp
 					u2.set_hp(u2.hp + int(e.v[i]))
-					if not silent:
-						vfx.spawn(&"heal_pillar", u2.position, {"from": src_pos + Vector3(0, 2.4, 0)})
-						_number(_head_side(u2), int(e.v[i]), &"heal", tg, false)
+					var restored := u2.hp - before
+					if not silent and restored > 0:
+						var pos := u2.pos_at(float(e.t))
+						vfx.spawn(&"heal_pillar", world_of(pos.x, pos.y) + u2.jitter, {"height": _unit_h(u2)})
+						if _show_numbers:
+							_flush_heal(tg, e.t)
+							var batch: Vector2i = _pending_heals.get(tg, Vector2i(e.t + roundi(0.25 * TPS), 0))
+							_pending_heals[tg] = batch + Vector2i(0, restored)
 			if not silent:
 				_se(&"sw_heal")
 		&"tp_out":
@@ -848,13 +863,13 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 		&"tower_down":
 			if _towers.has(e.s):
 				var tv: TowerView = _towers[e.s]
-				# 破壊数は崩落の最初の衝撃（この瞬間）で更新する
 				_last_collapse = _clock
-				_destroyed[0 if tv.side == 1 else 1] += 1
-				tower_destroyed.emit(tv.side, tv.index)
 				if silent:
+					_count_down(tv)
 					tv.destroy()
 				else:
+					# 破壊数は上部が落ち切った瞬間に更新する（BATTLE_REVIEW_CR_3 #6）
+					_pending_downs.append([_fx_clock + TowerView.TOP_FALL / maxf(vfx.speed_scale, 0.01), tv])
 					tv.collapse()
 					if tv.index == 3:
 						vfx.spawn(&"main_collapse", tv.position, {"base": TowerView.BASE_D[tv.kind]})
@@ -946,7 +961,8 @@ func _on_hit(e: BattleEvent, silent: bool) -> void:
 		if not sd:
 			# 命中・着弾のコマに実時間 50ms の閃光（再生速度によらず見える）
 			vfx.spawn(&"impact_flash", pos + Vector3(0, _aim_height(tg), 0),
-				{"size": 1.6 if on_tower else 1.0, "color": VfxLibrary.C_MAGIC_HOT if src_unit == &"wizard" else Color(1, 0.97, 0.9)})
+				{"size": 1.6 if on_tower else 1.0, "color": VfxLibrary.C_MAGIC_HOT if src_unit == &"wizard"
+					else (VfxLibrary.C_WARM if src_unit in [&"guardian", &"assassin", &"slime"] else Color(1, 0.97, 0.9))})
 		if sd:
 			vfx.spawn(&"sudden_strike", pos)
 		elif e.sk == 1:
@@ -998,16 +1014,16 @@ func _micro_hitstop(d: float) -> void:
 
 
 ## 数字（BATTLE_REVIEW_CR_2）：通常の単発は HP の減少と局所の明滅で伝え、数字は出さない。
-## 出すのは 大きな一撃（再生速度で基準が上がる）・回復・決定打（その Tick に倒れた／壊れた）・奥義。
+## 出すのは大きな一撃（再生速度で基準が上がる）・決定打（その Tick に倒れた／壊れた）・奥義。
 ## 対象の斜め上（画面の右上）へ逃がし、同じ対象への 120ms 以内の数字は DamageNumbers が合算する。
 func _number(pos: Vector3, v: int, kind: StringName, key: String, finishing: bool) -> void:
 	if not _show_numbers:
 		return
 	var big_limit: int = [0, 250, 250, 300, 400][speed]
-	var show := kind == &"heal" or kind == &"special" or finishing or v >= big_limit
+	var show := kind == &"special" or finishing or v >= big_limit
 	if not show:
 		return
-	if finishing and kind != &"special" and kind != &"heal":
+	if finishing and kind != &"special":
 		kind = &"finish"
 	numbers.show_number(pos, v, kind, key)
 
@@ -1016,3 +1032,32 @@ func _number(pos: Vector3, v: int, kind: StringName, key: String, finishing: boo
 func _head_side(u: UnitView) -> Vector3:
 	var h := _unit_h(u)
 	return u.position + Vector3((0.2 * h + 0.45) * camera_sign(), 0.88 * h, 0)
+
+
+func _count_down(tv: TowerView) -> void:
+	_destroyed[0 if tv.side == 1 else 1] += 1
+	tower_destroyed.emit(tv.side, tv.index)
+
+
+func _run_downs(force: bool) -> void:
+	while not _pending_downs.is_empty() and (force or float(_pending_downs[0][0]) <= _fx_clock):
+		var it: Array = _pending_downs.pop_front()
+		_count_down(it[1])
+
+
+func _flush_heals(tick: int, force: bool) -> void:
+	for uid: String in _pending_heals.keys():
+		_flush_heal(uid, tick, force)
+
+
+func _flush_heal(uid: String, tick: int, force: bool = false) -> void:
+	if not _pending_heals.has(uid):
+		return
+	var batch: Vector2i = _pending_heals[uid]
+	if not force and tick < batch.x:
+		return
+	_pending_heals.erase(uid)
+	var u: UnitView = _units[uid]
+	# 回復の数字は最大 HP の 30% 以上だけ（橋で +180 が連発して見づらいため。BATTLE_REVIEW_CR_3 #5 の 10% から引き上げ）
+	if _show_numbers and u.alive and batch.y * 10 >= u.max_hp * 3:
+		numbers.show_number(_head_side(u), batch.y, &"heal", uid)

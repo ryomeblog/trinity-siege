@@ -24,6 +24,8 @@ var rest_local: Array[Vector2] = []     # 平面の静止位置（親の関節�
 var motions: Dictionary = {}            # name -> {frames, loop, impact, len, data: PackedFloat32Array}
 var rest_data: PackedFloat32Array        # 静止姿勢（重ねがけの差分の基準）
 var layer_mask: PackedByteArray = []     # 重ねがけを受ける骨
+var material_fade: ShaderMaterial        # 半透明版（同じパラメータ）
+static var _fade_shader: Shader
 var display_scale: float = 1.0           # 戦闘での表示倍率（rig.json model.display_scale）
 
 var _joint: Dictionary = {}             # name -> Vector2（組み立て座標）
@@ -103,6 +105,7 @@ func _build_mesh(id: String, m: Dictionary) -> void:
 	var uvs := PackedVector2Array()
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
+	var colors := PackedColorArray()
 	var idx := PackedInt32Array()
 	for pd: Dictionary in m["parts"]:
 		var pm: Mesh = load("res://assets/characters/%s/mesh/%s.obj" % [id, pd["name"]])
@@ -116,9 +119,11 @@ func _build_mesh(id: String, m: Dictionary) -> void:
 		var sc: float = float(pd.get("scale", 1.0))
 		var k := sc * px_m / MESH_UNIT
 		var flip := bool(pd.get("flip", false))
+		var width := k * float(pd.get("width_scale", 1.0))
+		var team_col := Color(1, 0, 0, 1) if bool(pd.get("team", false)) else Color(0, 0, 0, 1)
 		# パーツ → 骨の静止姿勢（モデル空間）
 		var off: Vector2 = (Vector2(at[0], at[1]) - _joint[bone])
-		var holder := Transform3D(Basis(Vector3(0, 0, 1), -deg_to_rad(float(pd.get("rot", 0.0)))).scaled_local(Vector3(-k if flip else k, k, k)),
+		var holder := Transform3D(Basis(Vector3(0, 0, 1), -deg_to_rad(float(pd.get("rot", 0.0)))).scaled_local(Vector3(-width if flip else width, k, k)),
 			Vector3(off.x * px_m, -off.y * px_m, float(pd.get("z", 0.0)) * px_m))
 		var shift := Vector3(-float(piv[0]) * MESH_UNIT, float(piv[1]) * MESH_UNIT, 0.0)
 		var xf := Transform3D(Basis(), _rest_global3(bone)) * holder * Transform3D(Basis(), shift)
@@ -136,6 +141,7 @@ func _build_mesh(id: String, m: Dictionary) -> void:
 				uvs.append(uv[i])
 				bones.append_array([bi, 0, 0, 0])
 				weights.append_array([1.0, 0.0, 0.0, 0.0])
+				colors.append(team_col)
 			if ii.is_empty():
 				for i in v.size():
 					ii.append(i)
@@ -152,6 +158,7 @@ func _build_mesh(id: String, m: Dictionary) -> void:
 	arr[Mesh.ARRAY_TEX_UV] = uvs
 	arr[Mesh.ARRAY_BONES] = bones
 	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_COLOR] = colors
 	arr[Mesh.ARRAY_INDEX] = idx
 	mesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -162,6 +169,17 @@ func _build_mesh(id: String, m: Dictionary) -> void:
 	material.shader = preload("res://view/battle/shaders/unit_toon.gdshader")
 	material.set_shader_parameter("atlas", load("res://assets/characters/%s/mesh/%s_atlas.png" % [id, id]))
 	material.set_shader_parameter("noise", VfxLibrary.tex("noise_tile"))
+	var th: Array = m.get("team_hue", [])
+	if th.size() == 2:
+		material.set_shader_parameter("team_hue", float(th[0]))
+		material.set_shader_parameter("team_hue_w", float(th[1]))
+	# 半透明版（味方に隠れた手前の味方を薄くする）。奥の面が透けないよう深度を先に書く
+	if _fade_shader == null:
+		var base: Shader = preload("res://view/battle/shaders/unit_toon.gdshader")
+		_fade_shader = Shader.new()
+		_fade_shader.code = base.code.replace("render_mode depth_draw_opaque,", "render_mode depth_prepass_alpha,").replace("// FADE", "ALPHA = fade;")
+	material_fade = material.duplicate()
+	material_fade.shader = _fade_shader
 
 
 ## Skeleton3D を作る（骨の名前・親・静止姿勢）。

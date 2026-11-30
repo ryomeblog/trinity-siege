@@ -106,8 +106,8 @@ func set_sudden(on: bool, animate: bool = true) -> void:
 func main_flash() -> void:
 	var tw := create_tween()
 	_flash.color.a = 0.0
-	tw.tween_property(_flash, "color:a", 0.6, 0.04)
-	tw.tween_interval(0.06)
+	tw.tween_property(_flash, "color:a", 0.6, 0.03)
+	tw.tween_interval(0.05)   # 白のピーク 約 80ms（BATTLE_REVIEW_CR_3 #6）
 	tw.tween_property(_flash, "color:a", 0.0, 0.25)
 
 

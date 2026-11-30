@@ -15,7 +15,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = texture(tex, wpos.xz / tile_m).rgb * tint.rgb;
+	// 岩肌の細部コントラストを 30% 落とす（BATTLE_REVIEW_CR_3 #9）
+	vec3 raw = texture(tex, wpos.xz / tile_m).rgb;
+	vec3 avg = textureLod(tex, wpos.xz / tile_m, 10.0).rgb;
+	vec3 c = (avg + (raw - avg) * 0.7) * tint.rgb;
 	float d = max(abs(wpos.x) - 11.0, 0.0) + max(abs(wpos.z) - 19.0, 0.0);
 	c *= mix(1.0, 0.7, smoothstep(0.0, 14.0, d));
 	ALBEDO = c;

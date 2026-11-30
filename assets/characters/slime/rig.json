@@ -6,9 +6,10 @@
  },
  "model": {
   "ref": "docs/art/characters/slime_battle_front.png",
-  "px_m": 0.0019,
+  "px_m": 0.0028,
   "face_yaw": 0,
   "head_m": 0.2,
+  "team_hue": [210, 28],
   "ground": [510, 890],
   "atlas_scale": 0.3,
   "bones": [
@@ -16,7 +17,7 @@
    {"name": "face", "parent": "body", "joint": [470, 620]}
   ],
   "parts": [
-   {"name": "body", "front": "f_body", "back": "b_body", "bone": "body", "pivot": [510, 665], "at": [510, 890], "rot": 0, "scale": 1.0, "z": 0, "thick": 0.55},
+   {"name": "body", "front": "f_body", "back": "b_body", "bone": "body", "pivot": [510, 665], "at": [510, 890], "rot": 0, "scale": 1.0, "z": 0, "thick": 0.55, "team": true},
    {"name": "eye_l", "front": "f_eye_l", "back": "f_eye_l", "bone": "face", "pivot": [243, 845], "at": [345, 640], "rot": 0, "scale": 1.0, "z": 150, "thick": 0.25},
    {"name": "eye_r", "front": "f_eye_r", "back": "f_eye_r", "bone": "face", "pivot": [780, 845], "at": [595, 645], "rot": 0, "scale": 1.0, "z": 150, "thick": 0.25},
    {"name": "gem", "front": "f_gem", "back": "f_gem", "bone": "face", "pivot": [510, 850], "at": [508, 485], "rot": 0, "scale": 1.0, "z": 160, "thick": 0.3}

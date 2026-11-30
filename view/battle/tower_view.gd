@@ -21,7 +21,12 @@ const BAR_H := 0.3     # 画面高 800px で約 4.5px
 ## メイン＝浮遊する三角炉心（段階的に光を溜めて放つ）。DESIGN_REVIEW_CR §3「タワー3種と破壊」。
 const CORE := {&"side": ["side_sight", 0.93, 1.9, 0.0], &"center": ["center_rotor", 0.78, 2.3, 0.0], &"main": ["core_main", 1.02, 2.6, 0.14]}
 const BASE_D := {&"side": 3.4, &"center": 3.6, &"main": 5.2}
-const COLLAPSE_TIME := 1.15
+## 崩壊（BATTLE_REVIEW_CR_3 #6）：80ms の閃光 → 300ms で上部が落ちる → 瓦礫（ラウンド終了まで残る）。
+const FLASH_TIME := 0.08
+const FALL_TIME := 0.3
+const COLLAPSE_TIME := FLASH_TIME + FALL_TIME + 0.02
+## 上部が落ち切る時刻（破壊数はこの瞬間に更新する）
+const TOP_FALL := FLASH_TIME + FALL_TIME
 
 static var _materials: Dictionary = {}
 static var _noise: Texture2D
@@ -310,9 +315,12 @@ func tick(dt: float) -> void:
 		flicker = 0.55 + 0.45 * absf(sin(_clock * 13.0 + sin(_clock * 3.1) * 4.0))
 	var cpos := Vector3(0, h * float(cs[1]), 0.05)
 	_face = move_toward(_face, _aim, dt * 10.0)
+	# 発射の反動：照準器・炉心を 6° はね上げる（BATTLE_REVIEW_CR_3 #6。ビルボードなので spin で回す）
+	var recoil := deg_to_rad(6.0) * kick * _aim
 	match kind:
 		&"side":
 			core.set_instance_shader_parameter("flip", _face)
+			core.set_instance_shader_parameter("spin", recoil)
 			cpos.x -= _aim * 0.25 * kick * kick
 			core.offset = Vector2(0, 0)
 		&"center":
@@ -322,10 +330,11 @@ func tick(dt: float) -> void:
 				if k >= 1.0:
 					_spin = fmod(_spin_to, TAU)
 					_spin_to = _spin
-			core.set_instance_shader_parameter("spin", _spin)
+			core.set_instance_shader_parameter("spin", _spin + recoil)
 			cpos.y -= 0.08 * kick
 		_:
 			cpos.y += sin(_clock * 1.8) * float(cs[3]) + 0.25 * ch
+			core.set_instance_shader_parameter("spin", recoil)
 	core.position = cpos
 	core.scale = Vector3(1.0, Y_COMP, 1.0) * (1.0 + ch * 0.12 + kick * 0.1)
 	core.set_instance_shader_parameter("glow", (0.45 + 0.2 * sin(_clock * 2.6) + ch * 2.0 + kick * 2.5) * flicker)
@@ -343,23 +352,30 @@ func tick(dt: float) -> void:
 	# 崩壊
 	if _collapse >= 0.0:
 		_collapse += dt
-		var k := _collapse / COLLAPSE_TIME
-		var shake := 0.08 * (1.0 - k) if k < 0.85 else 0.0
-		if k < 0.3:
-			var k1 := k / 0.3
-			sprite.set_instance_shader_parameter("crack", k1)
-			sprite.set_instance_shader_parameter("flash", k1 * 0.3)
-			core.set_instance_shader_parameter("glow", 2.0 + k1 * 4.0)
-			core.scale = Vector3(1.0, Y_COMP, 1.0) * (1.0 + k1 * 0.4)
-			sprite.position = Vector3(sin(_collapse * 70.0) * shake, 0, 0)
-		elif k < 0.85:
-			core.visible = false
+		var c := _collapse
+		if c < FLASH_TIME:
+			var k1 := c / FLASH_TIME
+			sprite.set_instance_shader_parameter("crack", k1 * 0.45)
+			sprite.set_instance_shader_parameter("flash", 0.55 * (1.0 - k1 * 0.5))
+			core.set_instance_shader_parameter("glow", 3.0 + k1 * 3.0)
+			core.scale = Vector3(1.0, Y_COMP, 1.0) * (1.0 + k1 * 0.3)
+			sprite.position = Vector3(sin(c * 90.0) * 0.08, 0, 0)
+		elif c < TOP_FALL:
+			var k2 := (c - FLASH_TIME) / FALL_TIME
+			var e := k2 * k2
+			# 炉心・照準器は先に落ち、本体の上部が地面へ沈む（地面より下は描かない）
+			core.position.y -= h * 0.9 * e
+			core.set_instance_shader_parameter("glow", 2.0 * (1.0 - k2))
 			halo.visible = false
-			var k2 := (k - 0.3) / 0.55
-			sprite.set_instance_shader_parameter("crack", 1.0 - k2 * 0.5)
+			if k2 > 0.7:
+				core.visible = false
+			sprite.set_instance_shader_parameter("crack", 0.45 * (1.0 - k2))
+			sprite.set_instance_shader_parameter("flash", 0.0)
 			sprite.set_instance_shader_parameter("clip_y", 0.0)
-			sprite.position = Vector3(sin(_collapse * 60.0) * shake, -h * 0.75 * k2 * k2, 0)
-			sprite.scale = Vector3(1.0 + k2 * 0.06, Y_COMP * (1.0 - k2 * 0.12), 1)
+			sprite.position = Vector3(sin(c * 60.0) * 0.06 * (1.0 - k2), -h * 0.8 * e, 0)
+			sprite.scale = Vector3(1.0 + k2 * 0.05, Y_COMP * (1.0 - k2 * 0.1), 1)
+		elif c < COLLAPSE_TIME:
+			pass
 		else:
 			_collapse = -1.0
 			_state = &""

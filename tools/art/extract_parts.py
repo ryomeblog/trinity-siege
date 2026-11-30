@@ -7,6 +7,7 @@
 - アルファの連結成分（少し膨張させて髪の房などの小片をまとめる）を 1 パーツとみなす。
 - rig.json の images[name] = [sheet, x, y]：そのシート座標を含む成分を name として書き出す。
   点を複数並べると（[sheet, x, y, x2, y2, ...]）それらの成分を 1 枚に合成する。
+  末尾に "crop", x0, y0, x1, y1 を付けると、その矩形の中だけを切り出す（杖頭だけ別パーツにする等）。
 - 出力：assets/characters/<id>/rig/<name>.png（成分の外接矩形＋余白 4px）と
   rig/parts.json（name → {size:[w,h], origin:[x,y] = シート上の左上}）。
 - シートが MAGENTA 背景（codex 生成の生画像）の場合は #FF00FF からの色距離で透過にしてから使う（紫の衣装を残す）。
@@ -101,7 +102,12 @@ def extract(uid):
     os.makedirs(outdir, exist_ok=True)
     meta = {}
     for pname in rig["images"]:
-        pick = rig["images"][pname]
+        pick = list(rig["images"][pname])
+        crop = None
+        if "crop" in pick:   # [..., "crop", x0, y0, x1, y1]：成分のうちこのシート矩形だけを切り出す
+            ci = pick.index("crop")
+            crop = [int(v) for v in pick[ci + 1:ci + 5]]
+            pick = pick[:ci]
         sname = pick[0]
         im, lab = sheets[sname]
         ids = set()
@@ -111,6 +117,10 @@ def extract(uid):
                 raise SystemExit("%s/%s: pick (%s,%s) is empty" % (uid, pname, pick[k], pick[k + 1]))
             ids.add(v)
         sel = np.isin(lab, list(ids))
+        if crop:
+            box = np.zeros_like(sel)
+            box[crop[1]:crop[3], crop[0]:crop[2]] = True
+            sel &= box
         ys, xs = np.nonzero(sel)
         l, t = max(0, xs.min() - PAD), max(0, ys.min() - PAD)
         r, b = min(im.width, xs.max() + 1 + PAD), min(im.height, ys.max() + 1 + PAD)

@@ -11,8 +11,8 @@ extends RefCounted
 ## [{name, len(秒), loop, impact(秒)?}]。名前は既存シート（IMPLEMENTATION_PLAN §5.2）に合わせる。
 static func list(u: String) -> Array:
 	var common := [
-		{"name": "hit", "len": 8.0 / 60.0, "loop": false},
-		{"name": "hit_heavy", "len": 12.0 / 60.0, "loop": false},
+		{"name": "hit", "len": 6.0 / 60.0, "loop": false},
+		{"name": "hit_heavy", "len": 10.0 / 60.0, "loop": false},
 		{"name": "spawn", "len": 15.0 / 60.0, "loop": false},
 		{"name": "death", "len": 0.3, "loop": false},
 	]
@@ -485,8 +485,9 @@ static func _override(u: String, m: String, t: float, L: float) -> Dictionary:
 ## 被弾：軽 = 2F で肩 7°・上体 0.025H 引き、8F で戻る。重 = 3F で 14°・0.06H、12F で戻る。
 ## 上半身にだけ重ねて使う（UnitView のレイヤー）。
 static func _hit(u: String, heavy: bool, t: float, H: float) -> Dictionary:
+	# BATTLE_REVIEW_CR_3 #4：重い打撃は胴 8〜12° を 100〜140ms で戻す、通常は 3〜5° を 60〜80ms
 	var t1 := (3.0 if heavy else 2.0) * F
-	var t2 := (12.0 if heavy else 8.0) * F
+	var t2 := (7.5 if heavy else 4.2) * F
 	var k := 2.0 if heavy else 1.0
 	if u == "slime":
 		return add_tracks({}, {
@@ -496,7 +497,7 @@ static func _hit(u: String, heavy: bool, t: float, H: float) -> Dictionary:
 			"face.sy": [[0.0, 1.0], [t1, 0.4, "o"], [t2, 1.0, "io"]],
 		}, t)
 	var tr := {
-		"chest.r": [[0.0, 0.0], [t1, -7.0 * k, "o"], [t2, 0.0, "ob"]],
+		"chest.r": [[0.0, 0.0], [t1, -10.0 if heavy else -4.0, "o"], [t2, 0.0, "ob"]],
 		"chest.x": [[0.0, 0.0], [t1, -(0.025 if not heavy else 0.06) * H, "o"], [t2, 0.0, "io"]],
 		"head.r": [[0.0, 0.0], [t1 + F, -5.0 * k, "o"], [t2 + 2.0 * F, 0.0, "ob"]],
 	}

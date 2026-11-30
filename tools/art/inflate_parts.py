@@ -13,6 +13,7 @@
 - 座標：1 シート px = 0.01（メッシュ単位）、x 右・y 上・z 手前。原点はパーツ画のシート座標 (0,0)。
   リグ（view/battle/unit3d）が pivot を引いて置く。法線は奥行きの勾配から求めて滑らかにする。
 - 輪郭は描画時にアルファで切る（alpha scissor）。格子はシルエットより少し広く取る。
+- parts[].trim_dim（0〜1）：そのパーツの金縁の輝度を下げる（BATTLE_REVIEW_CR_3：胴の細い金縁 −25%）。
 """
 import json, math, os, sys
 import numpy as np
@@ -41,6 +42,18 @@ def fill_rgb(img, mask):
     table = np.zeros((lab.max() + 1, 3), np.float32)
     table[lab[ys, xs]] = img[ys, xs, :3]
     return table[lab]
+
+
+def dim_gold(img, amount):
+    """金色の縁（色相 35〜60°・彩度と明度が高い画素）の輝度を amount だけ下げる（細い金縁が光りすぎないように）。"""
+    rgb = img[..., :3].clip(0, 255).astype(np.uint8)
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    h, sat, v = hsv[..., 0] * 2.0, hsv[..., 1] / 255.0, hsv[..., 2] / 255.0
+    m = ((h >= 35) & (h <= 60) & (sat > 0.35) & (v > 0.55)).astype(np.float32)
+    m = cv2.GaussianBlur(m, (3, 3), 0)
+    out = img.copy()
+    out[..., :3] = img[..., :3] * (1.0 - amount * m[..., None])
+    return out
 
 
 def aligned_back(front, back):
@@ -182,10 +195,14 @@ def run(uid):
     fronts = {}
     for p in model["parts"]:
         f = load(cdir, p["front"])
+        if p.get("trim_dim"):
+            f = dim_gold(f, float(p["trim_dim"]))
         fronts[p["name"]] = f
         imgs.append((p["name"] + "/f", np.dstack([fill_rgb(f, f[..., 3] > 127), f[..., 3]])))
         if p.get("back"):
             b = aligned_back(f, load(cdir, p["back"]))
+            if p.get("trim_dim"):
+                b = dim_gold(b, float(p["trim_dim"]))
         else:
             b = f[:, ::-1].copy()
             b = b[:, ::-1]

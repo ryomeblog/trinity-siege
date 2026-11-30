@@ -12,7 +12,7 @@ uniform vec4 enemy : source_color = vec4(1.0, 0.239, 0.369, 1.0);
 uniform vec4 sudden_col : source_color = vec4(0.75, 0.05, 0.12, 1.0);
 uniform float sudden = 0.0;
 uniform float brightness = 1.0;
-uniform vec4 blue_grey : source_color = vec4(0.47, 0.52, 0.6, 1.0);
+uniform vec4 blue_grey : source_color = vec4(0.314, 0.341, 0.4, 1.0);   // #505766（BATTLE_REVIEW_CR_3 #9）
 varying vec3 wpos;
 
 void vertex() {
@@ -29,7 +29,7 @@ void fragment() {
 	vec3 avg = textureLod(meadow, w / meadow_m, 10.0).rgb;
 	g = avg + (g - avg) * 0.5;
 	float gl = dot(g, vec3(0.299, 0.587, 0.114));
-	g = mix(g, blue_grey.rgb * gl / dot(blue_grey.rgb, vec3(0.299, 0.587, 0.114)), 0.55);
+	g = mix(g, blue_grey.rgb * gl / dot(blue_grey.rgb, vec3(0.299, 0.587, 0.114)), 0.9);
 	vec3 col = g * (0.9 + big * 0.2) * brightness;
 	vec3 tc = w.y > 0.0 ? ally.rgb : enemy.rgb;
 	float end_w = smoothstep(9.0, 17.0, abs(w.y));

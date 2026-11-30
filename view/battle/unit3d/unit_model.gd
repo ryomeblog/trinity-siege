@@ -78,3 +78,11 @@ func set_dissolve(d: float) -> void:
 
 func set_tint(c: Color) -> void:
 	mesh_inst.set_instance_shader_parameter("tint", c)
+
+
+## 不透明度（1 = 不透明）。1 未満のときだけ半透明版のマテリアルに替える。
+func set_fade(a: float) -> void:
+	var want: Material = rig.material if a >= 0.999 else rig.material_fade
+	if mesh_inst.material_override != want:
+		mesh_inst.material_override = want
+	mesh_inst.set_instance_shader_parameter("fade", a)

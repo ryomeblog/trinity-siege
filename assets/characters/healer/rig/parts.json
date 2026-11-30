@@ -1,4 +1,26 @@
 {
+ "b_staff_head": {
+  "size": [
+   209,
+   285
+  ],
+  "origin": [
+   814,
+   19
+  ],
+  "sheet": "back"
+ },
+ "f_staff_head": {
+  "size": [
+   208,
+   285
+  ],
+  "origin": [
+   815,
+   19
+  ],
+  "sheet": "front"
+ },
  "f_head": {
   "size": [
    284,

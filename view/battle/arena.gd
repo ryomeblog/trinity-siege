@@ -22,7 +22,7 @@ const LOW := -1.4                         # 外周の地面の高さ
 const PATH_W := 2.6
 ## 明るさ（BATTLE_REVIEW_CR_2：グレースケールで 外周 20–32、川 36–48、地面 55–68、道 85–105、橋 110–125）。
 ## 実測して合わせた値（.cache/shots の静止画をグレースケールで確認）。
-const LUM := {"ground": 3.1, "path": 1.0, "bridge": 1.3, "bank": 1.0, "wall_top": 0.9, "wall_side": 0.5, "river": 1.9}
+const LUM := {"ground": 5.4, "path": 1.25, "bridge": 1.45, "bank": 1.0, "wall_top": 0.9, "wall_side": 0.5, "river": 1.9}
 const LINK_W := 1.5
 const BANK_W := 0.75
 ## 長さ（z 方向）× 画像の幅。橋の床は画像の縦 38%。

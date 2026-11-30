@@ -107,6 +107,12 @@ var _layer: StringName = &""     # 重ねがけ中のモーション（被弾）
 var _layer_t: float = 0.0
 var _layer_w: float = 1.0
 var _bar_hot: float = 0.0        # 被弾直後は HP バーを出す（秒）
+var _fade: float = 1.0           # 味方を隠しているときの不透明度（3D）
+var _fade_target: float = 1.0
+var _bar_block: bool = false     # HP バーが前列のバーと重なって隠れる
+var marker: MeshInstance3D       # 足元の陣営マーカー（3D は常時）
+static var _marker_mats: Dictionary = {}
+static var _marker_mesh: QuadMesh
 
 # 軌跡（tick, x, y, jump）
 var _tt: PackedInt32Array = []
@@ -173,6 +179,27 @@ func setup(uid_: String, d: UnitDef, side_: int, front_: bool) -> void:
 		_yaw = _model_yaw(_yaw_dir)
 	if model != null:
 		model.visible = _rig != null
+	if _rig != null:
+		if marker == null:
+			marker = MeshInstance3D.new()
+			if _marker_mesh == null:
+				_marker_mesh = QuadMesh.new()
+				_marker_mesh.size = Vector2(1, 1)
+			marker.mesh = _marker_mesh
+			marker.rotation = Vector3(-PI / 2.0, 0, 0)
+			marker.position = Vector3(0, 0.06, 0)
+			marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(marker)
+		marker.material_override = _marker_material(side)
+		var ms := (0.95 if unit_id == &"slime" else 1.5) * _rig.display_scale
+		marker.scale = Vector3(ms, ms, 1)
+	if marker != null:
+		marker.visible = _rig != null
+	_fade = 1.0
+	_fade_target = 1.0
+	_bar_block = false
+	if model != null and _rig != null:
+		model.set_fade(1.0)
 	_facing = &""
 	_apply_sheet()
 	bar.material_override = _bar_material(side)
@@ -271,6 +298,21 @@ static func _material(tex: Texture2D, s: int) -> ShaderMaterial:
 	return _materials[key]
 
 
+## 足元の陣営マーカー（陣営色の細い輪。前列の足元を常に読めるように）。
+static func _marker_material(s: int) -> StandardMaterial3D:
+	if not _marker_mats.has(s):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = VfxLibrary.tex("sigil_ring")
+		var c: Color = TsColors.ALLY if s == 0 else TsColors.ENEMY
+		m.albedo_color = Color(c.r, c.g, c.b, 0.7)
+		m.render_priority = -1
+		m.no_depth_test = false
+		_marker_mats[s] = m
+	return _marker_mats[s]
+
+
 static func _bar_material(s: int) -> ShaderMaterial:
 	if not _bar_materials.has(s):
 		var m := ShaderMaterial.new()
@@ -360,9 +402,9 @@ func set_hp(v: int) -> void:
 func _update_bar() -> void:
 	var r := float(hp) / float(maxi(1, max_hp))
 	bar.set_instance_shader_parameter("ratio", r)
-	# 重なりを減らす：残り 50% 未満か、直近に被弾したときだけ出す（3D ユニット）
-	var hot := _rig == null or r < 0.5 or _bar_hot > 0.0
-	bar.visible = alive and hp < max_hp and hp > 0 and not _hidden_tp and hot
+	# 重なりを減らす：残り 35% 以下か、直近に被弾したときだけ出す
+	var hot := r <= 0.35 or _bar_hot > 0.0
+	bar.visible = alive and hp < max_hp and hp > 0 and not _hidden_tp and hot and not _bar_block
 
 
 func flash() -> void:
@@ -378,13 +420,13 @@ func hit_react(from: Vector3, power: float = 1.0) -> void:
 		_kb = d.normalized() * 0.2 * minf(power, 2.5)
 		_kb_t = 0.16
 	_hit_sq = minf(1.0, 0.6 * power)
+	_bar_hot = 0.6
+	_update_bar()
 	if _rig != null:
 		_hit_sq *= 0.3
-		_bar_hot = 1.6
-		_update_bar()
 		if alive:
 			# 軽・重の 2 段。上半身にだけ重ねる（足の接地や攻撃の姿勢は保つ）。後ろから当たったら前へのける
-			var heavy := power >= 1.8 and _rig.has_motion(&"hit_heavy")
+			var heavy := power >= 1.3 and _rig.has_motion(&"hit_heavy")   # 奥義（2.5）と大ダメージ（1.4）
 			_layer = &"hit_heavy" if heavy else &"hit"
 			_layer_t = 0.0
 			var fwd := Vector3(sin(_yaw + _rig.face_yaw), 0, cos(_yaw + _rig.face_yaw))
@@ -672,7 +714,7 @@ func animate(t: float, dt_anim: float, dt_fx: float, vel: Vector3, moving: bool)
 	var air := clampf(off.y / 3.0, 0.0, 1.0)
 	var sw: float = float(_style[3]) * (1.0 - air * 0.5) * (0.4 + shadow_k * 0.6)
 	shadow.scale = Vector3(sw * sx, sw * 0.6, 1)
-	shadow.set_instance_shader_parameter("strength", 0.55 * shadow_k * (1.0 - air * 0.6) * (1.0 - dis) * _hop_shadow())
+	shadow.set_instance_shader_parameter("strength", (0.36 if _rig != null else 0.55) * shadow_k * (1.0 - air * 0.6) * (1.0 - dis) * _hop_shadow())
 	if _rig != null:
 		_model_update(t, dt_fx, vel, moving, sx, sy, dis)
 	# ---- シートのコマ（3D は骨のモーション）
@@ -720,6 +762,12 @@ func _model_update(t: float, dt_fx: float, vel: Vector3, moving: bool, sx: float
 	model.visible = sprite.visible
 	model.set_flash(_flash)
 	model.set_dissolve(dis)
+	if marker != null:
+		marker.visible = alive and sprite.visible and _drop_wait <= 0.0
+	# 隠している味方がいれば 70ms で 65% へ（view_pass が _fade_target を決める）
+	if not is_equal_approx(_fade, _fade_target):
+		_fade = move_toward(_fade, _fade_target, dt_fx * (0.35 / 0.07))
+		model.set_fade(_fade)
 	if _layer != &"":
 		_layer_t += dt_fx
 		if _layer_t >= _rig.motion_len(_layer):
@@ -818,3 +866,73 @@ func _update_frame() -> void:
 	if f != _frame:
 		_frame = f
 		sprite.region_rect = _sheet.region(_motion, f)
+
+
+
+# ---------------------------------------------------------------- 画面上の重なり（BATTLE_REVIEW_CR_3 #1）
+
+## 全ユニットの画面上の重なりを 1 フレームに 1 回まとめて決める（BattleView から呼ぶ）。
+## ・同じ陣営のモデルが前列の味方の胴を 35% 以上隠したら、隠している側（カメラに近い方）を 65% の不透明度へ。
+## ・HP バーが重なったら前列（敵陣に近い方）のバーを優先し、後ろのバーを隠す。
+static func view_pass(units: Array, cam: Camera3D) -> void:
+	if cam == null:
+		return
+	var list: Array = []
+	for u: UnitView in units:
+		if u._rig == null or not u.visible or not u.alive or u._hidden_tp:
+			if u._rig != null:
+				u._fade_target = 1.0
+			continue
+		var h := u._bar_height() - 0.3
+		var foot := cam.unproject_position(u.global_position)
+		var top := cam.unproject_position(u.global_position + Vector3(0, h, 0))
+		var hp := absf(foot.y - top.y)
+		var w := hp * 0.42
+		var full := Rect2(foot.x - w * 0.5, top.y, w, hp)
+		var torso := Rect2(foot.x - w * 0.3, top.y + hp * 0.3, w * 0.6, hp * 0.35)
+		var bar_c := cam.unproject_position(u.bar.global_position)
+		var bw := hp * 0.5
+		var bar := Rect2(bar_c.x - bw * 0.5, bar_c.y - 4.0, bw, 8.0)
+		var depth := cam.global_transform.basis.z.dot(u.global_position - cam.global_position)   # 大きいほどカメラに近い（負の値）
+		var adv := -u.global_position.z if u.side == 0 else u.global_position.z               # 敵陣へ進んでいる量
+		list.append([u, full, torso, bar, depth, adv])
+	for e: Array in list:
+		(e[0] as UnitView)._fade_target = 1.0
+	for a: Array in list:
+		var ta: Rect2 = a[2]
+		var area := ta.get_area()
+		if area <= 0.0:
+			continue
+		for b: Array in list:
+			if a == b or (a[0] as UnitView).side != (b[0] as UnitView).side:
+				continue
+			if float(b[4]) <= float(a[4]):
+				continue   # b がカメラから遠い（隠していない）
+			var ov := (b[1] as Rect2).intersection(ta).get_area()
+			if ov / area >= 0.35:
+				(b[0] as UnitView)._fade_target = 0.65
+	# HP バー：見えているバー同士が重なったら前列を残す
+	var shown: Array = []
+	for e: Array in list:
+		var u: UnitView = e[0]
+		var was := u._bar_block
+		u._bar_block = false
+		if was:
+			u._update_bar()
+		if u.bar.visible:
+			shown.append(e)
+	shown.sort_custom(func(x: Array, y: Array) -> bool: return float(x[5]) > float(y[5]))
+	var kept: Array[Rect2] = []
+	for e: Array in shown:
+		var r: Rect2 = e[3]
+		var hit := false
+		for k: Rect2 in kept:
+			if k.intersects(r):
+				hit = true
+				break
+		if hit:
+			var u2: UnitView = e[0]
+			u2._bar_block = true
+			u2._update_bar()
+		else:
+			kept.append(r)

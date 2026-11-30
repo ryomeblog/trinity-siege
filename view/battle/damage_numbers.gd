@@ -21,7 +21,7 @@ const PIXEL := 0.03
 const STYLES := {
 	&"phys": [Color("#FFF4E0"), 36],
 	&"magic": [Color("#D3C2FF"), 36],
-	&"heal": [Color("#8BF0BE"), 36],
+	&"heal": [Color("#69DCA8"), 28],
 	&"special": [Color("#FFD36E"), 44],
 	&"tower": [Color("#FFF4E0"), 36],
 	&"finish": [Color("#FFC861"), 40],
