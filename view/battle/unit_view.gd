@@ -103,6 +103,10 @@ var model: UnitModel
 var _rig: UnitRig
 var _yaw: float = 0.0
 var _yaw_dir: Vector3 = Vector3(0, 0, -1)
+var _layer: StringName = &""     # 重ねがけ中のモーション（被弾）
+var _layer_t: float = 0.0
+var _layer_w: float = 1.0
+var _bar_hot: float = 0.0        # 被弾直後は HP バーを出す（秒）
 
 # 軌跡（tick, x, y, jump）
 var _tt: PackedInt32Array = []
@@ -189,6 +193,8 @@ func setup(uid_: String, d: UnitDef, side_: int, front_: bool) -> void:
 
 ## 演出の状態を全部戻す（シーク・再利用時）。
 func reset_fx() -> void:
+	_layer = &""
+	_bar_hot = 0.0
 	_drop_wait = -1.0
 	_drop_t = -1.0
 	_land_t = 10.0
@@ -223,7 +229,7 @@ func _bar_height() -> float:
 	if _rig != null:
 		var cb := _cam_back()
 		var pitch := atan2(cb.y, Vector2(cb.x, cb.z).length())
-		return _rig.height_m * UnitModel.MODEL_SCALE * UnitModel.y_comp(pitch) + 0.35
+		return _rig.height_m * UnitModel.MODEL_SCALE * _rig.display_scale * UnitModel.y_comp(pitch) + 0.3
 	return CELL_H * Y_COMP * (0.55 if unit_id == &"slime" else 0.82)
 
 
@@ -354,7 +360,9 @@ func set_hp(v: int) -> void:
 func _update_bar() -> void:
 	var r := float(hp) / float(maxi(1, max_hp))
 	bar.set_instance_shader_parameter("ratio", r)
-	bar.visible = alive and hp < max_hp and hp > 0 and not _hidden_tp
+	# 重なりを減らす：残り 50% 未満か、直近に被弾したときだけ出す（3D ユニット）
+	var hot := _rig == null or r < 0.5 or _bar_hot > 0.0
+	bar.visible = alive and hp < max_hp and hp > 0 and not _hidden_tp and hot
 
 
 func flash() -> void:
@@ -371,13 +379,25 @@ func hit_react(from: Vector3, power: float = 1.0) -> void:
 		_kb_t = 0.16
 	_hit_sq = minf(1.0, 0.6 * power)
 	if _rig != null:
-		_hit_sq *= 0.4
-		if alive and not _oneshot:
-			play_once(&"hit")
+		_hit_sq *= 0.3
+		_bar_hot = 1.6
+		_update_bar()
+		if alive:
+			# 軽・重の 2 段。上半身にだけ重ねる（足の接地や攻撃の姿勢は保つ）。後ろから当たったら前へのける
+			var heavy := power >= 1.8 and _rig.has_motion(&"hit_heavy")
+			_layer = &"hit_heavy" if heavy else &"hit"
+			_layer_t = 0.0
+			var fwd := Vector3(sin(_yaw + _rig.face_yaw), 0, cos(_yaw + _rig.face_yaw))
+			var push := d.normalized() if d.length() > 0.01 else -fwd
+			var dd := push.dot(fwd)
+			_layer_w = 1.0 if dd < 0.2 else -0.7
 
 
 ## 上から降ってくる（召喚）。delay 秒待ってから落ちる。
 func drop_in(delay: float) -> void:
+	if _rig != null:
+		# 同時に出る個体の見た目のピークを 0・2・4 コマ（60fps）ずらす
+		delay += [0.0, 0.033, 0.067][int(_seed * 3.0) % 3]
 	_drop_wait = delay
 	_drop_t = 0.0
 	body.position = Vector3(0, DROP_H, 0)
@@ -472,6 +492,7 @@ static func attack_motion(unit: StringName, special: bool) -> StringName:
 
 func die() -> void:
 	alive = false
+	_layer = &""
 	_update_bar()
 	play_once(&"death")
 	_dying = 0.0
@@ -612,11 +633,13 @@ func animate(t: float, dt_anim: float, dt_fx: float, vel: Vector3, moving: bool)
 				_land_t = 0.0
 				if on_land.is_valid():
 					on_land.call(self)
+				if _rig != null and alive and _rig.has_motion(&"spawn"):
+					play_once(&"spawn")
 	if _land_t < 0.45:
 		_land_t += dt_fx
 		var k3 := _land_t / 0.45
 		# 減衰する振動：最初に大きく潰れ、伸びて、落ち着く
-		sy *= 1.0 - 0.38 * exp(-k3 * 5.0) * cos(k3 * 11.0)
+		sy *= 1.0 - (0.0 if _rig != null else 0.38) * exp(-k3 * 5.0) * cos(k3 * 11.0)
 	# ---- 死亡（白飛び→縦に伸びて光の粒にほどける）
 	var alpha := 1.0
 	var dis := 0.0
@@ -628,11 +651,11 @@ func animate(t: float, dt_anim: float, dt_fx: float, vel: Vector3, moving: bool)
 		off.y += 0.35 * k4
 		if _rig != null:
 			# 3D：倒れるモーションを見せてから短く分解する
-			k4 = clampf((_dying - 0.4) / 0.3, 0.0, 1.0)
+			k4 = clampf((_dying - 0.12) / 0.16, 0.0, 1.0)
 			dis = k4
 			sy = 1.0
 			off.y = 0.0
-		if _dying > (0.72 if _rig != null else 0.5):
+		if _dying > (0.3 if _rig != null else 0.5):
 			visible = false
 			_dying = -1.0
 	# ---- 反映
@@ -649,14 +672,14 @@ func animate(t: float, dt_anim: float, dt_fx: float, vel: Vector3, moving: bool)
 	var air := clampf(off.y / 3.0, 0.0, 1.0)
 	var sw: float = float(_style[3]) * (1.0 - air * 0.5) * (0.4 + shadow_k * 0.6)
 	shadow.scale = Vector3(sw * sx, sw * 0.6, 1)
-	shadow.set_instance_shader_parameter("strength", 0.55 * shadow_k * (1.0 - air * 0.6) * (1.0 - dis))
+	shadow.set_instance_shader_parameter("strength", 0.55 * shadow_k * (1.0 - air * 0.6) * (1.0 - dis) * _hop_shadow())
 	if _rig != null:
 		_model_update(t, dt_fx, vel, moving, sx, sy, dis)
 	# ---- シートのコマ（3D は骨のモーション）
 	var rate := 1.0
 	if _rig != null and not _oneshot and _motion != &"idle" and _motion != &"victory":
 		# 歩幅と移動の速さを合わせる（足が地面を滑らないように）
-		var foot: float = float(_rig.motions.get(String(_motion), {}).get("foot", 0.0)) * _rig.px_m
+		var foot: float = float(_rig.motions.get(String(_motion), {}).get("foot", 0.0)) * _rig.px_m * UnitModel.MODEL_SCALE * _rig.display_scale
 		if foot > 0.0 and moving:
 			rate = clampf(Vector2(vel.x, vel.z).length() * TPS / foot, 0.6, 1.8)
 	_motion_t += dt_anim * rate
@@ -668,6 +691,19 @@ func animate(t: float, dt_anim: float, dt_fx: float, vel: Vector3, moving: bool)
 		else:
 			_motion_t = _dur(_motion) - 0.001
 	_update_frame()
+
+
+## スライムの跳ね：骨（body）が静止位置より上がった分だけ影を薄くする（頂点で 25% 薄く。MOTION_REVIEW_CR）。
+func _hop_shadow() -> float:
+	if unit_id != &"slime" or model == null or model.skel == null:
+		return 1.0
+	var sk: Skeleton3D = model.skel
+	var idx := sk.find_bone("body")
+	if idx < 0:
+		return 1.0
+	var lift := (sk.get_bone_global_pose(idx).origin.y - sk.get_bone_global_rest(idx).origin.y) * sk.global_transform.basis.y.length()
+	var h := maxf(0.5, bar.position.y * 0.92)
+	return 1.0 - 0.25 * clampf(lift / (0.14 * h), 0.0, 1.0)
 
 
 ## 3D：体の向き（移動・攻撃の方向へ回す。真横は避ける）・伸縮・シェーダー値。
@@ -684,6 +720,14 @@ func _model_update(t: float, dt_fx: float, vel: Vector3, moving: bool, sx: float
 	model.visible = sprite.visible
 	model.set_flash(_flash)
 	model.set_dissolve(dis)
+	if _layer != &"":
+		_layer_t += dt_fx
+		if _layer_t >= _rig.motion_len(_layer):
+			_layer = &""
+	if _bar_hot > 0.0:
+		_bar_hot -= dt_fx
+		if _bar_hot <= 0.0:
+			_update_bar()
 
 
 ## カメラの basis.z（カメラの方へ向かう単位ベクトル）。カメラが無いときは戦闘カメラの既定の俯角。
@@ -757,7 +801,11 @@ func _attack_pose(ph: float) -> Vector3:
 
 func _update_frame() -> void:
 	if _rig != null:
-		model.pose(_motion, _motion_t)
+		var tt := _motion_t
+		if not _oneshot:
+			# 個体ごとに周期の 0〜25% ずらして足運びが揃いすぎないように
+			tt += _seed * 0.25 * _dur(_motion)
+		model.pose(_motion, tt, _layer, _layer_t, _layer_w)
 		return
 	if _sheet == null or _sheet.texture == null:
 		return

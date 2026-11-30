@@ -7,7 +7,7 @@ extends RefCounted
 
 const MOTION_FPS := 30.0
 const MESH_UNIT := 0.01      # inflate_parts.py のメッシュ単位（1 シート px）
-const CH := 5                # 骨 1 本あたりの値：x, y, rot(rad), sx, sy
+const CH := 7                # 骨 1 本あたりの値：x, y, rot(rad), sx, sy, z（px・手前が +）, ry（rad・縦軸のねじり）
 
 static var _cache: Dictionary = {}
 
@@ -22,6 +22,9 @@ var bone_names: PackedStringArray = []
 var bone_parent: PackedInt32Array = []
 var rest_local: Array[Vector2] = []     # 平面の静止位置（親の関節からの px）
 var motions: Dictionary = {}            # name -> {frames, loop, impact, len, data: PackedFloat32Array}
+var rest_data: PackedFloat32Array        # 静止姿勢（重ねがけの差分の基準）
+var layer_mask: PackedByteArray = []     # 重ねがけを受ける骨
+var display_scale: float = 1.0           # 戦闘での表示倍率（rig.json model.display_scale）
 
 var _joint: Dictionary = {}             # name -> Vector2（組み立て座標）
 var _index: Dictionary = {}
@@ -53,6 +56,7 @@ static func has_rig(id: StringName) -> bool:
 func _build(id: String, m: Dictionary) -> void:
 	unit_id = id
 	px_m = float(m.get("px_m", 0.0043))
+	display_scale = float(m.get("display_scale", 1.0))
 	face_yaw = deg_to_rad(float(m.get("face_yaw", 35.0)))
 	var g: Array = m["ground"]
 	_ground = Vector2(g[0], g[1])
@@ -74,6 +78,15 @@ func _build(id: String, m: Dictionary) -> void:
 	_ik = m.get("ik", {})
 	_springs = m.get("springs", [])
 	_build_mesh(id, m)
+	rest_data = _solve({}, {}, 1.0 / MOTION_FPS)
+	# 重ねがけ（被弾など）で動かさない骨：root と脚（接地を保つ）
+	layer_mask.resize(bone_names.size())
+	for i in bone_names.size():
+		layer_mask[i] = 1
+	layer_mask[0] = 0
+	for cname: String in _ik:
+		for k in ["up", "lo", "end"]:
+			layer_mask[int(_index[_ik[cname][k]])] = 0
 	_bake_motions(id)
 	# 高さ（HP バーの位置）：静止姿勢の頭の関節より少し上
 	height_m = (_ground.y - _joint.get("head", _ground - Vector2(0, 600)).y) * px_m + float(m.get("head_m", 1.1))
@@ -182,6 +195,8 @@ func _solve(pose: Dictionary, spr: Dictionary, dt: float) -> PackedFloat32Array:
 		out[i * CH + 2] = deg_to_rad(float(c.get("r", 0.0)))
 		out[i * CH + 3] = float(c.get("sx", 1.0))
 		out[i * CH + 4] = float(c.get("sy", 1.0))
+		out[i * CH + 5] = float(c.get("z", 0.0))
+		out[i * CH + 6] = deg_to_rad(float(c.get("ry", 0.0)))
 	var gl := _globals(out)
 	# 揺れもの：骨のワールド位置の遅れをバネで追い、対象の骨を回す（重心が前へ動くと後ろへなびく）
 	for sd: Dictionary in _springs:
@@ -276,11 +291,11 @@ func motion_len(name: StringName) -> float:
 	return float(m.get("len", 0.0))
 
 
-## t 秒目の姿勢を Skeleton3D に当てる（コマ間は線形補間）。
-func apply(sk: Skeleton3D, name: StringName, t: float) -> void:
+## t 秒目の値（骨ごとに CH 個）。コマ間は線形補間。
+func sample(name: StringName, t: float) -> PackedFloat32Array:
 	var m: Dictionary = motions.get(String(name), motions.get("idle", {}))
 	if m.is_empty():
-		return
+		return rest_data
 	var data: PackedFloat32Array = m["data"]
 	var n: int = m["frames"]
 	var f := t * MOTION_FPS
@@ -297,15 +312,31 @@ func apply(sk: Skeleton3D, name: StringName, t: float) -> void:
 		i0 = mini(int(f), n - 1)
 		i1 = mini(i0 + 1, n - 1)
 		u = f - float(i0)
-	var nb := bone_names.size()
-	var a0 := i0 * nb * CH
-	var a1 := i1 * nb * CH
-	for b in nb:
-		var o0 := a0 + b * CH
-		var o1 := a1 + b * CH
-		var x := lerpf(data[o0], data[o1], u)
-		var y := lerpf(data[o0 + 1], data[o1 + 1], u)
-		var r := lerpf(data[o0 + 2], data[o1 + 2], u)
-		sk.set_bone_pose_position(b, Vector3(x * px_m, -y * px_m, 0.0))
-		sk.set_bone_pose_rotation(b, Quaternion(Vector3(0, 0, 1), -r))
-		sk.set_bone_pose_scale(b, Vector3(lerpf(data[o0 + 3], data[o1 + 3], u), lerpf(data[o0 + 4], data[o1 + 4], u), 1.0))
+	var sz := bone_names.size() * CH
+	var out := data.slice(i0 * sz, i0 * sz + sz)
+	if u > 0.0001:
+		var a1 := i1 * sz
+		for k in sz:
+			out[k] = lerpf(out[k], data[a1 + k], u)
+	return out
+
+
+## 姿勢を Skeleton3D に当てる。layer（被弾など）を重ねるときは、その静止姿勢からの差分を weight 倍して足す
+## （root と脚には足さない：接地中の足や発射の姿勢を保つ）。
+func apply(sk: Skeleton3D, name: StringName, t: float, layer: StringName = &"", layer_t: float = 0.0, weight: float = 1.0) -> void:
+	var v := sample(name, t)
+	if layer != &"" and motions.has(String(layer)) and weight > 0.0:
+		var l := sample(layer, layer_t)
+		for b in bone_names.size():
+			if layer_mask[b] == 0:
+				continue
+			var o := b * CH
+			for c in [0, 1, 2, 5, 6]:
+				v[o + c] += (l[o + c] - rest_data[o + c]) * weight
+			for c in [3, 4]:
+				v[o + c] *= lerpf(1.0, l[o + c] / maxf(rest_data[o + c], 0.001), weight)
+	for b in bone_names.size():
+		var o := b * CH
+		sk.set_bone_pose_position(b, Vector3(v[o] * px_m, -v[o + 1] * px_m, v[o + 5] * px_m))
+		sk.set_bone_pose_rotation(b, Quaternion(Vector3.UP, v[o + 6]) * Quaternion(Vector3(0, 0, 1), -v[o + 2]))
+		sk.set_bone_pose_scale(b, Vector3(v[o + 3], v[o + 4], 1.0))

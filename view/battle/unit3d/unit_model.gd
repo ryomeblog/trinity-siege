@@ -44,7 +44,7 @@ func place(yaw: float, cam_back: Vector3, scl: Vector3) -> void:
 	var pitch := atan2(cam_back.y, maxf(h, 0.01))
 	var k := SHEAR_K * tan(clampf(pitch, 0.0, 1.3))
 	var sh := Basis(Vector3(1, k * a.x, 0), Vector3(0, 1, 0), Vector3(0, k * a.z, 1))
-	var s := scl * MODEL_SCALE
+	var s := scl * (MODEL_SCALE * (rig.display_scale if rig != null else 1.0))
 	s.y *= y_comp(pitch)
 	transform = Transform3D(sh * Basis(Vector3.UP, yaw) * Basis.from_scale(s), position)
 
@@ -54,8 +54,9 @@ static func y_comp(pitch: float) -> float:
 	return pow(1.0 / maxf(cos(clampf(pitch, 0.0, 1.3)), 0.2), YCOMP_EXP)
 
 
-func pose(motion: StringName, t: float) -> void:
-	rig.apply(skel, motion, t)
+## motion の t 秒目。layer（被弾など）を weight で上半身に重ねる。
+func pose(motion: StringName, t: float, layer: StringName = &"", layer_t: float = 0.0, weight: float = 1.0) -> void:
+	rig.apply(skel, motion, t, layer, layer_t, weight)
 
 
 ## world の向き dir（xz）へ体を向ける角度（rad）。絵の正面は +z から face_yaw だけ +x 側に回っている。

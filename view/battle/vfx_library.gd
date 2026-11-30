@@ -12,17 +12,17 @@ const DARK_SHADER := preload("res://view/battle/shaders/vfx_dark.gdshader")
 const VFX_IDS: Array[StringName] = [&"spawn_circle", &"spawn_land", &"knight_slash", &"assassin_slash", &"slime_hit",
 	&"wizard_cast", &"wizard_meteor", &"wizard_impact", &"arrow", &"arrow_hit", &"heal_charge", &"heal_pillar",
 	&"assassin_tp", &"assassin_special", &"unit_die", &"slime_pop", &"tower_charge", &"tower_shot", &"main_beam",
-	&"tower_hit", &"tower_collapse", &"main_collapse", &"sudden_death", &"sudden_strike"]
+	&"tower_hit", &"tower_collapse", &"main_collapse", &"sudden_death", &"sudden_strike", &"release_flash", &"impact_flash"]
 
 ## イベント種別 → VFX と SE（§5.6 の表を定数化。T-VIEW-1 で照合）。
 ## move はモーション（walk）のみ、end は勝利側の victory モーションのみで、VFX・SE は持たない（"motion" に記す）。
 const EVENT_MAP := {
 	&"spawn": {"vfx": [&"spawn_circle", &"spawn_land"], "se": [&"ui_place"]},
 	&"move": {"vfx": [], "se": [], "motion": &"walk"},
-	&"atk": {"vfx": [&"wizard_cast", &"wizard_meteor", &"arrow", &"heal_charge", &"tower_charge", &"tower_shot", &"main_beam"],
+	&"atk": {"vfx": [&"wizard_cast", &"wizard_meteor", &"arrow", &"heal_charge", &"tower_charge", &"tower_shot", &"main_beam", &"release_flash"],
 		"se": [&"sw_knight_attack", &"sw_slime_attack", &"sw_wizard_cast", &"sw_arrow_shot", &"tw_shot_phys", &"tw_shot_magic"]},
 	&"hit": {"vfx": [&"knight_slash", &"assassin_slash", &"slime_hit", &"wizard_impact", &"arrow_hit", &"tower_hit",
-		&"assassin_special", &"sudden_strike"],
+		&"assassin_special", &"sudden_strike", &"impact_flash"],
 		"se": [&"sw_wizard_impact", &"sw_arrow_hit", &"hit_tower", &"sw_assassin_special", &"cutin_whoosh"]},
 	&"heal": {"vfx": [&"heal_pillar"], "se": [&"sw_heal"]},
 	&"tp_out": {"vfx": [&"assassin_tp"], "se": [&"sw_assassin_tp_out"]},
@@ -51,7 +51,7 @@ const C_ENEMY := Color("#FA7891")
 const MAX_ACTIVE := 220
 const PARTICLE_CAP := {"high": 10000, "standard": 4000, "low": 1500}
 const LIGHT_IDS: Array[StringName] = [&"knight_slash", &"assassin_slash", &"slime_hit", &"arrow", &"arrow_hit", &"tower_shot",
-	&"tower_hit", &"unit_die", &"tower_charge", &"spawn_land", &"heal_charge"]
+	&"tower_hit", &"unit_die", &"tower_charge", &"spawn_land", &"heal_charge", &"release_flash", &"impact_flash"]
 
 var particle_scale: float = 1.0
 var particle_cap: int = 10000
@@ -113,8 +113,12 @@ func spawn(id: StringName, pos: Vector3, params: Dictionary = {}) -> void:
 			_fx(r, 0.7, 0.5, 1.05, 1.0, 1.5)
 			_burst("sparkle", pos + Vector3(0, 0.3, 0), 8, sc0.lightened(0.4), 1.2, Vector3(0, 2.0, 0), 0.7, 0.22, 1.8, 1.4)
 		&"spawn_land":
-			var ring := _flat("shock_ring", pos + Vector3(0, 0.07, 0), 2.2, Color(1, 1, 1, 0.8), 1.6)
-			_fx(ring, 0.32, 0.25, 1.0, 1.0)
+			# 着地：足元に陣営色の輪が一瞬光る（MOTION_REVIEW_CR「出現」）＋白い衝撃の輪＋土煙
+			var tc := side_color(side)
+			var team := _flat("sigil_ring", pos + Vector3(0, 0.075, 0), 1.7, tc.lightened(0.2), 2.4)
+			_fx(team, 0.28, 0.7, 1.05, 1.0, 0.0, 0.0, 1.5)
+			var ring := _flat("shock_ring", pos + Vector3(0, 0.07, 0), 2.0, Color(1, 1, 1, 0.7), 1.4)
+			_fx(ring, 0.3, 0.25, 1.0, 1.0)
 			_ground_burst("dust_puff", pos + Vector3(0, 0.25, 0), 7, Color(0.85, 0.82, 0.75, 0.5), 2.6, 0.5, 0.75)
 		&"knight_slash":
 			# 白金の重い斬撃：残像の弧 3 枚＋地面の亀裂＋火花＋閃光
@@ -178,7 +182,7 @@ func spawn(id: StringName, pos: Vector3, params: Dictionary = {}) -> void:
 		&"heal_charge":
 			var g := _bill("glow_dot", pos + Vector3(0, 2.6, 0), Vector2(1.4, 1.4), C_HEAL, 0.0, 2.0)
 			_fx(g, 0.3, 0.3, 1.2, 1.0)
-			var rt2 := _flat("sigil_ring", pos + Vector3(0, 0.07, 0), 1.6, C_HEAL, 2.0)
+			var rt2 := _flat("sigil_ring", pos + Vector3(0, 0.07, 0), 1.15, C_HEAL, 2.0)
 			_fx(rt2, 0.5, 0.5, 1.0, 1.0, 3.0)
 		&"heal_pillar":
 			if params.has("from"):
@@ -186,9 +190,10 @@ func spawn(id: StringName, pos: Vector3, params: Dictionary = {}) -> void:
 				var arc := _beam(params["from"], pos + Vector3(0, 1.3, 0), 0.8, C_HEAL, 2.0)
 				arc.material_override = _material("heal_arc", true, false)
 				_fx(arc, 0.35, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, false, true)
-			var hp := _bill("light_column", pos + Vector3(0, 2.6, 0), Vector2(1.7, 6.0), C_HEAL, 0.0, 2.2)
-			_fx(hp, 0.7, 0.55, 1.0, 1.0, 0.0, 0.0, 1.0, 0.5)
-			var pool := _flat("light_pool", pos + Vector3(0, 0.06, 0), 2.4, C_HEAL, 1.8)
+			# 橋の上で重ならないよう、輪と柱は従来の 73%（MOTION_REVIEW_CR：回復リングの直径 −25〜30%）
+			var hp := _bill("light_column", pos + Vector3(0, 2.4, 0), Vector2(1.25, 5.2), C_HEAL, 0.0, 2.0)
+			_fx(hp, 0.6, 0.55, 1.0, 1.0, 0.0, 0.0, 1.0, 0.5)
+			var pool := _flat("light_pool", pos + Vector3(0, 0.06, 0), 1.75, C_HEAL, 1.8)
 			_fx(pool, 0.8, 0.6, 1.0, 1.0)
 			_burst("glow_dot", pos + Vector3(0, 0.3, 0), 12, Color(0.75, 1.0, 0.85), 1.0, Vector3(0, 3.5, 0), 0.9, 0.22, 2.2, 0.9)
 			_burst("feather", pos + Vector3(0, 3.2, 0), 4, Color(0.9, 1.0, 0.92), 0.8, Vector3(0, -1.6, 0), 1.0, 0.45, 1.6, 0.8)
@@ -280,6 +285,14 @@ func spawn(id: StringName, pos: Vector3, params: Dictionary = {}) -> void:
 				_debris(pos + Vector3(0, 2.0 * k, 0), int(22 * k), 6.0 * k, 0.45 * k, 1.3)
 				_burst("light_shard", pos + Vector3(0, 2.2 * k, 0), int(12 * k), C_GOLD_WHITE, 6.0 * k, Vector3(0, -8, 0), 0.8, 0.35, 1.8)
 				_ground_burst("smoke", pos + Vector3(0, 0.6, 0), int(8 * k), Color(0.6, 0.62, 0.68, 0.5), 3.0 * k, 1.3 * k, 1.5))
+		&"release_flash":
+			# 発射の瞬間（弓弦・杖先が離れるコマ）：実時間 50ms の閃光
+			var rc: Color = params.get("color", Color(1, 0.97, 0.9))
+			_flash50(pos, float(params.get("size", 0.9)), rc)
+		&"impact_flash":
+			# 着弾・命中のコマ：実時間 50ms の閃光（再生速度に関係なく見える長さ）
+			var ic: Color = params.get("color", Color(1, 0.97, 0.9))
+			_flash50(pos, float(params.get("size", 1.1)), ic)
 		&"sudden_death":
 			var sr := _flat("shock_ring", Vector3(0, 0.15, 0), 30.0, C_CRIMSON, 2.2)
 			_fx(sr, 1.2, 0.05, 1.0, 1.0)
@@ -420,6 +433,21 @@ func _star(pos: Vector3, size: float, col: Color, dur: float, delay: float = 0.0
 	_fx(s, dur, 0.6, 1.25, 1.0, 0.0, delay, 2.0)
 	var f := _bill("flare", pos, Vector2(size, size) * 0.7, col, 0.0, 1.6)
 	_fx(f, dur * 1.4, 0.8, 1.1, 0.8, 0.0, delay)
+
+
+## 実時間 50ms だけ光る閃光（再生速度で縮めない。MOTION_REVIEW_CR：発射光・着弾は実時間で約 50ms 残す）。
+func _flash50(pos: Vector3, size: float, col: Color) -> void:
+	var s := _bill("starburst", pos, Vector2(size, size), col, _rng.randf_range(-0.4, 0.4), 2.6)
+	var g := _bill("glow_dot", pos, Vector2(size, size) * 0.9, col, 0.0, 2.0)
+	for mi in [s, g]:
+		var tw: Tween = (mi as MeshInstance3D).create_tween()
+		tw.tween_interval(0.05)
+		tw.tween_callback((mi as MeshInstance3D).queue_free)
+
+
+## 追従する光（ウィザードの杖先など）。呼び出し側が位置・大きさを毎フレーム動かし、終わったら queue_free する。
+func make_glow(col: Color, energy: float = 2.4) -> MeshInstance3D:
+	return _bill("glow_dot", Vector3.ZERO, Vector2(0.1, 0.1), col, 0.0, energy)
 
 
 ## from → to へ dur 秒（実時間）で飛んで消える。

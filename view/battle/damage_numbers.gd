@@ -9,9 +9,9 @@ extends Node3D
 
 const POOL := 32
 const RISE := 0.9
-const LIFE := 0.85
+const LIFE := 0.7
 const FADE := 0.25
-const MERGE := 0.12
+const MERGE := 0.13   # 100〜150ms（MOTION_REVIEW_CR）
 const BIG := 400
 ## 48px の文字を 1080p で約 48px に見せる大きさ（m / px）。
 const PIXEL := 0.03
@@ -22,9 +22,9 @@ const STYLES := {
 	&"phys": [Color("#FFF4E0"), 36],
 	&"magic": [Color("#D3C2FF"), 36],
 	&"heal": [Color("#8BF0BE"), 36],
-	&"special": [Color("#FFD36E"), 50],
+	&"special": [Color("#FFD36E"), 44],
 	&"tower": [Color("#FFF4E0"), 36],
-	&"finish": [Color("#FFC861"), 46],
+	&"finish": [Color("#FFC861"), 40],
 }
 
 var speed_scale: float = 1.0
@@ -79,7 +79,21 @@ func show_number(pos: Vector3, value: int, kind: StringName, key: String = "") -
 	_key[i] = key
 	_kind[i] = kind
 	_val[i] = value
-	_base[i] = pos + Vector3(_rng.randf_range(-0.25, 0.25), 0, 0)
+	# 近くにまだ出ている数字があれば、重ならないよう上へずらす（橋の混戦で数字同士が重ならないように）
+	var bp := pos + Vector3(_rng.randf_range(-0.15, 0.15), 0, 0)
+	for _k in 3:
+		var hit := false
+		for j in POOL:
+			if j == i or _age[j] < 0.0 or _age[j] > 0.45:
+				continue
+			var d := _labels[j].position - bp
+			if absf(d.x) < 1.1 and absf(d.y) < 0.6 and absf(d.z) < 1.5:
+				hit = true
+				break
+		if not hit:
+			break
+		bp.y += 0.65
+	_base[i] = bp
 	_drift[i] = _rng.randf_range(-0.35, 0.35)
 	_age[i] = 0.0
 	_set_text(i)

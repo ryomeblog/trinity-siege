@@ -14,6 +14,7 @@
   "ref": "docs/art/characters/archer_battle_front.png",
   "px_m": 0.0038,
   "face_yaw": 15,
+  "display_scale": 0.94,
   "ground": [500, 1000],
   "atlas_scale": 0.5,
   "bones": [
@@ -56,9 +57,9 @@
    {"name": "skirt", "front": "f_skirt", "back": "b_skirt", "bone": "skirt", "pivot": [145, 395], "at": [545, 610], "rot": 0, "scale": 1.0, "z": 30, "thick": 0.35},
    {"name": "bow", "front": "f_bow", "back": "b_bow", "bone": "wpn", "pivot": [918, 560], "at": [772, 580], "rot": 5, "scale": 0.96, "z": 50, "thick": 0.2},
    {"name": "arm_l_lo", "front": "f_arm_l_lo", "back": "b_arm_l_lo", "bone": "arm_l_lo", "pivot": [95, 620], "at": [690, 560], "rot": -70, "scale": 0.9, "z": 62, "thick": 0.8},
-   {"name": "head", "front": "f_head", "back": "b_head", "bone": "head", "pivot": [150, 270], "at": [545, 375], "rot": 0, "scale": 1.3, "z": 60, "thick": 0.8},
+   {"name": "head", "front": "f_head", "back": "b_head", "bone": "head", "pivot": [150, 270], "at": [545, 375], "rot": 0, "scale": 1.3, "z": 60, "thick": 0.72},
    {"name": "arm_r_up", "front": "f_arm_r_up", "back": "b_arm_r_up", "bone": "arm_r_up", "pivot": [535, 385], "at": [450, 500], "rot": 36, "scale": 0.9, "z": 70, "thick": 0.8},
-   {"name": "arrow", "front": "f_arrow", "back": "b_arrow", "bone": "arrow", "pivot": [600, 878], "at": [335, 668], "rot": 0, "scale": 0.8, "flip": true, "z": 74, "thick": 0.2},
+   {"name": "arrow", "front": "f_arrow", "back": "b_arrow", "bone": "arrow", "pivot": [745, 878], "at": [335, 668], "rot": 0, "scale": 1.25, "flip": true, "z": 74, "thick": 0.2},
    {"name": "arm_r_lo", "front": "f_arm_r_lo", "back": "b_arm_r_lo", "bone": "arm_r_lo", "pivot": [300, 625], "at": [375, 580], "rot": 87, "scale": 0.8, "z": 78, "thick": 0.8}
   ]
  }

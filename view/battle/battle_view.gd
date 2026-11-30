@@ -17,7 +17,10 @@ const SLOW_TIME := 0.3
 const SLOW_RATE := 0.4
 const SE_MIN_GAP := 0.05
 ## atk の先読み（Tick）。溜め・発射を前倒しにして、打撃と着弾を hit の Tick に合わせる。
-const LOOKAHEAD := 8.0
+const LOOKAHEAD := 14.0
+## 遠隔の弾が飛ぶ Tick 数。弓弦・杖先が離れるコマ（モーションの impact）を hit の Tick からこの分だけ前に置き、
+## 弾が hit の Tick に着く（MOTION_REVIEW_CR：発射フレーム＝発射、被弾と数字は着弾側）。
+const RANGED_FLIGHT := {&"archer": 3.0, &"wizard": 4.0}
 
 var data: GameData
 var result: BattleResult
@@ -250,7 +253,7 @@ func _release_units() -> void:
 
 
 func _on_unit_land(u: UnitView) -> void:
-	vfx.spawn(&"spawn_land", u.position)
+	vfx.spawn(&"spawn_land", u.position, {"side": u.side})
 	if _land_shake_ok:
 		_land_shake_ok = false
 		camera.shake(0.1 * _shake_mul, 0.15)
@@ -271,6 +274,7 @@ func play(res: BattleResult, inp: BattleInput, spd: int = 1, preroll: float = 0.
 	arena.set_sudden(false, true)
 	_group_heads.clear()
 	_timed.clear()
+	_clear_glows()
 	_pre_done.clear()
 	_land_shake_ok = true
 	_last_collapse = -1.0
@@ -380,6 +384,7 @@ func seek(tick: int) -> void:
 	vfx.clear()
 	numbers.clear()
 	_timed.clear()
+	_clear_glows()
 	var st := _model.state_at(tick)
 	for uid in _units:
 		var u: UnitView = _units[uid]
@@ -460,6 +465,7 @@ func advance(delta: float) -> void:
 		_run_timed()
 		_dispatch_until(int(_t), false)
 	_update_units(anim, fx)
+	_update_glows()
 	if _ended:
 		_end_wait -= delta
 		if _end_wait <= 0.0 and _playing:
@@ -595,38 +601,116 @@ func _pre_attack(e: BattleEvent) -> void:
 	var u: UnitView = _units[e.s]
 	var target_pos := _pos_at_tick(tgt0, ta)
 	var lead := UnitView.attack_lead(u.unit_id, e.sk == 1)
-	_at(ta - lead, func() -> void:
+	var flight: float = 0.0 if e.sk == 1 else float(RANGED_FLIGHT.get(u.unit_id, 0.0))
+	var t_rel := ta - flight
+	_at(t_rel - lead, func() -> void:
 		if not u.alive:
 			return
-		u.queue_attack(ta, target_pos)
+		u.queue_attack(t_rel, target_pos)
 		u.play_once(UnitView.attack_motion(u.unit_id, e.sk == 1)))
 	match u.unit_id:
 		&"wizard":
-			_at(ta - 6.0, func() -> void:
+			_at(t_rel - 6.0, func() -> void:
 				if u.alive:
 					vfx.spawn(&"wizard_cast", u.position)
 					_se(&"sw_wizard_cast"))
-			_at(ta - 4.0, func() -> void:
+			# 杖先の光：放出の 7F 前から 3F 前まで直径 0.06H → 0.15H に育て、放出で消す
+			_at(t_rel - 2.33, func() -> void:
+				if u.alive:
+					_start_glow(u, t_rel - 2.33, t_rel - 1.0, t_rel, VfxLibrary.C_MAGIC_HOT))
+			_at(t_rel, func() -> void:
+				if not u.alive:
+					return
+				vfx.spawn(&"release_flash", _staff_tip(u), {"color": VfxLibrary.C_MAGIC_HOT, "size": 1.0})
 				vfx.spawn(&"wizard_meteor", target_pos, {"to": _pos_at_tick(tgt0, ta), "dur": _secs(ta - _t)}))
 		&"archer":
-			# 3 本：実際の着弾順に少しずらして放つ
+			# 3 本：弓弦が離れるコマから、実際の着弾順に少しずつずらして放つ
 			for i in e.tg.size():
 				var tg: String = e.tg[i]
-				_at(ta - 3.0 + i * 0.35, func() -> void:
+				_at(t_rel + i * 0.35, func() -> void:
 					if not u.alive:
 						return
+					var bow := _bone_world(u, "wpn", 0.55)
+					vfx.spawn(&"release_flash", bow, {"color": Color(0.8, 0.96, 1.0), "size": 0.8})
 					var to := _pos_at_tick(tg, ta) + Vector3(0, _aim_height(tg), 0)
-					vfx.spawn(&"arrow", to, {"from": u.position + Vector3(0, 1.7, 0), "to": to, "dur": _secs(ta - _t)}))
-			_at(ta - 3.0, func() -> void: _se(&"sw_arrow_shot"))
+					vfx.spawn(&"arrow", to, {"from": bow, "to": to, "dur": _secs(ta - _t)}))
+			_at(t_rel, func() -> void: _se(&"sw_arrow_shot"))
 		&"healer":
 			_at(ta - 3.0, func() -> void:
 				if u.alive:
 					vfx.spawn(&"heal_charge", u.position))
+			_at(ta, func() -> void:
+				if u.alive:
+					vfx.spawn(&"release_flash", _staff_tip(u), {"color": VfxLibrary.C_HEAL, "size": 0.8}))
 		&"assassin":
 			if e.sk != 1:
 				_at(ta - 1.0, func() -> void:
 					if u.alive:
 						u.spawn_ghost(VfxLibrary.C_CRIMSON, 0.18))
+
+
+# ---------------------------------------------------------------- 杖先・手元の位置と、追従する光
+
+## ユニットの高さ（m、HP バーの位置から）。
+func _unit_h(u: UnitView) -> float:
+	return maxf(1.0, u.bar.position.y * 0.92) if u.bar else 3.0
+
+
+## 骨の world 位置（3D モデルのとき）。無ければ足元から高さ hf×H の点。
+func _bone_world(u: UnitView, bone: String, hf: float) -> Vector3:
+	if u.model != null and u.model.skel != null and u.model.is_inside_tree():
+		var sk: Skeleton3D = u.model.skel
+		var idx := sk.find_bone(bone)
+		if idx >= 0:
+			return sk.global_transform * sk.get_bone_global_pose(idx).origin
+	return u.position + Vector3(0, _unit_h(u) * hf, 0)
+
+
+## 杖先：武器の骨から骨の向き（縦軸）に沿って 0.35H 先。
+func _staff_tip(u: UnitView) -> Vector3:
+	if u.model != null and u.model.skel != null and u.model.is_inside_tree():
+		var sk: Skeleton3D = u.model.skel
+		var idx := sk.find_bone("wpn")
+		if idx >= 0:
+			var g: Transform3D = sk.global_transform * sk.get_bone_global_pose(idx)
+			return g.origin + g.basis.y.normalized() * _unit_h(u) * 0.35
+	return u.position + Vector3(0.3 * camera_sign(), _unit_h(u) * 1.05, 0)
+
+
+var _glows: Array = []   # [{mi, u, t0, t1, t_end}]
+
+
+func _start_glow(u: UnitView, t0: float, t1: float, t_end: float, col: Color) -> void:
+	var mi := vfx.make_glow(col)
+	_glows.append({"mi": mi, "u": u, "t0": t0, "t1": t1, "t_end": t_end})
+	_update_glows()
+
+
+func _update_glows() -> void:
+	if _glows.is_empty():
+		return
+	var keep: Array = []
+	for g: Dictionary in _glows:
+		var mi: MeshInstance3D = g["mi"]
+		var u: UnitView = g["u"]
+		if not is_instance_valid(mi):
+			continue
+		if _t >= float(g["t_end"]) or not u.alive or not u.visible:
+			mi.queue_free()
+			continue
+		var k := clampf((_t - float(g["t0"])) / maxf(0.01, float(g["t1"]) - float(g["t0"])), 0.0, 1.0)
+		var d := lerpf(0.06, 0.15, k) * _unit_h(u) * 2.2   # glow_dot の芯は四角の約 45%
+		mi.position = _staff_tip(u)
+		mi.scale = Vector3(d, d, 1)
+		keep.append(g)
+	_glows = keep
+
+
+func _clear_glows() -> void:
+	for g: Dictionary in _glows:
+		if is_instance_valid(g["mi"]):
+			(g["mi"] as MeshInstance3D).queue_free()
+	_glows.clear()
 
 
 func camera_sign() -> float:
@@ -727,7 +811,7 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 					u2.set_hp(u2.hp + int(e.v[i]))
 					if not silent:
 						vfx.spawn(&"heal_pillar", u2.position, {"from": src_pos + Vector3(0, 2.4, 0)})
-						_number(u2.position + Vector3(0, 2.0, 0), int(e.v[i]), &"heal", tg, false)
+						_number(_head_side(u2), int(e.v[i]), &"heal", tg, false)
 			if not silent:
 				_se(&"sw_heal")
 		&"tp_out":
@@ -852,12 +936,17 @@ func _on_hit(e: BattleEvent, silent: bool) -> void:
 		if silent:
 			continue
 		if not sd:   # サドンデスの定量ダメージは HP バーだけで見せる（8 基に同時に数字が並ぶのを避ける）
-			_number(pos + Vector3(0, 3.0 if on_tower else 2.0, 0), v, &"tower" if on_tower and kind == &"phys" else kind, tg,
+			_number(_head_side(_units[tg]) if _units.has(tg) else pos + Vector3(0.8 * camera_sign(), 3.2, 0), v,
+				&"tower" if on_tower and kind == &"phys" else kind, tg,
 				_kills.has("%d:%s" % [e.t, tg]))
 		if fx_count >= 4:
 			continue
 		fx_count += 1
 		var ang := _screen_angle(src_pos, pos)
+		if not sd:
+			# 命中・着弾のコマに実時間 50ms の閃光（再生速度によらず見える）
+			vfx.spawn(&"impact_flash", pos + Vector3(0, _aim_height(tg), 0),
+				{"size": 1.6 if on_tower else 1.0, "color": VfxLibrary.C_MAGIC_HOT if src_unit == &"wizard" else Color(1, 0.97, 0.9)})
 		if sd:
 			vfx.spawn(&"sudden_strike", pos)
 		elif e.sk == 1:
@@ -920,4 +1009,10 @@ func _number(pos: Vector3, v: int, kind: StringName, key: String, finishing: boo
 		return
 	if finishing and kind != &"special" and kind != &"heal":
 		kind = &"finish"
-	numbers.show_number(pos + Vector3(0.8 * camera_sign(), 0.2, 0), v, kind, key)
+	numbers.show_number(pos, v, kind, key)
+
+
+## 数字の位置：頭の横（体の上に重ねない。MOTION_REVIEW_CR：頭の横へ 0.15〜0.25H 逃がす）。
+func _head_side(u: UnitView) -> Vector3:
+	var h := _unit_h(u)
+	return u.position + Vector3((0.2 * h + 0.45) * camera_sign(), 0.88 * h, 0)

@@ -1,7 +1,7 @@
 extends SceneTree
 ## 3D ユニットの確認用：指定したユニットだけを両陣営に置いた通常対戦の S07 を開き、スクリーンショット（連番も可）を撮る。
 ##   powershell -NoProfile -File tools\godot_run.ps1 -Window -Timeout 150 -Script res://tools/capture_units.gd -UserArgs "--units guardian,wizard --out .cache/shots/units.png --wait 300"
-## 連番：--frames N --every K（out の .png を _000.png … に置き換える）。
+## 連番：--frames N --every K（out の .png を _000.png … に置き換える）。--speed 1/2/4 で再生速度。
 
 var _frames: int = 0
 var _wait: int = 300
@@ -9,6 +9,7 @@ var _out: String = "res://.cache/shots/units.png"
 var _frames_n: int = 1
 var _every: int = 1
 var _saved: int = 0
+var _speed: int = 0      # --speed 1/2/4（S07 の速度を開戦後に切り替える。設定ファイルは変えない）
 
 
 func _initialize() -> void:
@@ -21,6 +22,7 @@ func _initialize() -> void:
 			"--wait": _wait = int(args[i + 1])
 			"--frames": _frames_n = int(args[i + 1])
 			"--every": _every = maxi(1, int(args[i + 1]))
+			"--speed": _speed = int(args[i + 1])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out.get_base_dir()))
 	await process_frame
 	var save: Node = root.get_node("SaveData")
@@ -44,6 +46,9 @@ func _initialize() -> void:
 
 func _tick() -> void:
 	_frames += 1
+	if _speed > 0 and current_scene != null and current_scene.has_method("_set_speed"):
+		current_scene.call("_set_speed", _speed)
+		_speed = 0
 	if _frames_n > 1:
 		if _frames >= _wait and (_frames - _wait) % _every == 0:
 			var img2: Image = root.get_texture().get_image()
