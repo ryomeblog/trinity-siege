@@ -1,7 +1,7 @@
 class_name BattleViewport
 extends SubViewportContainer
 ## BattleView を 2D 画面に置くための入れ物（SubViewport＋BattleView）。S06・S07 は全画面、S12 は縮小表示。
-## SubViewport の大きさ = この Control の大きさ（基準解像度の座標）なので、view.slot_polygon() の座標は
+## SubViewport の大きさ = この Control の大きさ（基準解像度の座標）なので、PlacementGrid（カメラの投影）の座標は
 ## この Control のローカル座標と一致する。背景は透過（遠景は make_backdrop() で背面に置く）。
 
 const BACKDROP_SHADER := preload("res://view/battle/shaders/backdrop.gdshader")
@@ -25,10 +25,11 @@ func _init() -> void:
 	viewport.add_child(view)
 
 
-## 遠景（assets/arena/backdrop.png）：下端をフェードし、雲を流す。rect は親 Control 内の位置。
+## 遠景（assets/arena/field/backdrop.png）：下端をフェードし、雲を流す。rect は親 Control 内の位置。
 static func make_backdrop(fade_start: float = 0.4) -> TextureRect:
 	var tr := TextureRect.new()
-	tr.texture = load("res://assets/arena/backdrop.png")
+	var v3 := "res://assets/arena/field/backdrop.png"   # DESIGN_REVIEW_CR：霞で後退させた遠景（codex）
+	tr.texture = load(v3 if ResourceLoader.exists(v3) else "res://assets/arena/backdrop.png")
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE

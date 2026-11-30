@@ -1,25 +1,28 @@
 class_name VfxLibrary
 extends Node3D
-## VFX（IMPLEMENTATION_PLAN §5.6）。テクスチャは assets/vfx/ の白基調、色はシェーダーで乗せる。
-## spawn(id, pos, params) で生成し、終わったら自動で消える。粒子数は Settings.particle_scale() 倍。
-## 表示のみ（判定に影響しない）。
+## VFX（IMPLEMENTATION_PLAN §5.6）。テクスチャは codex で生成した白基調の画像（assets/vfx/fx/）、色と明るさはシェーダーで乗せる。
+## FF 風の 4 層構成：閃光（starburst / flare）→ 本体（斬撃・魔法陣・光柱）→ 粒子（火花・光の粒・破片）→ 残光（リング・亀裂）。
+## 明るさ（energy）を 1 より大きくした部分は WorldEnvironment のグローで光る。
+## spawn(id, pos, params) で生成し、終わったら自動で消える。粒子数は Settings.particle_scale() 倍。表示のみ（判定に影響しない）。
 
 const VFX_SHADER := preload("res://view/battle/shaders/vfx.gdshader")
 const DARK_SHADER := preload("res://view/battle/shaders/vfx_dark.gdshader")
 
 ## §5.6 の VFX 一覧。
-const VFX_IDS: Array[StringName] = [&"spawn_circle", &"slash_phys", &"heal_pillar", &"wizard_cast", &"wizard_impact",
-	&"assassin_tp", &"assassin_special", &"arrow", &"slime_pop", &"unit_die", &"tower_shot", &"tower_hit",
-	&"tower_collapse", &"main_collapse", &"sudden_death"]
+const VFX_IDS: Array[StringName] = [&"spawn_circle", &"spawn_land", &"knight_slash", &"assassin_slash", &"slime_hit",
+	&"wizard_cast", &"wizard_meteor", &"wizard_impact", &"arrow", &"arrow_hit", &"heal_charge", &"heal_pillar",
+	&"assassin_tp", &"assassin_special", &"unit_die", &"slime_pop", &"tower_charge", &"tower_shot", &"main_beam",
+	&"tower_hit", &"tower_collapse", &"main_collapse", &"sudden_death", &"sudden_strike"]
 
 ## イベント種別 → VFX と SE（§5.6 の表を定数化。T-VIEW-1 で照合）。
 ## move はモーション（walk）のみ、end は勝利側の victory モーションのみで、VFX・SE は持たない（"motion" に記す）。
 const EVENT_MAP := {
-	&"spawn": {"vfx": [&"spawn_circle"], "se": [&"ui_place"]},
+	&"spawn": {"vfx": [&"spawn_circle", &"spawn_land"], "se": [&"ui_place"]},
 	&"move": {"vfx": [], "se": [], "motion": &"walk"},
-	&"atk": {"vfx": [&"slash_phys", &"wizard_cast", &"arrow", &"tower_shot"],
+	&"atk": {"vfx": [&"wizard_cast", &"wizard_meteor", &"arrow", &"heal_charge", &"tower_charge", &"tower_shot", &"main_beam"],
 		"se": [&"sw_knight_attack", &"sw_slime_attack", &"sw_wizard_cast", &"sw_arrow_shot", &"tw_shot_phys", &"tw_shot_magic"]},
-	&"hit": {"vfx": [&"slash_phys", &"wizard_impact", &"tower_hit", &"assassin_special"],
+	&"hit": {"vfx": [&"knight_slash", &"assassin_slash", &"slime_hit", &"wizard_impact", &"arrow_hit", &"tower_hit",
+		&"assassin_special", &"sudden_strike"],
 		"se": [&"sw_wizard_impact", &"sw_arrow_hit", &"hit_tower", &"sw_assassin_special", &"cutin_whoosh"]},
 	&"heal": {"vfx": [&"heal_pillar"], "se": [&"sw_heal"]},
 	&"tp_out": {"vfx": [&"assassin_tp"], "se": [&"sw_assassin_tp_out"]},
@@ -30,25 +33,31 @@ const EVENT_MAP := {
 	&"end": {"vfx": [], "se": [], "motion": &"victory"},
 }
 
-## ユニットごとの近接攻撃 SE（slash_phys の SE）。
+## ユニットごとの近接攻撃 SE。
 const MELEE_SE := {&"guardian": &"sw_knight_attack", &"assassin": &"sw_knight_attack", &"slime": &"sw_slime_attack"}
 
-const C_WHITE_GOLD := Color(1.0, 0.95, 0.8)
+const C_WHITE_GOLD := Color(1.0, 0.93, 0.78)
 const C_GOLD := Color("#E8C77A")
-const C_GOLD_WHITE := Color(1.0, 0.93, 0.7)
+const C_GOLD_WHITE := Color(1.0, 0.9, 0.65)
 const C_MAGIC := Color("#9B7BFF")
+const C_MAGIC_HOT := Color(0.78, 0.62, 1.0)
 const C_HEAL := Color("#6FE3A8")
 const C_CRIMSON := Color("#FF3D5E")
 const C_SLIME := Color(0.45, 0.8, 1.0)
-const C_ALLY := Color("#5FD3FF")
+const C_ALLY := Color("#64D8F5")
+const C_ENEMY := Color("#FA7891")
 
 ## 同時に出す VFX の上限（超えたら軽いものから省く）と粒子の上限（品質別、§5.6）。
-const MAX_ACTIVE := 160
+const MAX_ACTIVE := 220
 const PARTICLE_CAP := {"high": 10000, "standard": 4000, "low": 1500}
+const LIGHT_IDS: Array[StringName] = [&"knight_slash", &"assassin_slash", &"slime_hit", &"arrow", &"arrow_hit", &"tower_shot",
+	&"tower_hit", &"unit_die", &"tower_charge", &"spawn_land", &"heal_charge"]
 
 var particle_scale: float = 1.0
 var particle_cap: int = 10000
 var speed_scale: float = 1.0
+## 画面上の向きの計算に使うカメラ（BattleView が設定する）
+var cam: Camera3D
 
 static var _tex_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
@@ -61,13 +70,17 @@ var _rng := RandomNumberGenerator.new()   # 表示専用（判定に使わない
 
 static func tex(n: String) -> Texture2D:
 	if not _tex_cache.has(n):
-		var p := "res://assets/vfx/%s.png" % n
+		var p := "res://assets/vfx/fx/%s.png" % n
 		_tex_cache[n] = load(p) if ResourceLoader.exists(p) else null
 	return _tex_cache[n]
 
 
 static func has_vfx(id: StringName) -> bool:
 	return VFX_IDS.has(id)
+
+
+static func side_color(side: int) -> Color:
+	return C_ALLY if side == 0 else C_ENEMY
 
 
 func configure(quality: String, scale: float) -> void:
@@ -82,87 +95,217 @@ func clear() -> void:
 	_particles = 0
 
 
-## pos：world 座標（足元）。params：from / to（Vector3）、magic（bool）、side（int）、big（bool）。
+## pos：world 座標（足元）。params：from / to（Vector3）、dur（秒、飛翔時間）、angle（画面上の向き rad）、magic（bool）、
+## side（int）、big（bool）、kind（StringName）。
 func spawn(id: StringName, pos: Vector3, params: Dictionary = {}) -> void:
-	var light: bool = id in [&"slash_phys", &"arrow", &"tower_shot", &"tower_hit", &"unit_die"]
-	if light and _active > MAX_ACTIVE:
+	if id in LIGHT_IDS and _active > MAX_ACTIVE:
 		return
+	var side: int = int(params.get("side", 0))
+	var ang: float = float(params.get("angle", 0.0))
 	match id:
 		&"spawn_circle":
-			var c := _flat("magic_circle_ground", pos + Vector3(0, 0.05, 0), 2.6, C_GOLD)
-			_anim(c, 0.9, 0.6, 1.0, 0.9, 1.5)
-			var p := _bill("light_pillar", pos + Vector3(0, 2.0, 0), Vector2(1.3, 5.0), C_GOLD_WHITE)
-			_anim(p, 0.55, 1.0, 1.0, 0.9)
-			_burst("soft_particle", pos + Vector3(0, 0.4, 0), 10, C_GOLD, 2.0, Vector3(0, 2.0, 0), 0.7, 0.25)
-		&"slash_phys":
-			var s := _bill("slash_arc", pos + Vector3(0, 1.2, 0), Vector2(1.8, 1.8), C_WHITE_GOLD, _rng.randf() * TAU)
-			_anim(s, 0.22, 0.7, 1.15, 1.0)
-			_burst("spark", pos + Vector3(0, 1.1, 0), 6, C_WHITE_GOLD, 4.0, Vector3(0, -6, 0), 0.3, 0.18)
-		&"heal_pillar":
-			var hp := _bill("light_pillar", pos + Vector3(0, 2.2, 0), Vector2(1.4, 5.4), C_HEAL)
-			_anim(hp, 0.6, 0.8, 1.0, 0.9)
-			_burst("soft_particle", pos + Vector3(0, 0.3, 0), 12, C_HEAL, 1.2, Vector3(0, 3.0, 0), 0.8, 0.2)
+			# 開戦：召喚組の足元に陣営紋が短く灯る（DESIGN_REVIEW_CR：部隊を覆う大きな光柱は使わない）
+			var sc0 := side_color(side)
+			var c := _flat("faction_sigil", pos + Vector3(0, 0.06, 0), 2.6, sc0.lightened(0.2), 2.0)
+			c.rotation.y = 0.0 if side == 0 else PI
+			_fx(c, 0.9, 0.7, 1.0, 1.0, 0.0, 0.0, 1.0, 0.12)
+			var r := _flat("sigil_ring", pos + Vector3(0, 0.07, 0), 3.0, sc0, 1.6)
+			_fx(r, 0.7, 0.5, 1.05, 1.0, 1.5)
+			_burst("sparkle", pos + Vector3(0, 0.3, 0), 8, sc0.lightened(0.4), 1.2, Vector3(0, 2.0, 0), 0.7, 0.22, 1.8, 1.4)
+		&"spawn_land":
+			var ring := _flat("shock_ring", pos + Vector3(0, 0.07, 0), 2.2, Color(1, 1, 1, 0.8), 1.6)
+			_fx(ring, 0.32, 0.25, 1.0, 1.0)
+			_ground_burst("dust_puff", pos + Vector3(0, 0.25, 0), 7, Color(0.85, 0.82, 0.75, 0.5), 2.6, 0.5, 0.75)
+		&"knight_slash":
+			# 白金の重い斬撃：残像の弧 3 枚＋地面の亀裂＋火花＋閃光
+			var tint := C_WHITE_GOLD
+			for i in 3:
+				var s := _bill("slash_heavy", pos + Vector3(0, 1.3, 0), Vector2(3.0, 3.0) * (1.0 - i * 0.06),
+					Color(tint.r, tint.g, tint.b, 1.0 - i * 0.3), ang - 0.6 - i * 0.32, 2.8 - i * 0.7)
+				_fx(s, 0.26 + i * 0.04, 0.8, 1.12, 1.0, -2.5, i * 0.025)
+			var cr := _flat("ground_crack", pos + Vector3(0, 0.06, 0), 2.0, C_GOLD_WHITE, 2.2)
+			_fx(cr, 0.7, 0.85, 1.0, 1.0, 0.0, 0.05, 2.0)
+			_star(pos + Vector3(0, 1.2, 0), 1.6, C_WHITE_GOLD, 0.14)
+			_burst("spark", pos + Vector3(0, 1.2, 0), 10, C_WHITE_GOLD, 6.0, Vector3(0, -9, 0), 0.35, 0.32, 2.5)
+		&"assassin_slash":
+			var s2 := _bill("slash_heavy", pos + Vector3(0, 1.2, 0), Vector2(2.2, 2.2), C_CRIMSON, ang + _rng.randf_range(-0.6, 0.6), 2.6)
+			_fx(s2, 0.2, 0.7, 1.15, 1.0, 3.0)
+			_burst("spark", pos + Vector3(0, 1.1, 0), 6, C_CRIMSON, 5.0, Vector3(0, -8, 0), 0.3, 0.26, 2.2)
+		&"slime_hit":
+			var sp := _bill("splat", pos + Vector3(0, 0.9, 0), Vector2(1.3, 1.3), C_SLIME, _rng.randf() * TAU, 1.8)
+			_fx(sp, 0.25, 0.5, 1.15, 1.0)
+			_burst("glow_dot", pos + Vector3(0, 0.9, 0), 4, C_SLIME, 3.0, Vector3(0, -9, 0), 0.35, 0.2, 1.8)
 		&"wizard_cast":
-			var wc := _flat("magic_circle_ground", pos + Vector3(0, 0.06, 0), 2.0, C_MAGIC)
-			_anim(wc, 0.5, 0.5, 1.0, 1.0, 2.0)
+			var wc := _flat("magic_circle", pos + Vector3(0, 0.07, 0), 2.4, C_MAGIC, 2.4)
+			_fx(wc, 0.7, 0.4, 1.0, 1.0, 3.0)
+			var rt := _bill("sigil_ring", pos + Vector3(0, 3.2, 0), Vector2(1.2, 1.2), C_MAGIC_HOT, 0.0, 2.5)
+			_fx(rt, 0.5, 0.3, 1.1, 1.0, 4.0)
+			_burst("glow_dot", pos + Vector3(0, 0.2, 0), 10, C_MAGIC_HOT, 1.2, Vector3(0, 4.0, 0), 0.6, 0.22, 2.5)
+		&"wizard_meteor":
+			var to: Vector3 = params.get("to", pos)
+			var from: Vector3 = to + Vector3(-2.5, 8.0, -1.5)
+			var dur: float = float(params.get("dur", 0.2))
+			var orb := _bill("arcane_orb", from, Vector2(2.2, 2.2), C_MAGIC_HOT, 0.0, 3.0)
+			_fly(orb, from, to + Vector3(0, 0.6, 0), dur)
+			var halo := _bill("glow_dot", from, Vector2(2.8, 2.8), C_MAGIC, 0.0, 1.6)
+			_fly(halo, from, to + Vector3(0, 0.6, 0), dur)
+			# 着弾地点の予兆（範囲 1.8m）
+			var pre := _flat("magic_circle", to + Vector3(0, 0.08, 0), 3.6, C_MAGIC, 1.4)
+			_fx(pre, dur + 0.05, 0.6, 1.0, 0.8, 4.0, 0.0, 1.0, 0.0, true)
 		&"wizard_impact":
-			var wi := _flat("magic_circle_ground", pos + Vector3(0, 0.07, 0), 3.6, C_MAGIC)
-			_anim(wi, 0.55, 0.8, 1.0, 0.9, 1.0)
-			var ring := _flat("shockwave_ring", pos + Vector3(0, 0.1, 0), 3.6, C_MAGIC.lightened(0.3))
-			_anim(ring, 0.45, 0.2, 1.1, 1.0)
-			var fl := _bill("flare", pos + Vector3(0, 1.0, 0), Vector2(2.6, 2.6), C_MAGIC.lightened(0.4))
-			_anim(fl, 0.3, 0.6, 1.2, 1.0)
-			_burst("soft_particle", pos + Vector3(0, 0.6, 0), 14, C_MAGIC, 3.5, Vector3(0, 1.0, 0), 0.5, 0.22)
-		&"assassin_tp":
-			var m := _bill("mist", pos + Vector3(0, 1.2, 0), Vector2(2.6, 2.6), Color(0.12, 0.02, 0.06, 0.85), _rng.randf() * TAU, true)
-			_anim(m, 0.5, 0.7, 1.2, 0.85)
-			_burst("spark", pos + Vector3(0, 1.0, 0), 10, C_CRIMSON, 3.0, Vector3(0, 0.5, 0), 0.45, 0.16)
-		&"assassin_special":
-			var big := _bill("slash_arc", pos + Vector3(0, 1.4, 0), Vector2(4.2, 4.2), C_GOLD_WHITE, -0.5)
-			_anim(big, 0.4, 0.6, 1.2, 1.0)
-			var red := _bill("slash_arc", pos + Vector3(0, 1.4, 0), Vector2(3.6, 3.6), C_CRIMSON, 0.9)
-			_anim(red, 0.35, 0.6, 1.1, 0.9)
-			var f2 := _bill("flare", pos + Vector3(0, 1.3, 0), Vector2(3.2, 3.2), C_GOLD_WHITE)
-			_anim(f2, 0.35, 0.5, 1.3, 1.0)
-			var rays := _bill("light_rays", pos + Vector3(0, 1.3, 0), Vector2(5.0, 5.0), Color(1.0, 0.85, 0.6))
-			_anim(rays, 0.6, 0.6, 1.1, 0.8, 0.8)
-			_burst("spark", pos + Vector3(0, 1.3, 0), 18, C_GOLD_WHITE, 6.0, Vector3(0, -4, 0), 0.5, 0.2)
+			# 範囲を示す魔法陣（半径 1.8m ＝直径 3.6m）＋衝撃波＋閃光＋光の粒
+			var wi := _flat("magic_circle", pos + Vector3(0, 0.08, 0), 3.6, C_MAGIC, 2.6)
+			_fx(wi, 0.75, 0.9, 1.0, 1.0, 1.5)
+			var ring2 := _flat("shock_ring", pos + Vector3(0, 0.1, 0), 4.2, C_MAGIC_HOT, 2.5)
+			_fx(ring2, 0.4, 0.15, 1.0, 1.0)
+			var cr2 := _flat("ground_crack", pos + Vector3(0, 0.07, 0), 3.0, C_MAGIC_HOT, 2.0)
+			_fx(cr2, 0.8, 0.9, 1.0, 1.0, 0.0, 0.0, 2.0)
+			var col2 := _bill("light_column", pos + Vector3(0, 2.2, 0), Vector2(2.4, 5.0), C_MAGIC_HOT, 0.0, 2.2)
+			_fx(col2, 0.35, 0.6, 1.0, 1.0, 0.0, 0.0, 1.0, 0.5)
+			_star(pos + Vector3(0, 1.0, 0), 3.2, C_MAGIC_HOT, 0.2)
+			_burst("glow_dot", pos + Vector3(0, 0.6, 0), 22, C_MAGIC_HOT, 5.0, Vector3(0, 1.5, 0), 0.7, 0.3, 2.6, 0.6)
 		&"arrow":
-			_projectile("arrow_trail", params.get("from", pos), params.get("to", pos), Vector2(1.8, 0.25), Color(0.85, 0.97, 1.0), 0.15)
-		&"slime_pop":
-			var sp := _bill("slime_splash", pos + Vector3(0, 0.5, 0), Vector2(1.4, 1.4), C_SLIME, _rng.randf() * TAU)
-			_anim(sp, 0.4, 0.5, 1.2, 0.9)
-			_burst("soft_particle", pos + Vector3(0, 0.4, 0), 6, C_SLIME, 2.5, Vector3(0, -5, 0), 0.4, 0.15)
+			var from2: Vector3 = params.get("from", pos)
+			var to2: Vector3 = params.get("to", pos)
+			var dur2: float = float(params.get("dur", 0.15))
+			var ar := _bill("arrow_bolt", from2, Vector2(2.0, 0.5), Color(0.75, 0.95, 1.0), _screen_angle(from2, to2), 3.0)
+			_fly(ar, from2, to2, dur2)
+			var sk := _bill("sparkle", from2, Vector2(0.9, 0.9), C_ALLY, 0.0, 2.5)
+			_fx(sk, 0.15, 0.6, 1.2, 1.0)
+		&"arrow_hit":
+			_star(pos + Vector3(0, 1.1, 0), 1.2, Color(0.7, 0.95, 1.0), 0.12)
+			_burst("spark", pos + Vector3(0, 1.1, 0), 4, Color(0.8, 0.95, 1.0), 4.0, Vector3(0, -8, 0), 0.25, 0.22, 2.2)
+		&"heal_charge":
+			var g := _bill("glow_dot", pos + Vector3(0, 2.6, 0), Vector2(1.4, 1.4), C_HEAL, 0.0, 2.0)
+			_fx(g, 0.3, 0.3, 1.2, 1.0)
+			var rt2 := _flat("sigil_ring", pos + Vector3(0, 0.07, 0), 1.6, C_HEAL, 2.0)
+			_fx(rt2, 0.5, 0.5, 1.0, 1.0, 3.0)
+		&"heal_pillar":
+			if params.has("from"):
+				# 発生源と対象がつながって見える細い弧
+				var arc := _beam(params["from"], pos + Vector3(0, 1.3, 0), 0.8, C_HEAL, 2.0)
+				arc.material_override = _material("heal_arc", true, false)
+				_fx(arc, 0.35, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, false, true)
+			var hp := _bill("light_column", pos + Vector3(0, 2.6, 0), Vector2(1.7, 6.0), C_HEAL, 0.0, 2.2)
+			_fx(hp, 0.7, 0.55, 1.0, 1.0, 0.0, 0.0, 1.0, 0.5)
+			var pool := _flat("light_pool", pos + Vector3(0, 0.06, 0), 2.4, C_HEAL, 1.8)
+			_fx(pool, 0.8, 0.6, 1.0, 1.0)
+			_burst("glow_dot", pos + Vector3(0, 0.3, 0), 12, Color(0.75, 1.0, 0.85), 1.0, Vector3(0, 3.5, 0), 0.9, 0.22, 2.2, 0.9)
+			_burst("feather", pos + Vector3(0, 3.2, 0), 4, Color(0.9, 1.0, 0.92), 0.8, Vector3(0, -1.6, 0), 1.0, 0.45, 1.6, 0.8)
+		&"assassin_tp":
+			var m := _bill("mist", pos + Vector3(0, 1.2, 0), Vector2(3.0, 3.0), Color(0.1, 0.01, 0.05, 0.9), _rng.randf() * TAU, 1.0, true)
+			_fx(m, 0.55, 0.6, 1.3, 1.0, 1.5)
+			var m2 := _bill("mist", pos + Vector3(0, 1.0, 0), Vector2(2.4, 2.4), C_CRIMSON, _rng.randf() * TAU, 1.2)
+			_fx(m2, 0.45, 0.5, 1.2, 0.8, -2.0)
+			_burst("spark", pos + Vector3(0, 1.0, 0), 10, C_CRIMSON, 3.5, Vector3(0, 0.5, 0), 0.45, 0.25, 2.4)
+		&"assassin_special":
+			_star(pos + Vector3(0, 1.3, 0), 4.0, C_GOLD_WHITE, 0.22)
+			var x1 := _bill("cross_slash", pos + Vector3(0, 1.3, 0), Vector2(4.6, 4.6), C_CRIMSON, 0.0, 3.2)
+			_fx(x1, 0.45, 0.55, 1.15, 1.0)
+			var x2 := _bill("cross_slash", pos + Vector3(0, 1.3, 0), Vector2(3.6, 3.6), C_GOLD_WHITE, 0.35, 2.8)
+			_fx(x2, 0.38, 0.5, 1.1, 1.0, 0.0, 0.04)
+			var rays := _bill("light_rays", pos + Vector3(0, 1.3, 0), Vector2(6.0, 6.0), Color(1.0, 0.55, 0.5), 0.0, 1.6)
+			_fx(rays, 0.6, 0.6, 1.15, 0.9, 0.8)
+			var cr3 := _flat("ground_crack", pos + Vector3(0, 0.07, 0), 2.6, C_CRIMSON, 2.2)
+			_fx(cr3, 0.9, 0.9, 1.0, 1.0, 0.0, 0.0, 2.0)
+			_burst("light_shard", pos + Vector3(0, 1.3, 0), 16, C_GOLD_WHITE, 7.0, Vector3(0, -6, 0), 0.6, 0.35, 2.5)
 		&"unit_die":
-			var sm := _bill("smoke", pos + Vector3(0, 1.0, 0), Vector2(2.2, 2.2), Color(0.85, 0.85, 0.9, 0.55), _rng.randf() * TAU, true)
-			_anim(sm, 0.7, 0.6, 1.3, 0.6)
-			_burst("soft_particle", pos + Vector3(0, 0.8, 0), 8, Color.WHITE, 1.5, Vector3(0, 2.0, 0), 0.6, 0.16)
+			var sc := side_color(side)
+			_star(pos + Vector3(0, 1.0, 0), 1.8, Color(1, 1, 1), 0.12)
+			_burst("light_shard", pos + Vector3(0, 1.0, 0), 12, sc.lightened(0.35), 5.0, Vector3(0, -5, 0), 0.6, 0.3, 2.4)
+			_burst("glow_dot", pos + Vector3(0, 0.8, 0), 8, sc.lightened(0.5), 1.5, Vector3(0, 2.5, 0), 0.8, 0.2, 2.0)
+			var wisp := _bill("soul_wisp", pos + Vector3(0, 1.0, 0), Vector2(0.9, 1.2), sc.lightened(0.55), 0.0, 2.2)
+			_rise(wisp, 2.6, 1.0)
+			_ground_burst("dust_puff", pos + Vector3(0, 0.2, 0), 4, Color(0.8, 0.8, 0.85, 0.4), 1.6, 0.4, 0.6)
+		&"slime_pop":
+			var sp2 := _bill("splat", pos + Vector3(0, 0.5, 0), Vector2(1.6, 1.6), C_SLIME, _rng.randf() * TAU, 2.0)
+			_fx(sp2, 0.4, 0.4, 1.2, 1.0)
+			_burst("glow_dot", pos + Vector3(0, 0.5, 0), 8, C_SLIME, 3.5, Vector3(0, -9, 0), 0.45, 0.24, 2.0)
+			var w2 := _bill("soul_wisp", pos + Vector3(0, 0.6, 0), Vector2(0.6, 0.8), C_SLIME.lightened(0.4), 0.0, 1.8)
+			_rise(w2, 1.6, 0.7)
+		&"tower_charge":
+			var sc2 := side_color(side)
+			var dur3: float = float(params.get("dur", 0.15))
+			var ch := _bill("glow_dot", pos, Vector2(2.4, 2.4), sc2.lightened(0.4), 0.0, 2.6)
+			_fx(ch, dur3 + 0.05, 0.3, 1.1, 1.0, 0.0, 0.0, 1.0, 0.0, true)
+			var rt3 := _bill("sigil_ring", pos, Vector2(1.8, 1.8), sc2.lightened(0.3), 0.0, 2.2)
+			_fx(rt3, dur3 + 0.05, 1.2, 0.6, 1.0, 6.0, 0.0, 1.0, 0.0, true)
 		&"tower_shot":
-			var magic: bool = bool(params.get("magic", false))
-			_projectile("soft_particle" if magic else "spark", params.get("from", pos), params.get("to", pos), Vector2(0.9, 0.9),
-				C_MAGIC if magic else Color.WHITE, 0.2)
+			var sc3 := side_color(side)
+			var from3: Vector3 = params.get("from", pos)
+			var to3: Vector3 = params.get("to", pos)
+			var dur4: float = float(params.get("dur", 0.15))
+			var a3 := _screen_angle(from3, to3)
+			var bolt := _bill("arrow_bolt", from3, Vector2(2.6, 0.75), sc3.lightened(0.45), a3, 3.2)
+			_fly(bolt, from3, to3, dur4)
+			var core := _bill("glow_dot", from3, Vector2(1.4, 1.4), sc3.lightened(0.2), 0.0, 2.4)
+			_fly(core, from3, to3, dur4)
+			_star(from3, 1.6, sc3.lightened(0.5), 0.1)
+		&"main_beam":
+			# 裁きの光：コア→標的の光線＋天からの光柱＋足元の魔法陣
+			var sc4 := side_color(side)
+			var from4: Vector3 = params.get("from", pos)
+			var to4: Vector3 = params.get("to", pos)
+			var beam := _beam(from4, to4, 0.9, Color(1.0, 0.93, 0.75), 3.0)
+			_fx(beam, 0.3, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, false, true)
+			var col3 := _bill("light_column", to4 + Vector3(0, 4.0, 0), Vector2(1.8, 9.0), C_GOLD_WHITE, 0.0, 2.6)
+			_fx(col3, 0.4, 0.6, 1.0, 1.0, 0.0, 0.0, 1.0, 0.5)
+			var mc := _flat("magic_circle", Vector3(to4.x, 0.08, to4.z), 2.2, sc4.lightened(0.3), 2.2)
+			_fx(mc, 0.5, 1.2, 0.9, 1.0, 3.0)
+			_star(to4 + Vector3(0, 1.0, 0), 2.2, C_GOLD_WHITE, 0.15)
+			_burst("light_shard", to4 + Vector3(0, 1.0, 0), 8, C_GOLD_WHITE, 4.5, Vector3(0, -7, 0), 0.45, 0.28, 2.4)
 		&"tower_hit":
-			var sk := _bill("spark", pos + Vector3(0, 1.6, 0), Vector2(1.6, 1.6), Color.WHITE, _rng.randf() * TAU)
-			_anim(sk, 0.2, 0.6, 1.1, 1.0)
-			_burst("shard", pos + Vector3(0, 1.6, 0), 5, Color(1, 0.97, 0.9), 3.0, Vector3(0, -8, 0), 0.45, 0.16)
-		&"tower_collapse":
-			var f3 := _bill("flare", pos + Vector3(0, 2.0, 0), Vector2(5.0, 5.0), C_GOLD_WHITE)
-			_anim(f3, 0.4, 0.5, 1.3, 1.0)
-			var sm2 := _bill("smoke", pos + Vector3(0, 1.5, 0), Vector2(5.5, 5.5), Color(0.8, 0.78, 0.75, 0.7), 0.0, true)
-			_anim(sm2, 1.2, 0.6, 1.4, 0.7)
-			_burst("shard", pos + Vector3(0, 2.5, 0), 30, C_GOLD_WHITE, 6.0, Vector3(0, -12, 0), 0.9, 0.3)
-			_burst("smoke", pos + Vector3(0, 1.0, 0), 10, Color(0.75, 0.72, 0.7, 0.6), 2.0, Vector3(0, 1.0, 0), 1.0, 0.9, true)
-		&"main_collapse":
-			var f4 := _bill("flare", pos + Vector3(0, 3.0, 0), Vector2(14.0, 14.0), C_GOLD_WHITE)
-			_anim(f4, 0.5, 0.4, 1.4, 1.0)
-			var r2 := _bill("light_rays", pos + Vector3(0, 3.0, 0), Vector2(16.0, 16.0), Color(1.0, 0.9, 0.65))
-			_anim(r2, 1.4, 0.5, 1.2, 0.9, 0.6)
-			_burst("shard", pos + Vector3(0, 3.0, 0), 60, C_GOLD_WHITE, 9.0, Vector3(0, -12, 0), 1.2, 0.45)
-			_burst("smoke", pos + Vector3(0, 1.5, 0), 16, Color(0.8, 0.76, 0.7, 0.6), 3.0, Vector3(0, 1.0, 0), 1.4, 1.4, true)
+			_star(pos + Vector3(0, 1.8, 0), 1.5, Color(1, 0.97, 0.9), 0.1)
+			_burst("spark", pos + Vector3(0, 1.8, 0), 6, Color(1, 0.95, 0.85), 5.0, Vector3(0, -9, 0), 0.35, 0.28, 2.2)
+			if bool(params.get("big", false)):   # 破片は重い一撃だけ（スライムの連打で石が舞い続けないように）
+				_debris(pos + Vector3(0, 1.8, 0), 3, 3.0, 0.22, 0.6)
+		&"tower_collapse", &"main_collapse":
+			# 崩壊（BATTLE_REVIEW_CR_2）：亀裂の光と揺れ（TowerView、0〜0.3s）→ 沈み込みと同時に白のピーク 100ms・
+			# リング 1 本（台座径の 1.4 倍まで）・破片と煙 → 残骸と空いたレーンを見せる。光の柱は弱く短く。
+			var big: bool = id == &"main_collapse"
+			var base_d: float = float(params.get("base", 5.2 if big else 3.4))
+			var k: float = 1.4 if big else 1.0
+			var d0 := 0.3
+			_burst("spark", pos + Vector3(0, 2.0 * k, 0), int(8 * k), C_GOLD_WHITE, 3.0, Vector3(0, -6, 0), 0.4, 0.3, 2.0)
+			_star(pos + Vector3(0, 1.6 * k, 0), 3.0 * k, C_GOLD_WHITE, 0.1, d0)
+			var sw := _flat("shock_ring", pos + Vector3(0, 0.12, 0), base_d * 1.4, C_GOLD_WHITE, 1.8)
+			_fx(sw, 0.45, 0.4, 1.0, 1.0, 0.0, d0)
+			var pil := _bill("light_column", pos + Vector3(0, 4.0 * k, 0), Vector2(1.6 * k, 9.0 * k), C_GOLD_WHITE, 0.0, 1.3)
+			_fx(pil, 0.6, 0.6, 1.0, 0.6, 0.0, d0, 1.0, 0.1)
+			var cr4 := _flat("ground_crack", pos + Vector3(0, 0.07, 0), base_d * 1.2, C_GOLD_WHITE, 1.4)
+			_fx(cr4, 1.2, 0.8, 1.0, 0.8, 0.0, 0.0, 2.0)
+			var dtw := create_tween()
+			dtw.tween_interval(d0 / maxf(speed_scale, 0.01))
+			dtw.tween_callback(func() -> void:
+				_debris(pos + Vector3(0, 2.0 * k, 0), int(22 * k), 6.0 * k, 0.45 * k, 1.3)
+				_burst("light_shard", pos + Vector3(0, 2.2 * k, 0), int(12 * k), C_GOLD_WHITE, 6.0 * k, Vector3(0, -8, 0), 0.8, 0.35, 1.8)
+				_ground_burst("smoke", pos + Vector3(0, 0.6, 0), int(8 * k), Color(0.6, 0.62, 0.68, 0.5), 3.0 * k, 1.3 * k, 1.5))
 		&"sudden_death":
-			pass   # 画面周辺の縁取りと文字は BattleOverlay が出す（2D）
+			var sr := _flat("shock_ring", Vector3(0, 0.15, 0), 30.0, C_CRIMSON, 2.2)
+			_fx(sr, 1.2, 0.05, 1.0, 1.0)
+			var rays3 := _bill("light_rays", Vector3(0, 2.0, 0), Vector2(22.0, 22.0), C_CRIMSON, 0.0, 1.4)
+			_fx(rays3, 1.4, 0.4, 1.2, 0.8, 0.5)
+		&"sudden_strike":
+			# サドンデスの定期ダメージ：塔の短い紅の明滅（TowerView）＋小さな火花だけ
+			_burst("spark", pos + Vector3(0, 2.4, 0), 5, C_CRIMSON, 3.5, Vector3(0, -8, 0), 0.3, 0.25, 1.8)
 		_:
 			push_warning("unknown vfx: %s" % id)
+
+
+## world 2 点の画面上の角度（billboard の spin 用）。
+func _screen_angle(from: Vector3, to: Vector3) -> float:
+	var c := _cam()
+	if c == null:
+		return 0.0
+	var a := c.unproject_position(from)
+	var b := c.unproject_position(to)
+	return atan2(-(b.y - a.y), b.x - a.x)
+
+
+func _cam() -> Camera3D:
+	if cam != null and cam.is_inside_tree():
+		return cam
+	return get_viewport().get_camera_3d() if is_inside_tree() else null
 
 
 # ---------------------------------------------------------------- builders
@@ -186,7 +329,7 @@ func _mesh() -> QuadMesh:
 	return _quad
 
 
-func _new_quad(t: String, pos: Vector3, size: Vector2, col: Color, billboard: bool, dark: bool) -> MeshInstance3D:
+func _new_quad(t: String, pos: Vector3, size: Vector2, col: Color, billboard: bool, dark: bool, energy: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh()
 	mi.material_override = _material(t, billboard, dark)
@@ -195,79 +338,139 @@ func _new_quad(t: String, pos: Vector3, size: Vector2, col: Color, billboard: bo
 	mi.scale = Vector3(size.x, size.y, 1)
 	add_child(mi)
 	mi.set_instance_shader_parameter("tint", col)
+	if not dark:
+		mi.set_instance_shader_parameter("energy", energy)
 	_active += 1
 	mi.tree_exiting.connect(func() -> void: _active -= 1)
 	return mi
 
 
-func _bill(t: String, pos: Vector3, size: Vector2, col: Color, spin: float = 0.0, dark: bool = false) -> MeshInstance3D:
-	var mi := _new_quad(t, pos, size, col, true, dark)
+func _bill(t: String, pos: Vector3, size: Vector2, col: Color, spin: float = 0.0, energy: float = 1.5, dark: bool = false) -> MeshInstance3D:
+	var mi := _new_quad(t, pos, size, col, true, dark, energy)
 	mi.set_instance_shader_parameter("spin", spin)
 	return mi
 
 
 ## 地面に平置き（size は直径 m）。
-func _flat(t: String, pos: Vector3, size: float, col: Color) -> MeshInstance3D:
-	var mi := _new_quad(t, pos, Vector2(size, size), col, false, false)
-	mi.rotation = Vector3(-PI / 2.0, 0, 0)
+func _flat(t: String, pos: Vector3, size: float, col: Color, energy: float = 1.5) -> MeshInstance3D:
+	var mi := _new_quad(t, pos, Vector2(size, size), col, false, false, energy)
+	mi.rotation = Vector3(-PI / 2.0, _rng.randf() * TAU, 0)
 	return mi
 
 
-## 拡大しながら消える。spin_speed（rad/s）を与えると回る（平置きは Y 軸回り、ビルボードは画面内）。
-func _anim(mi: MeshInstance3D, dur: float, s0: float, s1: float, a0: float, spin_speed: float = 0.0) -> void:
+## from → to の光線（地面と平行でない線も可。画面に向けて回す）。
+func _beam(from: Vector3, to: Vector3, width: float, col: Color, energy: float) -> MeshInstance3D:
+	var mid := (from + to) * 0.5
+	var mi := _bill("beam", mid, Vector2(1, 1), col, _screen_angle(from, to), energy)
+	var c := _cam()
+	var len := from.distance_to(to)
+	if c:
+		# 画面上の長さに合わせる（ビルボードは画面平面なので、視線方向の成分を除いた長さ）
+		var d := to - from
+		var fwd := -c.global_transform.basis.z
+		len = (d - fwd * d.dot(fwd)).length()
+	mi.scale = Vector3(len, width, 1)
+	return mi
+
+
+## 汎用アニメ：dur 秒で拡大（s0→s1、ease-out）しながら消える。spin_speed（rad/s）で回る。
+## delay：開始を遅らせる。fade_pow：消え方（大きいほど最後に急に消える）。pop：最初の pop 秒で明るさを 0→1 にする。
+## hold：最後まで明るさを保ち、終わりで消す（予兆・チャージ）。stretch_x：横方向だけ縮める（光線）。
+func _fx(mi: MeshInstance3D, dur: float, s0: float, s1: float, a0: float, spin_speed: float = 0.0, delay: float = 0.0,
+		fade_pow: float = 1.0, pop: float = 0.0, hold: bool = false, thin: bool = false) -> void:
 	var base := mi.scale
 	var col: Color = mi.get_instance_shader_parameter("tint")
 	var flat := mi.rotation.x != 0.0
+	var rot0 := mi.rotation.y
 	var spin0: float = 0.0 if flat else float(mi.get_instance_shader_parameter("spin"))
-	var tw := mi.create_tween()
-	tw.set_speed_scale(speed_scale)
-	tw.tween_method(func(k: float) -> void:
-		var s := lerpf(s0, s1, 1.0 - (1.0 - k) * (1.0 - k))
-		mi.scale = Vector3(base.x * s, base.y * s, 1)
-		var a := a0 * (1.0 - k * k)
+	var apply := func(k: float) -> void:
+		var e := 1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k)
+		var s := lerpf(s0, s1, e)
+		if thin:
+			mi.scale = Vector3(base.x, base.y * (1.0 - k * 0.85), 1)
+		else:
+			mi.scale = Vector3(base.x * s, base.y * s, 1)
+		var a: float
+		if hold:
+			a = a0 * minf(1.0, k * 4.0)
+		else:
+			a = a0 * (1.0 - pow(k, fade_pow * 1.5))
+			if pop > 0.0:
+				a *= minf(1.0, k * dur / pop) if k * dur < pop else 1.0
 		mi.set_instance_shader_parameter("tint", Color(col.r, col.g, col.b, col.a * a))
 		if spin_speed != 0.0:
 			if flat:
-				mi.rotation = Vector3(-PI / 2.0, spin_speed * k * dur, 0)
+				mi.rotation = Vector3(-PI / 2.0, rot0 + spin_speed * k * dur, 0)
 			else:
-				mi.set_instance_shader_parameter("spin", spin0 + spin_speed * k * dur), 0.0, 1.0, dur)
+				mi.set_instance_shader_parameter("spin", spin0 + spin_speed * k * dur)
+	apply.call(0.0)
+	if delay > 0.0:
+		mi.set_instance_shader_parameter("tint", Color(col.r, col.g, col.b, 0.0))
+	var tw := mi.create_tween()
+	tw.set_speed_scale(speed_scale)
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_method(apply, 0.0, 1.0, dur)
 	tw.tween_callback(mi.queue_free)
 
 
-## from → to へ dur 秒で飛ぶ（矢・タワーの弾）。画面上の向きに合わせて回す。
-func _projectile(t: String, from: Vector3, to: Vector3, size: Vector2, col: Color, dur: float) -> void:
-	var mi := _bill(t, from, size, col)
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam:
-		var a := cam.unproject_position(from)
-		var b := cam.unproject_position(to)
-		mi.set_instance_shader_parameter("spin", atan2(-(b.y - a.y), b.x - a.x))
+## 閃光（starburst）：一瞬で開いて消える。FF 風の 1 層目。
+func _star(pos: Vector3, size: float, col: Color, dur: float, delay: float = 0.0) -> void:
+	var s := _bill("starburst", pos, Vector2(size, size), col, _rng.randf_range(-0.3, 0.3), 2.6)
+	_fx(s, dur, 0.6, 1.25, 1.0, 0.0, delay, 2.0)
+	var f := _bill("flare", pos, Vector2(size, size) * 0.7, col, 0.0, 1.6)
+	_fx(f, dur * 1.4, 0.8, 1.1, 0.8, 0.0, delay)
+
+
+## from → to へ dur 秒（実時間）で飛んで消える。
+func _fly(mi: MeshInstance3D, from: Vector3, to: Vector3, dur: float) -> void:
+	mi.position = from
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "position", to, maxf(dur, 0.02)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(mi.queue_free)
+
+
+## 上へ昇りながら消える（魂・湯気）。
+func _rise(mi: MeshInstance3D, height: float, dur: float) -> void:
+	var col: Color = mi.get_instance_shader_parameter("tint")
+	var p0 := mi.position
 	var tw := mi.create_tween()
 	tw.set_speed_scale(speed_scale)
-	tw.tween_property(mi, "position", to, dur)
+	tw.tween_method(func(k: float) -> void:
+		mi.position = p0 + Vector3(sin(k * 9.0) * 0.12, height * (1.0 - (1.0 - k) * (1.0 - k)), 0)
+		mi.set_instance_shader_parameter("tint", Color(col.r, col.g, col.b, col.a * minf(1.0, k * 6.0) * (1.0 - k))), 0.0, 1.0, dur)
 	tw.tween_callback(mi.queue_free)
 
 
 ## 粒子（CPUParticles3D、一回だけ）。count は品質倍率を掛け、上限を超えるなら出さない。
-func _burst(t: String, pos: Vector3, count: int, col: Color, vel: float, gravity: Vector3, life: float, size: float, dark: bool = false) -> void:
+func _burst(t: String, pos: Vector3, count: int, col: Color, vel: float, gravity: Vector3, life: float, size: float,
+		energy: float = 1.5, explosive: float = 0.95, dark: bool = false) -> CPUParticles3D:
 	var n := int(round(count * particle_scale))
 	if n <= 0 or _particles + n > particle_cap:
-		return
+		return null
 	var p := CPUParticles3D.new()
 	p.mesh = _mesh()
-	p.material_override = _particle_material(t, dark)
+	p.material_override = _particle_material(t, dark, energy)
 	p.amount = n
 	p.one_shot = true
-	p.explosiveness = 0.95
+	p.explosiveness = explosive
 	p.lifetime = life
 	p.speed_scale = speed_scale
 	p.direction = Vector3(0, 1, 0)
-	p.spread = 80.0
-	p.initial_velocity_min = vel * 0.5
+	p.spread = 85.0
+	p.initial_velocity_min = vel * 0.45
 	p.initial_velocity_max = vel
 	p.gravity = gravity
-	p.scale_amount_min = size * 0.6
+	p.damping_min = vel * 0.4
+	p.damping_max = vel * 0.8
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.scale_amount_min = size * 0.55
 	p.scale_amount_max = size
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 1))
+	sc.add_point(Vector2(1, 0.35))
+	p.scale_amount_curve = sc
 	p.color = col
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1, 1, 1, 1))
@@ -285,10 +488,65 @@ func _burst(t: String, pos: Vector3, count: int, col: Color, vel: float, gravity
 		_particles -= n
 		_active -= 1
 		p.queue_free())
+	return p
 
 
-static func _particle_material(t: String, dark: bool) -> StandardMaterial3D:
-	var key := "p_%s_%d" % [t, int(dark)]
+## 地面すれすれに輪状に広がる（着地の土煙・崩壊の煙）。
+func _ground_burst(t: String, pos: Vector3, count: int, col: Color, vel: float, size: float, life: float) -> void:
+	var p := _burst(t, pos, count, col, vel, Vector3(0, 0.6, 0), life, size, 1.0, 1.0, false)
+	if p:
+		p.direction = Vector3(1, 0.15, 0)
+		p.spread = 180.0
+		p.flatness = 0.9
+		p.material_override = _particle_material(t, true, 1.0)
+
+
+## 破片（codex の 3×3 シート。色付き、通常合成、回転しながら落ちる）。
+func _debris(pos: Vector3, count: int, vel: float, size: float, life: float) -> void:
+	var n := int(round(count * particle_scale))
+	if n <= 0 or _particles + n > particle_cap:
+		return
+	var p := CPUParticles3D.new()
+	p.mesh = _mesh()
+	p.material_override = _debris_material()
+	p.amount = n
+	p.one_shot = true
+	p.explosiveness = 0.97
+	p.lifetime = life
+	p.speed_scale = speed_scale
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 70.0
+	p.initial_velocity_min = vel * 0.4
+	p.initial_velocity_max = vel
+	p.gravity = Vector3(0, -16, 0)
+	p.angular_velocity_min = -360.0
+	p.angular_velocity_max = 360.0
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.scale_amount_min = size * 0.5
+	p.scale_amount_max = size
+	p.anim_offset_max = 1.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 1))
+	ramp.add_point(0.8, Color(1, 1, 1, 1))
+	ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
+	p.color_ramp = ramp
+	p.position = pos
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	p.emitting = true
+	_particles += n
+	_active += 1
+	var tw := p.create_tween()
+	tw.tween_interval(life / maxf(speed_scale, 0.01) + 0.1)
+	tw.tween_callback(func() -> void:
+		_particles -= n
+		_active -= 1
+		p.queue_free())
+
+
+static func _particle_material(t: String, dark: bool, energy: float) -> StandardMaterial3D:
+	var key := "p_%s_%d_%.1f" % [t, int(dark), energy]
 	if not _mat_cache.has(key):
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -296,9 +554,27 @@ static func _particle_material(t: String, dark: bool) -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_MIX if dark else BaseMaterial3D.BLEND_MODE_ADD
 		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color(energy, energy, energy, 1.0)
 		m.albedo_texture = tex(t)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.no_depth_test = false
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		m.render_priority = 1
 		_mat_cache[key] = m
 	return _mat_cache[key]
+
+
+static func _debris_material() -> StandardMaterial3D:
+	if not _mat_cache.has("debris"):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.particles_anim_h_frames = 3
+		m.particles_anim_v_frames = 3
+		m.particles_anim_loop = false
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = tex("debris")
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.render_priority = 1
+		_mat_cache["debris"] = m
+	return _mat_cache["debris"]

@@ -65,7 +65,7 @@ describe("attempts (§4.3–§4.5)", () => {
     const c = await api("/v1/challenge/current", { token: p.token });
     expect(c.status).toBe(200);
     expect(c.json.weekId).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(c.json.rulesVersion).toMatch(/^1-[0-9a-f]{16}$/);
+    expect(c.json.rulesVersion).toMatch(/^2-[0-9a-f]{16}$/);
     expect(c.json.champion.name).toBe("Trinity Siege");
     expect(c.json.champion.deck).toEqual(["guardian", "healer", "wizard", "assassin", "slime"]);
     expect(c.json.champion.isMe).toBe(false);
@@ -92,7 +92,7 @@ describe("attempts (§4.3–§4.5)", () => {
       expect(a.status).toBe(201);
       // 配置違反で却下させ、次の挑戦を可能にする
       const bad = clone(FIXTURE.rounds[0]);
-      bad.placements = [{ unit: "slime", lane: 0, row: 0 }];
+      bad.placements = [{ unit: "slime", x: 2, y: 10 }];
       const r = await api(`/v1/challenge/attempts/${a.json.attemptId}/rounds/1/complete`, { token: p.token, body: bad });
       expect(r.status).toBe(422);
     }
@@ -106,9 +106,9 @@ describe("attempts (§4.3–§4.5)", () => {
     const a = await start(p.token);
     expect(a.json.round).toBe(1);
     expect(a.json.championPlacements).toEqual([
-      { unit: "slime", lane: 0, row: 0 },
-      { unit: "assassin", lane: 1, row: 1 },
-      { unit: "slime", lane: 2, row: 0 },
+      { unit: "slime", x: 2, y: 10 },
+      { unit: "assassin", x: 8, y: 8 },
+      { unit: "slime", x: 15, y: 10 },
     ]);
     const id = a.json.attemptId;
     const skip = await api(`/v1/challenge/attempts/${id}/rounds/2/complete`, { token: p.token, body: FIXTURE.rounds[1] });
@@ -165,7 +165,7 @@ describe("submit and ranking (§4.6, §4.7)", () => {
     const c = await register("C");
     // B：同じ勝ち数で破壊数が 1 少ない（R1 の破壊を 0→ 引分には変えず、R5 を towers 勝ちで 1 破壊）
     const fb = clone(FIXTURE);
-    fb.rounds[4].result = { winner: "A", reason: "towers", destroyed: [1, 0], towerHp: [[3052, 3052, 3052, 4824], [0, 3052, 3052, 4824]], ticks: 1800, eventsHash: "6".repeat(64) };
+    fb.rounds[4].result = { winner: "A", reason: "towers", destroyed: [1, 0], towerHp: [[2600, 2600, 2600, 4200], [0, 2600, 2600, 4200]], ticks: 1800, eventsHash: "6".repeat(64) };
     await playAndSubmit(a.token);
     await playAndSubmit(b.token, fb);
     await playAndSubmit(c.token);
@@ -176,7 +176,7 @@ describe("submit and ranking (§4.6, §4.7)", () => {
   it("keeps only the best record per player", async () => {
     const p = await register();
     const worse = clone(FIXTURE);
-    worse.rounds[4].result = { winner: "A", reason: "towers", destroyed: [1, 0], towerHp: [[3052, 3052, 3052, 4824], [0, 3052, 3052, 4824]], ticks: 1800, eventsHash: "6".repeat(64) };
+    worse.rounds[4].result = { winner: "A", reason: "towers", destroyed: [1, 0], towerHp: [[2600, 2600, 2600, 4200], [0, 2600, 2600, 4200]], ticks: 1800, eventsHash: "6".repeat(64) };
     const first = await playAndSubmit(p.token, worse);
     expect(first.submit!.json.isBest).toBe(true);
     const second = await playAndSubmit(p.token);
@@ -192,7 +192,7 @@ describe("submit and ranking (§4.6, §4.7)", () => {
     const p = await register();
     const lose = clone(FIXTURE);
     for (const i of [0, 2, 4]) {
-      lose.rounds[i].result = { winner: "B", reason: "towers", destroyed: [0, 1], towerHp: [[0, 3052, 3052, 4824], [3052, 3052, 3052, 4824]], ticks: 1800, eventsHash: "7".repeat(64) };
+      lose.rounds[i].result = { winner: "B", reason: "towers", destroyed: [0, 1], towerHp: [[0, 2600, 2600, 4200], [2600, 2600, 2600, 4200]], ticks: 1800, eventsHash: "7".repeat(64) };
     }
     const r = await playAndSubmit(p.token, lose);
     expect(r.last.json.challengeWon).toBe(false);

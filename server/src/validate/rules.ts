@@ -9,8 +9,8 @@ import type { Env } from "../env";
 
 export interface Placement {
   unit: string;
-  lane: number;
-  row: number;
+  x: number; // マスの列 0..17（DESIGN §3.2）
+  y: number; // マスの行 0..12（自陣基準。0 がメイン側）
 }
 export interface Lineup {
   leaderId: string;

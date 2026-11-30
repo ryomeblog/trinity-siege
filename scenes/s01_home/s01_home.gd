@@ -9,6 +9,8 @@ var btn_deck: SlabButton
 var btn_history: SlabButton
 var btn_leader: Button
 var btn_settings: SlabButton
+var btn_quit: SlabButton
+var btn_sys_settings: SlabButton
 
 
 func _build() -> void:
@@ -18,33 +20,38 @@ func _build() -> void:
 	var leader := d.leader(leader_id)
 	var deck_ok: bool = SaveData.d.get("deck", []).size() == 5
 
-	U.bg(self)
-	var mc := MagicCircle.new()
-	mc.tint = Color(1, 1, 1, 0.5)
-	add_child(mc)
-	U.pos_tl(mc, 150, 110, 860, 860)
+	# 背景（codex 製のキービジュアル背景。assets/ui/bg/bg_home.jpg）。ゆっくり寄るだけ
+	var bg := U.image(self, "res://assets/ui/bg/bg_home.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	U.fill(bg)
+	bg.pivot_offset = Vector2(576, 300)
+	var bt := bg.create_tween().set_loops()
+	bt.tween_property(bg, "scale", Vector2(1.04, 1.04), 14.0).set_trans(Tween.TRANS_SINE)
+	bt.tween_property(bg, "scale", Vector2.ONE, 14.0).set_trans(Tween.TRANS_SINE)
 
 	# 立ち絵（下端アンカー、下 25% をフェード）
 	var art_path := U.leader_asset(leader_id, "keyart")
 	var aw := U.aspect_w(art_path, 960)
-	var halo := U.radial(self, Color(1.0, 0.88, 0.55, 0.30))
-	U.pos_bl(halo, 310 + aw / 2.0 - 420, 60, 840, 900)
 	var art := U.image(self, art_path)
 	U.pos_bl(art, 310, 0, aw, 960)
 	U.fade_bottom(art, 0.75)
+	# 立ち絵そのものもリーダー変更へ（ホバーで明るく）。フォーカスは下の名札（btn_leader）が受ける。
+	var art_hit := Button.new()
+	art_hit.flat = true
+	art_hit.focus_mode = Control.FOCUS_NONE
+	art_hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		art_hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	add_child(art_hit)
+	U.pos_bl(art_hit, 310 + aw * 0.22, 140, aw * 0.56, 800)
+	art_hit.pressed.connect(_open_leader)
 
-	var vt := U.label(self, U.t("s01.leader_vertical", [String(leader_id).to_upper()]), U.spaced(U.serif(), 13), 22, Color(TsColors.GOLD, 0.75))
-	U.pos_tl(vt, 126, 330, 600, 30)
-	vt.rotation = PI / 2.0
 
 	# ロゴ
 	var emb := U.image(self, "res://assets/ui/emblem.svg")
 	U.pos_tl(emb, 64, 44, 76, 76)
 	var logo := U.label(self, "TRINITY SIEGE", U.spaced(U.serif(), 7), 46, TsColors.LIGHT)
-	U.glow(logo, Color(TsColors.GOLD, 0.45), 14)
+	U.glow(logo, Color(0.02, 0.03, 0.08, 0.9), 16)
 	U.pos_tl(logo, 158, 50, 700, 64)
-	var tag := U.label(self, U.t("s01.tagline"), U.spaced(TsFonts.body(), 9), 18, Color(TsColors.TEXT, 0.75))
-	U.pos_tl(tag, 248, 124, 700, 30)
 
 	# プレイヤー表示（押すと設定）
 	btn_settings = U.slab(self, &"dark")
@@ -75,11 +82,9 @@ func _build() -> void:
 	var br := U.vbox(btn_battle, 0)
 	U.pos_tr(br, 120, 60, 320, 90)
 	br.alignment = BoxContainer.ALIGNMENT_CENTER
-	var costs: Array = d.rules.get("roundCosts", [10, 30])
-	var b1 := U.label(br, U.t("s01.battle_desc") if deck_ok else U.t("s01.need_deck"), TsFonts.body_bold(), 18, TsColors.NAVY)
-	b1.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var b2 := U.label(br, "COST %d → %d" % [int(costs[0]), int(costs[costs.size() - 1])], U.en(), 22, TsColors.NAVY)
-	b2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if not deck_ok:
+		var b1 := U.label(br, U.t("s01.need_deck"), TsFonts.body_bold(), 18, TsColors.NAVY)
+		b1.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	btn_battle.disabled = not deck_ok
 	btn_battle.pressed.connect(_start_battle)
 
@@ -110,25 +115,41 @@ func _build() -> void:
 	U.pos_tr(btn_history, 72, 604, 330, 118)
 	btn_history.pressed.connect(func() -> void: App.goto(&"s12"))
 
-	# リーダー変更
-	btn_leader = Button.new()
-	btn_leader.flat = true
-	btn_leader.text = "▶  " + U.t("s01.leader_change", [leader.name if leader else String(leader_id)])
-	btn_leader.add_theme_font_override("font", U.spaced(TsFonts.body(), 3))
-	btn_leader.add_theme_font_size_override("font_size", 18)
-	btn_leader.add_theme_color_override("font_color", TsColors.GOLD)
-	btn_leader.add_theme_color_override("font_hover_color", TsColors.LIGHT)
-	btn_leader.add_theme_color_override("font_focus_color", TsColors.LIGHT)
-	btn_leader.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	btn_leader.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	add_child(btn_leader)
-	U.pos_tr(btn_leader, 80, 744, 460, 48)
-	btn_leader.pressed.connect(func() -> void: App.goto(&"s02"))
+	# リーダーの名札（立ち絵の下）。押す・立ち絵を押すで S02
+	var plate := LeaderPlate.new()
+	plate.leader_name = leader.name if leader else String(leader_id)
+	plate.leader_en = String(leader_id).to_upper()
+	var title_key := "s02.%s.title" % leader_id
+	var title_txt := U.t(title_key)
+	plate.title = "" if title_txt == title_key else title_txt
+	plate.change_text = U.t("s01.leader_change_short")
+	add_child(plate)
+	U.pos_bl(plate, 310 + aw / 2.0 - 320, 118, 640, 146)
+	plate.pressed.connect(_open_leader)
+	btn_leader = plate
+	var hl := func(on: bool) -> void:
+		plate.art_hover = on
+		art.modulate = Color(1.12, 1.1, 1.05) if on else Color.WHITE
+	art_hit.mouse_entered.connect(hl.bind(true))
+	art_hit.mouse_exited.connect(hl.bind(false))
+	plate.mouse_entered.connect(hl.bind(true))
+	plate.mouse_exited.connect(hl.bind(false))
+	plate.focus_entered.connect(hl.bind(true))
+	plate.focus_exited.connect(hl.bind(false))
+
+	# 終了（確認ダイアログは Esc／B と同じ）
+	btn_quit = U.slab_row(self, &"dark", "", U.t("s01.quit_jp"), 46, 20, "res://assets/ui/icons/close.svg")
+	U.pos_tr(btn_quit, 72, 744, 240, 64)
+	btn_quit.pressed.connect(_cancel)
+	# 設定（終了と対のシステムボタン）
+	btn_sys_settings = U.slab_row(self, &"dark", "", U.t("s01.settings_jp"), 46, 20, "res://assets/ui/icons/settings.svg")
+	U.pos_tr(btn_sys_settings, 72 + 240 + 18, 744, 240, 64)
+	btn_sys_settings.pressed.connect(func() -> void: App.goto(&"s10"))
 
 	# 今週のチャンピオン（ティッカー）
-	var tk := Ticker.new()
-	add_child(tk)
-	U.pos_bl(tk, 0, 48, 1180, 56)
+	var tk := U.image(self, "res://assets/ui/frames/ribbon_red.png", TextureRect.STRETCH_SCALE)
+	tk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	U.pos_bl(tk, 0, 48, 1180, 60)
 	var trow := U.hbox(tk, 24)
 	U.fill(trow)
 	trow.offset_left = 72
@@ -141,10 +162,10 @@ func _build() -> void:
 
 	# チャレンジ情報（S11 側が App.match_state["challenge_current"] に入れる。無ければオフライン）
 	if cur.is_empty():
-		tris.total = 5
-		tris.filled = 0
-		dl.text = U.t("common.offline")
-		ttxt.text = U.t("s01.ticker_offline")
+		# チャレンジの情報が無いとき（オフライン）は何も出さない：残り回数・締切・ティッカーを隠す
+		tris.visible = false
+		dl.visible = false
+		tk.visible = false
 	else:
 		var champ: Dictionary = cur.get("champion", {})
 		var me: Dictionary = cur.get("me", {})
@@ -159,9 +180,11 @@ func _build() -> void:
 	U.nb(btn_settings, btn_battle, null, null, btn_battle)
 	U.nb(btn_battle, null, btn_settings, null, btn_challenge)
 	U.nb(btn_challenge, null, btn_battle, null, btn_deck)
-	U.nb(btn_deck, null, btn_challenge, btn_history, btn_leader)
-	U.nb(btn_history, btn_deck, btn_challenge, null, btn_leader)
-	U.nb(btn_leader, btn_deck, btn_history, null, btn_settings)
+	U.nb(btn_deck, btn_leader, btn_challenge, btn_history, btn_sys_settings)
+	U.nb(btn_history, btn_deck, btn_challenge, null, btn_quit)
+	U.nb(btn_sys_settings, btn_leader, btn_deck, btn_quit, btn_settings)
+	U.nb(btn_quit, btn_sys_settings, btn_history, null, btn_settings)
+	U.nb(btn_leader, null, btn_battle, btn_deck, null)
 	initial_focus = btn_battle if deck_ok else btn_deck
 
 	U.hint_bar(self, [["a", U.t("hint.accept")], ["b", U.t("s01.hint_quit")]])
@@ -172,6 +195,11 @@ func _small(en: String, jp: String) -> SlabButton:
 	U.at(U.label(b, en, U.en(), 46, TsColors.GOLD), 60, 12)
 	U.at(U.label(b, jp, U.spaced(TsFonts.body(), 3), 18), 62, 76)
 	return b
+
+
+func _open_leader() -> void:
+	AudioBus.play_se(&"ui_confirm")
+	App.goto(&"s02")
 
 
 func _start_battle() -> void:
@@ -189,6 +217,52 @@ func _primary() -> void:
 
 func _cancel() -> void:
 	U.confirm(self, U.t("s01.quit_confirm"), func() -> void: get_tree().quit())
+
+
+## リーダーの名札：斜めの紺の板＋金の差し色。「LEADER」・名前・称号・右端に「変更」の札。
+## ホバー・フォーカス・立ち絵のホバー（art_hover）で金に光る。
+class LeaderPlate extends Button:
+	const PLATE := preload("res://assets/ui/frames/nameplate.png")
+	var leader_name := ""
+	var leader_en := ""
+	var title := ""
+	var change_text := ""
+	var art_hover := false:
+		set(v):
+			art_hover = v
+			queue_redraw()
+
+	func _ready() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+
+	## 名札の画像（codex 製 assets/ui/frames/nameplate.png）に文字を置く。右 20% は「変更」の札。
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var on := art_hover or has_focus() or is_hovered()
+		draw_texture_rect(PLATE, Rect2(0, 0, w, h), false, Color(1.25, 1.2, 1.1) if on else Color.WHITE)
+		var f_en := preload("res://scenes/s01_home/ui_build.gd").spaced(preload("res://scenes/s01_home/ui_build.gd").en(), 6)
+		draw_string(f_en, Vector2(w * 0.1, h * 0.36), "LEADER  /  " + leader_en, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(TsColors.GOLD, 0.95))
+		var f_jp := TsFonts.jp_display()
+		var by := h * 0.76
+		var nx := w * 0.085
+		draw_string(f_jp, Vector2(nx, by), leader_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, TsColors.LIGHT if on else TsColors.TEXT)
+		if title != "":
+			var nw := f_jp.get_string_size(leader_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+			draw_string(TsFonts.body_bold(), Vector2(nx + nw + 18, by - 2), title, HORIZONTAL_ALIGNMENT_LEFT, w * 0.78 - (nx + nw + 18), 22, Color(TsColors.TEXT, 0.85))
+		# 「変更」の札（画像の右の枠の中）
+		var f_chip := TsFonts.body_bold()
+		var cw := f_chip.get_string_size("▶ " + change_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var cx := w * 0.875 - cw / 2.0
+		draw_string(f_chip, Vector2(cx, h * 0.58), "▶ " + change_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, TsColors.LIGHT if on else TsColors.GOLD)
 
 
 ## 残り回数の三角（ART_DIRECTION §2：三角のシグネチャ）。
@@ -213,14 +287,3 @@ class Tris extends Control:
 			x += w + gap
 
 
-## 赤いティッカー帯（右端を斜めに切る）。
-class Ticker extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var a := Color(1.0, 0.239, 0.369, 0.9)
-		var b := Color(1.0, 0.239, 0.369, 0.5)
-		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w - 22, h), Vector2(0, h)]), PackedColorArray([a, b, b, a]))

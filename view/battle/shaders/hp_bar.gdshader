@@ -20,11 +20,12 @@ void fragment() {
 	vec2 px = fwidth(UV);
 	bool frame = UV.x < px.x * 1.2 || UV.x > 1.0 - px.x * 1.2 || UV.y < px.y * 1.2 || UV.y > 1.0 - px.y * 1.2;
 	bool filled = UV.x <= ratio;
-	vec3 c = filled ? fill_color.rgb : vec3(0.0);
-	float a = filled ? 1.0 : 0.65;
+	// 残量が少なくても位置が追えるよう、暗いトラック＋暗い枠（BATTLE_REVIEW_CR_2）
+	vec3 c = filled ? fill_color.rgb : vec3(0.02, 0.03, 0.07);
+	float a = filled ? 1.0 : 0.85;
 	if (frame) {
-		c = vec3(1.0);
-		a = 0.4;
+		c = vec3(0.01, 0.015, 0.03);
+		a = 0.95;
 	}
 	ALBEDO = c;
 	ALPHA = a * vis;

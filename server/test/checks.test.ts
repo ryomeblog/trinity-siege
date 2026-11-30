@@ -14,11 +14,12 @@ describe("C1–C4 unit checks", () => {
     });
   });
 
-  it("C2: cost over budget, unit not in deck, out-of-range lane/row", () => {
-    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "guardian", lane: 0, row: 0 }, { unit: "guardian", lane: 1, row: 0 }, { unit: "healer", lane: 2, row: 0 }])?.check).toBe("C2_PLACEMENT");
-    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "slime", lane: 0, row: 0 }])?.reason).toContain("not in deck");
-    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "archer", lane: 3, row: 0 }])?.reason).toContain("lane");
-    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "archer", lane: 0, row: -1 }])?.reason).toContain("row");
+  it("C2: cost over budget, unit not in deck, cell out of grid / on a tower / duplicated", () => {
+    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "guardian", x: 0, y: 0 }, { unit: "guardian", x: 1, y: 0 }, { unit: "healer", x: 2, y: 0 }])?.check).toBe("C2_PLACEMENT");
+    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "slime", x: 2, y: 10 }])?.reason).toContain("not in deck");
+    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "archer", x: 18, y: 0 }])?.reason).toContain("cell");
+    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "archer", x: 9, y: 0 }])?.reason).toContain("cell");
+    expect(checkPlacements(FIXTURE.deck, 1, [{ unit: "archer", x: 5, y: 7 }, { unit: "healer", x: 5, y: 7 }])?.reason).toContain("one cell");
     expect(checkPlacements(FIXTURE.deck, 1, [])).toBeNull();
   });
 
@@ -35,10 +36,10 @@ describe("C1–C4 unit checks", () => {
     expect(checkResult(longTowers, "lumia", "lumia", 1)?.reason).toContain("1800");
     const tooLong = res(4); tooLong.ticks = 2801;
     expect(checkResult(tooLong, "lumia", "lumia", 5)?.reason).toContain("ticks");
-    const sudden = res(4); sudden.destroyed = [2, 1]; sudden.towerHp[1] = [0, 0, 0, 4824]; sudden.destroyed[0] = 3;
+    const sudden = res(4); sudden.destroyed = [2, 1]; sudden.towerHp[1] = [0, 0, 0, 4200]; sudden.destroyed[0] = 3;
     // 同じ Tick に 2 本以上壊れることがあるので、勝者の破壊数が多ければ有効（差は 1 に限らない）
     expect(checkResult(sudden, "lumia", "lumia", 5)).toBeNull();
-    const suddenBad = res(4); suddenBad.destroyed = [1, 1]; suddenBad.towerHp[0] = [0, 3052, 3052, 4824]; suddenBad.towerHp[1] = [0, 3052, 3052, 4824];
+    const suddenBad = res(4); suddenBad.destroyed = [1, 1]; suddenBad.towerHp[0] = [0, 2600, 2600, 4200]; suddenBad.towerHp[1] = [0, 2600, 2600, 4200];
     expect(checkResult(suddenBad, "lumia", "lumia", 5)?.reason).toContain("sudden");
     const hash = res(0); hash.eventsHash = "xyz";
     expect(checkResult(hash, "lumia", "lumia", 1)?.reason).toContain("eventsHash");

@@ -1,21 +1,23 @@
 class_name BattleSimulator
 extends RefCounted
 ## 決定論の戦闘シミュレーター（DESIGN §4、IMPLEMENTATION_PLAN §3）。Node・描画に依存しない。
+## 2026-11-29 改定：マス目の自由配置・橋を渡る自由移動・最寄りの建物を目標（レーンの制限なし）。
 
-const RULES_CODE_VERSION := 1
+const RULES_CODE_VERSION := 2
 const NORMAL_TICKS := 1800
 const SD_INTERVAL := 20
 const SD_DAMAGE := 100
 const MAX_TICKS := 2800
 const MOVE_EVERY := 10
 const HEAL_FOLLOW := 1500
+const REACH_PAD := 1200          # 半径の最大＋余裕
 
 var data: GameData
 var input: BattleInput
 var tick: int = 0
 var units: Array = []          # Array[UnitState]（全員。死亡も残す）
 var towers: Array = []         # [side*4 + i] -> TowerState
-var lane_units: Array = []     # [side][lane] -> Array[UnitState]（生存のみ）
+var side_units: Array = []     # [side] -> Array[UnitState]（生存のみ）
 var events: Array = []
 var destroyed: Array[int] = [0, 0]
 var stats: Dictionary = {}
@@ -23,9 +25,8 @@ var sudden_start: int = -1
 var finished: bool = false
 var result: BattleResult
 var _res: Array = []           # 予約（攻撃・回復）
-var _ymin: Array = []          # [side*3+lane] -> 生存ユニットの y の最小（スナップショット）
-var _ymax: Array = []
-const REACH_PAD := 1200          # 半径の最大＋余裕
+var _ymin: Array = [0, 0]      # [side] -> 生存ユニットの y の最小（スナップショット）
+var _ymax: Array = [0, 0]
 
 
 func _init(d: GameData) -> void:
@@ -43,7 +44,7 @@ func setup(inp: BattleInput) -> void:
 	sudden_start = -1
 	finished = false
 	result = null
-	lane_units = [[[], [], []], [[], [], []]]
+	side_units = [[], []]
 	for side in 2:
 		var leader := data.leader(inp.leader_ids[side])
 		var ids := leader.tower_ids()
@@ -63,13 +64,9 @@ func setup(inp: BattleInput) -> void:
 			towers.append(t)
 	for side in 2:
 		var num := 1
-		var slot_count := {}
 		var group := 0
 		for pl: Placement in inp.placements[side]:
 			var def := data.unit(pl.unit_id)
-			var key := pl.lane * 3 + pl.row
-			var n: int = slot_count.get(key, 0)
-			slot_count[key] = n + 1
 			for sub in def.count:
 				var u := UnitState.new()
 				u.side = side
@@ -77,10 +74,10 @@ func setup(inp: BattleInput) -> void:
 				u.uid = "%s%d" % ["A" if side == 0 else "B", num]
 				num += 1
 				u.def = def
-				u.lane = pl.lane
+				u.lane = -1
 				u.group = group
 				u.spawn_index = sub
-				var pos := BattleGeometry.spawn_pos(side, pl.lane, pl.row, n, sub, def.count)
+				var pos := BattleGeometry.spawn_pos(side, pl.cx, pl.cy, sub, def.count)
 				u.x = pos.x
 				u.y = pos.y
 				u.sx = u.x
@@ -90,11 +87,11 @@ func setup(inp: BattleInput) -> void:
 				u.hp = def.hp
 				u.max_hp = def.hp
 				units.append(u)
-				lane_units[side][pl.lane].append(u)
+				side_units[side].append(u)
 				var ev := BattleEvent.make(0, &"spawn", u.uid, [], [], [u.x, u.y])
 				ev.r = String(def.id)
 				events.append(ev)
-				stats[u.uid] = {"unit": String(def.id), "side": side, "dmg": 0, "heal": 0, "kills": 0}
+				stats[u.uid] = {"unit": String(def.id), "side": side, "group": group, "dmg": 0, "taken": 0, "heal": 0, "kills": 0, "death": -1}
 			group += 1
 
 
@@ -158,52 +155,53 @@ func step() -> bool:
 # ---------------------------------------------------------------- units
 
 func _update_bounds() -> void:
-	_ymin.resize(6)
-	_ymax.resize(6)
 	for side in 2:
-		for l in 3:
-			var lo := 1 << 40
-			var hi := -(1 << 40)
-			for u: UnitState in lane_units[side][l]:
-				if u.sy < lo:
-					lo = u.sy
-				if u.sy > hi:
-					hi = u.sy
-			_ymin[side * 3 + l] = lo
-			_ymax[side * 3 + l] = hi
+		var lo := 1 << 40
+		var hi := -(1 << 40)
+		for u: UnitState in side_units[side]:
+			if u.sy < lo:
+				lo = u.sy
+			if u.sy > hi:
+				hi = u.sy
+		_ymin[side] = lo
+		_ymax[side] = hi
 
 
-## 陣営 side・レーン l の生存ユニットが y ± reach にいる可能性があるか（走査の前に絞り込む）。
-func _near_lane(side: int, l: int, y: int, reach: int) -> bool:
-	var i := side * 3 + l
-	return y + reach >= int(_ymin[i]) and y - reach <= int(_ymax[i])
+## 陣営 side の生存ユニットが y ± reach にいる可能性があるか（走査の前に絞り込む）。
+func _near_side(side: int, y: int, reach: int) -> bool:
+	return y + reach >= int(_ymin[side]) and y - reach <= int(_ymax[side])
 
 
 func _enemy_side(side: int) -> int:
 	return 1 - side
 
 
+## 最寄りの敵の建物（距離 → x の小さい方 → 番号）。
 func _building_for(u: UnitState) -> TowerState:
 	var es := _enemy_side(u.side)
-	var lane_tower: TowerState = towers[es * 4 + u.lane]
-	if lane_tower.alive:
-		return lane_tower
-	var main: TowerState = towers[es * 4 + 3]
-	return main if main.alive else null
+	var best: TowerState = null
+	var best_d := 0
+	for i in 4:
+		var t: TowerState = towers[es * 4 + i]
+		if not t.alive:
+			continue
+		var d2 := Fx.dist2(u.sx, u.sy, t.x, t.y)
+		if best == null or d2 < best_d or (d2 == best_d and (t.x < best.x or (t.x == best.x and t.index < best.index))):
+			best = t
+			best_d = d2
+	return best
 
 
 func _in_range(u: UnitState, tgt: Object, rng: int) -> bool:
 	var dx: int
 	var dy: int
-	var lim: int
 	if tgt is UnitState:
 		dx = u.x - tgt.sx
 		dy = u.y - tgt.sy
-		lim = rng + u.def.radius + tgt.def.radius
 	else:
 		dx = u.x - tgt.x
 		dy = u.y - tgt.y
-		lim = rng + u.def.radius + tgt.def.radius
+	var lim: int = rng + u.def.radius + tgt.def.radius
 	return dx * dx + dy * dy <= lim * lim
 
 
@@ -216,14 +214,13 @@ func _act_unit(u: UnitState) -> void:
 	if u.def.target_mode == &"allies":
 		_act_healer(u)
 		return
-	var enemies: Array = lane_units[_enemy_side(u.side)][u.lane]
+	var es := _enemy_side(u.side)
 	var t: Object = u.target
 	var keep: bool = t is UnitState and t.targetable() and _in_sight(u, t)
 	if not keep:
 		var e: UnitState = null
-		if u.def.sight > 0:
-			if _near_lane(_enemy_side(u.side), u.lane, u.sy, u.def.sight + u.def.radius + REACH_PAD):
-				e = TargetSelector.nearest(u, enemies, u.def.sight)
+		if u.def.sight > 0 and _near_side(es, u.sy, u.def.sight + u.def.radius + REACH_PAD):
+			e = TargetSelector.nearest(u, side_units[es], u.def.sight)
 		u.target = e if e != null else _building_for(u)
 	t = u.target
 	if t == null:
@@ -236,7 +233,7 @@ func _act_unit(u: UnitState) -> void:
 		return
 	if not _in_range(u, t, u.def.range):
 		if t is TowerState:
-			_move_path(u, t)
+			_move_toward(u, t.x, t.y)
 		else:
 			_move_toward(u, t.sx, t.sy)
 	if u.cd == 0 and _in_range(u, t, u.def.range):
@@ -248,7 +245,7 @@ func _in_sight(u: UnitState, t: UnitState) -> bool:
 
 
 func _act_healer(u: UnitState) -> void:
-	var allies: Array = lane_units[u.side][u.lane]
+	var allies: Array = side_units[u.side]
 	var best: UnitState = null
 	var best_ratio := 0
 	var best_d := 0
@@ -266,27 +263,39 @@ func _act_healer(u: UnitState) -> void:
 	u.target = best
 	if best != null:
 		if not _in_range(u, best, u.def.range):
-			_move_toward(u, best.sx, best.sy)
+			_move_toward(u, best.sx, best.sy, false)
 		if u.cd == 0 and _in_range(u, best, u.def.range):
 			_add_res(u, best, u.def.heal, true, 0, 0, false)
 			u.cd = u.def.interval_ticks
 			events.append(BattleEvent.make(tick, &"atk", u.uid, [best.uid]))
 		return
-	# 対象なし：最も前にいる味方の 1.5 タイル後方へ
+	# 対象なし：最も前にいる味方（ヒーラー以外を優先）の 1.5 タイル後方へ
 	var front: UnitState = null
-	for a: UnitState in allies:
-		if a == u or not a.alive or a.def.target_mode == &"allies":
-			continue
-		if front == null or BattleGeometry.rel_y(a.sy, u.side) > BattleGeometry.rel_y(front.sy, u.side) or (a.sy == front.sy and a.num < front.num):
-			front = a
-	if front == null:
+	for pass_i in 2:
 		for a: UnitState in allies:
-			if a != u and a.alive and (front == null or BattleGeometry.rel_y(a.sy, u.side) > BattleGeometry.rel_y(front.sy, u.side)):
+			if a == u or not a.alive:
+				continue
+			if pass_i == 0 and a.def.target_mode == &"allies":
+				continue
+			if front == null or _ahead(a, front, u.side):
 				front = a
+		if front != null:
+			break
 	if front == null:
 		return
 	var gy: int = front.sy - HEAL_FOLLOW if u.side == 0 else front.sy + HEAL_FOLLOW
 	_move_toward(u, front.sx, gy, false)
+
+
+## a が b より前（自陣基準 y が大きい。同じなら x の小さい方 → 番号）。
+func _ahead(a: UnitState, b: UnitState, side: int) -> bool:
+	var ya := BattleGeometry.rel_y(a.sy, side)
+	var yb := BattleGeometry.rel_y(b.sy, side)
+	if ya != yb:
+		return ya > yb
+	if a.sx != b.sx:
+		return a.sx < b.sx
+	return a.num < b.num
 
 
 func _finish_teleport(u: UnitState) -> void:
@@ -295,7 +304,7 @@ func _finish_teleport(u: UnitState) -> void:
 	u.skill_cd = u.def.skill_cooldown_ticks
 	if t != null and t.targetable():
 		var fwd: int = 1 if u.side == 0 else -1
-		var p := BattleGeometry.clamp_to_corridor(u.side, u.lane, t.sx, t.sy + fwd * (u.def.behind_offset + t.def.radius + u.def.radius))
+		var p := BattleGeometry.place_point(t.sx, t.sy + fwd * (u.def.behind_offset + t.def.radius + u.def.radius), t.sy)
 		u.x = p.x
 		u.y = p.y
 		u.target = t
@@ -316,6 +325,7 @@ func _target_resist(t: Object, dt: StringName) -> int:
 
 func _reserve_attack(u: UnitState, t: Object) -> void:
 	var dt := u.def.damage_type
+	var es := _enemy_side(u.side)
 	var tgts: Array = []
 	match u.def.skill_id:
 		&"splash":
@@ -323,14 +333,16 @@ func _reserve_attack(u: UnitState, t: Object) -> void:
 			var cx: int = t.sx if t is UnitState else t.x
 			var cy: int = t.sy if t is UnitState else t.y
 			var r2 := u.def.splash_radius * u.def.splash_radius
-			for e: UnitState in lane_units[_enemy_side(u.side)][u.lane]:
-				if e != t and e.targetable() and Fx.dist2(cx, cy, e.sx, e.sy) <= r2:
-					tgts.append(e)
+			if _near_side(es, cy, u.def.splash_radius + REACH_PAD):
+				for e: UnitState in side_units[es]:
+					if e != t and e.targetable() and Fx.dist2(cx, cy, e.sx, e.sy) <= r2:
+						tgts.append(e)
 		&"triple_shot":
 			var cands: Array = []
-			for e: UnitState in lane_units[_enemy_side(u.side)][u.lane]:
-				if e.targetable() and _in_range(u, e, u.def.range):
-					cands.append(e)
+			if _near_side(es, u.y, u.def.range + u.def.radius + REACH_PAD):
+				for e: UnitState in side_units[es]:
+					if e.targetable() and _in_range(u, e, u.def.range):
+						cands.append(e)
 			cands.sort_custom(func(a: UnitState, b: UnitState) -> bool:
 				return TargetSelector.better(Fx.dist2(u.x, u.y, a.sx, a.sy), a, Fx.dist2(u.x, u.y, b.sx, b.sy), b))
 			var n := mini(3, cands.size())
@@ -367,9 +379,10 @@ func _uids(a: Array) -> Array:
 
 
 func _blocked(u: UnitState, nx: int, ny: int) -> bool:
-	if not _near_lane(_enemy_side(u.side), u.lane, ny, u.def.radius + REACH_PAD):
+	var es := _enemy_side(u.side)
+	if not _near_side(es, ny, u.def.radius + REACH_PAD):
 		return false
-	for e: UnitState in lane_units[_enemy_side(u.side)][u.lane]:
+	for e: UnitState in side_units[es]:
 		if not e.targetable():
 			continue
 		var lim := u.def.radius + e.def.radius
@@ -379,73 +392,69 @@ func _blocked(u: UnitState, nx: int, ny: int) -> bool:
 	return false
 
 
-func _blocked_by_building(u: UnitState, nx: int, ny: int) -> bool:
-	var es := 1 - u.side
-	for i in [u.lane, 3]:
-		var t: TowerState = towers[es * 4 + i]
+## (nx,ny) へ動くと近づいてしまう建物（敵味方とも）。なければ null。
+func _blocking_building(u: UnitState, nx: int, ny: int) -> TowerState:
+	for t: TowerState in towers:
 		if not t.alive:
 			continue
 		var lim := u.def.radius + t.def.radius
 		var nd := Fx.dist2(nx, ny, t.x, t.y)
 		if nd < lim * lim and nd < Fx.dist2(u.x, u.y, t.x, t.y):
-			return true
-	return false
+			return t
+	return null
 
 
+## (gx,gy) へ向かって 1 Tick 分動く（川は橋で渡り、建物は接線方向へすり抜ける）。
 func _move_toward(u: UnitState, gx: int, gy: int, collide: bool = true) -> void:
 	var step := u.def.speed
 	if step <= 0:
 		return
-	var dx := gx - u.x
-	var dy := gy - u.y
+	var w := BattleGeometry.next_waypoint(u.x, u.y, gx, gy)
+	var dx := w.x - u.x
+	var dy := w.y - u.y
 	var d := Fx.isqrt(dx * dx + dy * dy)
 	if d == 0:
 		return
+	if collide and _blocked(u, u.x + dx * mini(step, d) / d, u.y + dy * mini(step, d) / d):
+		if u.def.target_mode == &"buildings":
+			# ナイトは止まらず 50% に減速して押し進む（DESIGN §4.4）
+			step = maxi(1, step / 2)
+		else:
+			return
+	var n := _step_point(u, dx, dy, d, step)
+	var b := _blocking_building(u, n.x, n.y)
+	if b != null:
+		# 建物の接線方向（目標に近い側）へすり抜ける
+		var vx: int = u.x - b.x
+		var vy: int = u.y - b.y
+		var t1x: int = -vy
+		var t1y: int = vx
+		var dot1: int = t1x * dx + t1y * dy
+		if dot1 < 0 or (dot1 == 0 and t1x > 0):
+			t1x = vy
+			t1y = -vx
+		var tl := Fx.isqrt(t1x * t1x + t1y * t1y)
+		if tl == 0:
+			return
+		n = _step_point(u, t1x, t1y, tl, step)
+		if _blocking_building(u, n.x, n.y) != null:
+			return
+		if collide and u.def.target_mode != &"buildings" and _blocked(u, n.x, n.y):
+			return
+	u.x = n.x
+	u.y = n.y
+
+
+func _step_point(u: UnitState, dx: int, dy: int, d: int, step: int) -> Vector2i:
 	var nx: int
 	var ny: int
 	if d <= step:
-		nx = gx
-		ny = gy
+		nx = u.x + dx
+		ny = u.y + dy
 	else:
 		nx = u.x + dx * step / d
 		ny = u.y + dy * step / d
-	var c := BattleGeometry.clamp_to_corridor(u.side, u.lane, nx, ny)
-	nx = c.x
-	ny = c.y
-	if collide and _blocked(u, nx, ny):
-		if u.def.target_mode == &"buildings":
-			# ナイトは止まらず 50% に減速して押し進む（DESIGN §4.4）
-			var half := maxi(1, step / 2)
-			if d <= half:
-				nx = gx
-				ny = gy
-			else:
-				nx = u.x + dx * half / d
-				ny = u.y + dy * half / d
-			c = BattleGeometry.clamp_to_corridor(u.side, u.lane, nx, ny)
-			nx = c.x
-			ny = c.y
-		else:
-			return
-	if _blocked_by_building(u, nx, ny):
-		return
-	u.x = nx
-	u.y = ny
-
-
-func _move_path(u: UnitState, _t: TowerState) -> void:
-	if u.path.is_empty():
-		u.path = BattleGeometry.path(u.side, u.lane)
-	var path: Array[Vector2i] = u.path
-	var ry: int = u.y if u.side == 0 else BattleGeometry.FIELD_Y - u.y
-	while u.waypoint < path.size():
-		var w: Vector2i = path[u.waypoint]
-		var wy: int = w.y if u.side == 0 else BattleGeometry.FIELD_Y - w.y
-		if ry >= wy and u.waypoint < path.size() - 1:
-			u.waypoint += 1
-			continue
-		_move_toward(u, w.x, w.y)
-		return
+	return BattleGeometry.constrain(u.x, u.y, nx, ny)
 
 
 # ---------------------------------------------------------------- towers
@@ -457,11 +466,8 @@ func _act_tower(t: TowerState) -> void:
 		t.target = null
 		var best: UnitState = null
 		var best_d := 0
-		var lanes: Array = [t.lane] if t.lane >= 0 else [0, 1, 2]
-		for l in lanes:
-			if not _near_lane(es, l, t.y, t.def.range + t.def.radius + REACH_PAD):
-				continue
-			for e: UnitState in lane_units[es][l]:
+		if _near_side(es, t.y, t.def.range + t.def.radius + REACH_PAD):
+			for e: UnitState in side_units[es]:
 				if not e.targetable() or not _tower_reach(t, e):
 					continue
 				var d2 := Fx.dist2(t.x, t.y, e.sx, e.sy)
@@ -477,8 +483,6 @@ func _act_tower(t: TowerState) -> void:
 
 
 func _tower_reach(t: TowerState, e: UnitState) -> bool:
-	if t.lane >= 0 and e.lane != t.lane:
-		return false
 	return Fx.in_range(t.x, t.y, t.def.radius, e.sx, e.sy, e.def.radius, t.def.range)
 
 
@@ -526,6 +530,9 @@ func _apply() -> Array:
 			var cur: Array = top.get(tgt, [])
 			if cur.is_empty() or amount > int(cur[1]):
 				top[tgt] = [src, amount]
+		if not is_heal and tgt is UnitState:
+			var ts: Dictionary = stats[tgt.uid]
+			ts["taken"] = int(ts["taken"]) + amount
 		var src_uid: String = "SD" if src == null else String(src.uid)
 		var kind: StringName = &"heal" if is_heal else &"hit"
 		if src_uid != g_src or kind != g_kind:
@@ -573,19 +580,19 @@ func _apply() -> Array:
 				events.append(BattleEvent.make(tick, &"tower_down", o.uid))
 			else:
 				dead_units.append(o)
+				stats[o.uid]["death"] = tick
 				events.append(BattleEvent.make(tick, &"die", o.uid))
 	for u: UnitState in dead_units:
-		lane_units[u.side][u.lane].erase(u)
+		side_units[u.side].erase(u)
 	return lost
 
 
 # ---------------------------------------------------------------- end
 
 func _has_attackers(side: int) -> bool:
-	for l in 3:
-		for u: UnitState in lane_units[side][l]:
-			if u.alive and u.def.can_attack():
-				return true
+	for u: UnitState in side_units[side]:
+		if u.alive and u.def.can_attack():
+			return true
 	return false
 
 

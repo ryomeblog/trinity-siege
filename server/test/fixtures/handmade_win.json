@@ -1,37 +1,253 @@
 {
   "_note": "手作りの勝利記録（Godot の tools/export_challenge_fixture.gd ができるまでの代用）。チャンピオン = master_01。3 勝 1 敗 1 分。",
   "leaderId": "lumia",
-  "deck": ["guardian", "healer", "wizard", "assassin", "archer"],
+  "deck": [
+    "guardian",
+    "healer",
+    "wizard",
+    "assassin",
+    "archer"
+  ],
   "rounds": [
     {
-      "placements": [{"unit": "guardian", "lane": 1, "row": 0}, {"unit": "wizard", "lane": 1, "row": 2}],
-      "result": {"winner": "A", "reason": "towers", "destroyed": [1, 0],
-                 "towerHp": [[3052, 2000, 3052, 4824], [3052, 0, 3052, 4000]], "ticks": 1800,
-                 "eventsHash": "1111111111111111111111111111111111111111111111111111111111111111"}
+      "placements": [
+        {
+          "unit": "guardian",
+          "x": 8,
+          "y": 10
+        },
+        {
+          "unit": "wizard",
+          "x": 8,
+          "y": 6
+        }
+      ],
+      "result": {
+        "winner": "A",
+        "reason": "towers",
+        "destroyed": [
+          1,
+          0
+        ],
+        "towerHp": [
+          [
+            2600,
+            1704,
+            2600,
+            4200
+          ],
+          [
+            2600,
+            0,
+            2600,
+            3483
+          ]
+        ],
+        "ticks": 1800,
+        "eventsHash": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
     },
     {
-      "placements": [{"unit": "archer", "lane": 0, "row": 1}, {"unit": "assassin", "lane": 0, "row": 0}, {"unit": "healer", "lane": 0, "row": 2}],
-      "result": {"winner": "B", "reason": "towers", "destroyed": [0, 2],
-                 "towerHp": [[0, 3052, 0, 4824], [3052, 3052, 3052, 4824]], "ticks": 1800,
-                 "eventsHash": "2222222222222222222222222222222222222222222222222222222222222222"}
+      "placements": [
+        {
+          "unit": "archer",
+          "x": 2,
+          "y": 8
+        },
+        {
+          "unit": "assassin",
+          "x": 2,
+          "y": 10
+        },
+        {
+          "unit": "healer",
+          "x": 2,
+          "y": 6
+        }
+      ],
+      "result": {
+        "winner": "B",
+        "reason": "towers",
+        "destroyed": [
+          0,
+          2
+        ],
+        "towerHp": [
+          [
+            0,
+            2600,
+            0,
+            4200
+          ],
+          [
+            2600,
+            2600,
+            2600,
+            4200
+          ]
+        ],
+        "ticks": 1800,
+        "eventsHash": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
     },
     {
-      "placements": [{"unit": "guardian", "lane": 0, "row": 0}, {"unit": "healer", "lane": 0, "row": 2}, {"unit": "wizard", "lane": 0, "row": 1}, {"unit": "assassin", "lane": 2, "row": 0}],
-      "result": {"winner": "A", "reason": "main", "destroyed": [2, 0],
-                 "towerHp": [[3052, 3052, 3052, 4824], [0, 3052, 3052, 0]], "ticks": 1500,
-                 "eventsHash": "3333333333333333333333333333333333333333333333333333333333333333"}
+      "placements": [
+        {
+          "unit": "guardian",
+          "x": 2,
+          "y": 10
+        },
+        {
+          "unit": "healer",
+          "x": 2,
+          "y": 6
+        },
+        {
+          "unit": "wizard",
+          "x": 2,
+          "y": 8
+        },
+        {
+          "unit": "assassin",
+          "x": 15,
+          "y": 10
+        }
+      ],
+      "result": {
+        "winner": "A",
+        "reason": "main",
+        "destroyed": [
+          2,
+          0
+        ],
+        "towerHp": [
+          [
+            2600,
+            2600,
+            2600,
+            4200
+          ],
+          [
+            0,
+            2600,
+            2600,
+            0
+          ]
+        ],
+        "ticks": 1500,
+        "eventsHash": "3333333333333333333333333333333333333333333333333333333333333333"
+      }
     },
     {
-      "placements": [{"unit": "guardian", "lane": 1, "row": 0}, {"unit": "guardian", "lane": 2, "row": 0}, {"unit": "wizard", "lane": 1, "row": 2}, {"unit": "healer", "lane": 2, "row": 2}, {"unit": "archer", "lane": 0, "row": 0}],
-      "result": {"winner": "draw", "reason": "draw", "destroyed": [1, 1],
-                 "towerHp": [[0, 3052, 3052, 4824], [3052, 0, 3052, 4824]], "ticks": 2400,
-                 "eventsHash": "4444444444444444444444444444444444444444444444444444444444444444"}
+      "placements": [
+        {
+          "unit": "guardian",
+          "x": 8,
+          "y": 10
+        },
+        {
+          "unit": "guardian",
+          "x": 15,
+          "y": 10
+        },
+        {
+          "unit": "wizard",
+          "x": 8,
+          "y": 6
+        },
+        {
+          "unit": "healer",
+          "x": 15,
+          "y": 6
+        },
+        {
+          "unit": "archer",
+          "x": 2,
+          "y": 10
+        }
+      ],
+      "result": {
+        "winner": "draw",
+        "reason": "draw",
+        "destroyed": [
+          1,
+          1
+        ],
+        "towerHp": [
+          [
+            0,
+            2600,
+            2600,
+            4200
+          ],
+          [
+            2600,
+            0,
+            2600,
+            4200
+          ]
+        ],
+        "ticks": 2400,
+        "eventsHash": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
     },
     {
-      "placements": [{"unit": "guardian", "lane": 0, "row": 0}, {"unit": "guardian", "lane": 2, "row": 0}, {"unit": "wizard", "lane": 0, "row": 2}, {"unit": "wizard", "lane": 2, "row": 2}, {"unit": "archer", "lane": 1, "row": 1}, {"unit": "healer", "lane": 1, "row": 2}],
-      "result": {"winner": "A", "reason": "sudden", "destroyed": [2, 1],
-                 "towerHp": [[3052, 0, 3052, 4824], [0, 0, 3052, 4824]], "ticks": 2100,
-                 "eventsHash": "5555555555555555555555555555555555555555555555555555555555555555"}
+      "placements": [
+        {
+          "unit": "guardian",
+          "x": 2,
+          "y": 10
+        },
+        {
+          "unit": "guardian",
+          "x": 15,
+          "y": 10
+        },
+        {
+          "unit": "wizard",
+          "x": 2,
+          "y": 6
+        },
+        {
+          "unit": "wizard",
+          "x": 15,
+          "y": 6
+        },
+        {
+          "unit": "archer",
+          "x": 8,
+          "y": 8
+        },
+        {
+          "unit": "healer",
+          "x": 8,
+          "y": 6
+        }
+      ],
+      "result": {
+        "winner": "A",
+        "reason": "sudden",
+        "destroyed": [
+          2,
+          1
+        ],
+        "towerHp": [
+          [
+            2600,
+            0,
+            2600,
+            4200
+          ],
+          [
+            0,
+            0,
+            2600,
+            4200
+          ]
+        ],
+        "ticks": 2100,
+        "eventsHash": "5555555555555555555555555555555555555555555555555555555555555555"
+      }
     }
   ]
 }

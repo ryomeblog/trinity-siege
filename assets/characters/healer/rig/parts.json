@@ -1,0 +1,266 @@
+{
+ "f_head": {
+  "size": [
+   284,
+   278
+  ],
+  "origin": [
+   17,
+   14
+  ],
+  "sheet": "front"
+ },
+ "f_staff": {
+  "size": [
+   208,
+   950
+  ],
+  "origin": [
+   815,
+   19
+  ],
+  "sheet": "front"
+ },
+ "f_torso": {
+  "size": [
+   161,
+   198
+  ],
+  "origin": [
+   349,
+   85
+  ],
+  "sheet": "front"
+ },
+ "f_arm_r_up": {
+  "size": [
+   101,
+   218
+  ],
+  "origin": [
+   559,
+   86
+  ],
+  "sheet": "front"
+ },
+ "f_arm_l_up": {
+  "size": [
+   98,
+   218
+  ],
+  "origin": [
+   706,
+   86
+  ],
+  "sheet": "front"
+ },
+ "f_hair": {
+  "size": [
+   272,
+   319
+  ],
+  "origin": [
+   17,
+   305
+  ],
+  "sheet": "front"
+ },
+ "f_skirt": {
+  "size": [
+   294,
+   332
+  ],
+  "origin": [
+   289,
+   315
+  ],
+  "sheet": "front"
+ },
+ "f_arm_r_lo": {
+  "size": [
+   113,
+   215
+  ],
+  "origin": [
+   569,
+   342
+  ],
+  "sheet": "front"
+ },
+ "f_arm_l_lo": {
+  "size": [
+   148,
+   199
+  ],
+  "origin": [
+   707,
+   358
+  ],
+  "sheet": "front"
+ },
+ "f_cape": {
+  "size": [
+   301,
+   367
+  ],
+  "origin": [
+   6,
+   635
+  ],
+  "sheet": "front"
+ },
+ "f_leg_r_lo": {
+  "size": [
+   89,
+   262
+  ],
+  "origin": [
+   351,
+   721
+  ],
+  "sheet": "front"
+ },
+ "f_leg_l_lo": {
+  "size": [
+   92,
+   262
+  ],
+  "origin": [
+   481,
+   721
+  ],
+  "sheet": "front"
+ },
+ "b_head": {
+  "size": [
+   283,
+   268
+  ],
+  "origin": [
+   25,
+   17
+  ],
+  "sheet": "back"
+ },
+ "b_staff": {
+  "size": [
+   209,
+   950
+  ],
+  "origin": [
+   814,
+   19
+  ],
+  "sheet": "back"
+ },
+ "b_torso": {
+  "size": [
+   157,
+   199
+  ],
+  "origin": [
+   347,
+   84
+  ],
+  "sheet": "back"
+ },
+ "b_arm_r_up": {
+  "size": [
+   112,
+   205
+  ],
+  "origin": [
+   553,
+   84
+  ],
+  "sheet": "back"
+ },
+ "b_arm_l_up": {
+  "size": [
+   113,
+   205
+  ],
+  "origin": [
+   693,
+   85
+  ],
+  "sheet": "back"
+ },
+ "b_hair": {
+  "size": [
+   276,
+   312
+  ],
+  "origin": [
+   16,
+   305
+  ],
+  "sheet": "back"
+ },
+ "b_skirt": {
+  "size": [
+   294,
+   329
+  ],
+  "origin": [
+   290,
+   315
+  ],
+  "sheet": "back"
+ },
+ "b_arm_r_lo": {
+  "size": [
+   101,
+   218
+  ],
+  "origin": [
+   572,
+   339
+  ],
+  "sheet": "back"
+ },
+ "b_arm_l_lo": {
+  "size": [
+   146,
+   211
+  ],
+  "origin": [
+   699,
+   349
+  ],
+  "sheet": "back"
+ },
+ "b_cape": {
+  "size": [
+   288,
+   365
+  ],
+  "origin": [
+   17,
+   634
+  ],
+  "sheet": "back"
+ },
+ "b_leg_r_lo": {
+  "size": [
+   83,
+   260
+  ],
+  "origin": [
+   350,
+   720
+  ],
+  "sheet": "back"
+ },
+ "b_leg_l_lo": {
+  "size": [
+   82,
+   260
+  ],
+  "origin": [
+   479,
+   720
+  ],
+  "sheet": "back"
+ }
+}

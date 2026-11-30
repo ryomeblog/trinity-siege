@@ -11,7 +11,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["battle_lanes", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
+	return ["battle_grid", "battle_river", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
 		"battle_teleport", "battle_splash_boundary", "battle_main_draw", "battle_sudden",
 		"det_repeat", "det_mirror", "perf_worst"]
 
@@ -47,24 +47,46 @@ func _all_rounds_results() -> Array:
 	return out
 
 
-func test_battle_lanes() -> void:
-	var bad := 0
-	for res: BattleResult in _all_rounds_results():
-		var idx := _index(res)
-		for e: BattleEvent in res.events:
-			if e.k != &"hit" and e.k != &"heal":
-				continue
-			if e.s == "SD" or e.s.ends_with("_T3"):
-				continue
-			var sl: int = idx[e.s]["lane"]
-			for tg in e.tg:
-				var tl: int = idx[tg]["lane"]
-				if tl != -1 and tl != sl:
-					bad += 1
-				if tl == -1 and e.k == &"hit":
-					# メインへの攻撃はそのレーンの敵レーン塔が壊れた後だけ（以前のイベントで確認）
-					pass
-	t.check(bad == 0, "T-BATTLE-2 lane crossing events: %d" % bad)
+func test_battle_grid() -> void:
+	var ok_cells := 0
+	for cy in BattleGeometry.CELL_ROWS:
+		for cx in BattleGeometry.CELL_COLS:
+			if BattleGeometry.cell_ok(cx, cy):
+				ok_cells += 1
+	t.check(ok_cells == 18 * 13 - 4 - 16 * 3, "T-BATTLE-2 grid: towers block 4 + 16x3 cells (ok=%d)" % ok_cells)
+	t.check(not BattleGeometry.cell_ok(8, 0) and not BattleGeometry.cell_ok(9, 0) and BattleGeometry.cell_ok(8, 1), "T-BATTLE-2 main footprint")
+	t.check(not BattleGeometry.cell_ok(2, 3) and BattleGeometry.cell_ok(2, 6) and BattleGeometry.cell_ok(0, 4), "T-BATTLE-2 side tower footprint")
+	t.check(not BattleGeometry.cell_ok(18, 0) and not BattleGeometry.cell_ok(0, 13) and not BattleGeometry.cell_ok(-1, 0), "T-BATTLE-2 out of grid")
+	t.check(BattleGeometry.cell_at_rel(-8500, 1500) == Vector2i(0, 0) and BattleGeometry.cell_at_rel(8900, 13900) == Vector2i(17, 12) and BattleGeometry.cell_at_rel(0, 16000) == Vector2i(-1, -1), "T-BATTLE-2 cell_at_rel")
+	var p := BattleGeometry.cell_center(1, 0, 0)
+	t.check(p == Vector2i(-8500, 32000 - 1500), "T-BATTLE-2 side 1 cells are mirrored in y only")
+
+
+## ユニットは水に入らず、戦場の端の内側にいて、川は橋で渡る。
+func test_battle_river() -> void:
+	var wet := 0
+	var outside := 0
+	var crossed := 0
+	for r in 5:
+		var sim := BattleSimulator.new(data)
+		sim.setup(BattleInput.make(1000 + r, r + 1, _lineup_round(&"gold_01", r), _lineup_round(&"master_01", r)))
+		var was_own := {}
+		while sim.step():
+			for u: UnitState in sim.units:
+				if not u.alive:
+					continue
+				if BattleGeometry.in_water(u.x, u.y):
+					wet += 1
+				if absi(u.x) > BattleGeometry.FIELD_HALF_X:
+					outside += 1
+				var ry := BattleGeometry.rel_y(u.y, u.side)
+				if ry >= BattleGeometry.RIVER_HI and was_own.get(u.uid, false) and not u.tp_done:
+					crossed += 1
+				was_own[u.uid] = ry <= BattleGeometry.RIVER_LO
+	t.check(wet == 0, "T-BATTLE-2 no unit in the water (%d)" % wet)
+	t.check(outside == 0, "T-BATTLE-2 units stay inside the field (%d)" % outside)
+	# 1 Tick で岸から対岸へ飛ぶことはない（必ず橋の上を通る）
+	t.check(crossed == 0, "T-BATTLE-2 no jump across the river (%d)" % crossed)
 
 
 func test_battle_damage() -> void:
@@ -126,7 +148,7 @@ func test_battle_arrows() -> void:
 
 
 func test_battle_slimes() -> void:
-	var res := _run([Placement.make(&"slime", 1, 0)], [Placement.make(&"wizard", 1, 0)], 3, 1)
+	var res := _run([Placement.make(&"slime", 8, 10)], [Placement.make(&"wizard", 9, 10)], 3, 1)
 	var spawned := 0
 	var died := {}
 	for e: BattleEvent in res.events:
@@ -208,7 +230,7 @@ func test_battle_splash_boundary() -> void:
 	for i in range(3, 10):
 		var u: UnitState = sl[i]
 		u.alive = false
-		sim.lane_units[1][1].erase(u)
+		sim.side_units[1].erase(u)
 	var cx := 0
 	var cy := 15000
 	var place := func(u: UnitState, x: int, y: int) -> void:
@@ -242,7 +264,7 @@ func test_battle_splash_boundary() -> void:
 			s2.append(u)
 	for i in range(3, 10):
 		s2[i].alive = false
-		sim2.lane_units[1][1].erase(s2[i])
+		sim2.side_units[1].erase(s2[i])
 	place.call(wiz2, 0, cy - 4000)
 	place.call(s2[0], 0, cy)
 	place.call(s2[1], 1790, cy)
@@ -325,7 +347,7 @@ func test_det_mirror() -> void:
 func test_perf_worst() -> void:
 	var sl: Array = []
 	for i in 10:
-		sl.append(Placement.make(&"slime", i % 3, (i / 3) % 3))
+		sl.append(Placement.make(&"slime", (i * 2) % 18, 11 + i / 9))
 	var t0 := Time.get_ticks_usec()
 	_run(sl, sl, 7, 5)
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0

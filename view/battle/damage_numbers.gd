@@ -1,31 +1,47 @@
 class_name DamageNumbers
 extends Node3D
-## ダメージ数字（IMPLEMENTATION_PLAN §5.5）。Label3D のプール（最大 24、超過は最古を再利用）。
-## 0.08s で 1.3→1.0 に縮み、0.7s で 0.6m 上昇、最後 0.25s でフェード。no_depth_test で常に手前。
+## ダメージ数字（IMPLEMENTATION_PLAN §5.5、DESIGN_REVIEW_CR §3「ダメージ表示」）。Label3D のプール（超過は最古を再利用）。
+## - 弾けるように出る：0→1.55 倍（0.06s）→ 1.0 へ戻る（0.16s まで、行き過ぎあり）→ 弧を描いて上昇 → 最後にフェード
+## - 大きな一撃（BIG 以上・奥義）は大きく、金寄りの色で、出た瞬間に小さく震える
+## - 同じ対象・同じ種類の数字は MERGE 秒以内なら合算して 1 つにまとめる（スライムの群れ・3 本の矢など）
+## - 表示の間引きは BattleView 側（再生速度に応じたしきい値）
+## no_depth_test で常に手前。
 
-const POOL := 24
-const RISE := 0.6
-const LIFE := 0.7
+const POOL := 32
+const RISE := 0.9
+const LIFE := 0.85
 const FADE := 0.25
+const MERGE := 0.12
+const BIG := 400
 ## 48px の文字を 1080p で約 48px に見せる大きさ（m / px）。
 const PIXEL := 0.03
 
-## 種類 → [色, 大きさ]
+## 種類 → [色, 大きさ]（ダメージは象牙色、回復は緑と「+」）
+## 大きさは画面高 800px で通常 約 22px、決定打 約 30px（BATTLE_REVIEW_CR_2。カメラ距離 約 93m・FOV 26° での値）
 const STYLES := {
-	&"phys": [Color("#FFFFFF"), 48],
-	&"magic": [Color("#C9B6FF"), 48],
-	&"heal": [Color("#8BF0BE"), 44],
-	&"special": [Color("#FFE08A"), 72],
+	&"phys": [Color("#FFF4E0"), 36],
+	&"magic": [Color("#D3C2FF"), 36],
+	&"heal": [Color("#8BF0BE"), 36],
+	&"special": [Color("#FFD36E"), 50],
+	&"tower": [Color("#FFF4E0"), 36],
+	&"finish": [Color("#FFC861"), 46],
 }
 
 var speed_scale: float = 1.0
 var _labels: Array[Label3D] = []
 var _age: PackedFloat32Array = []
 var _base: Array[Vector3] = []
+var _key: Array[String] = []
+var _val: PackedInt32Array = []
+var _kind: Array[StringName] = []
+var _drift: PackedFloat32Array = []
+var _big: PackedByteArray = []
 var _next: int = 0
+var _rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
+	_rng.seed = 991
 	for i in POOL:
 		var l := Label3D.new()
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -33,8 +49,8 @@ func _init() -> void:
 		l.fixed_size = false
 		l.pixel_size = PIXEL
 		l.font = TsFonts.en()
-		l.outline_size = 6
-		l.outline_modulate = Color(0, 0, 0, 1)
+		l.outline_size = 9
+		l.outline_modulate = Color(0.03, 0.04, 0.09, 1)
 		l.render_priority = 10
 		l.outline_render_priority = 9
 		l.visible = false
@@ -42,23 +58,50 @@ func _init() -> void:
 		_labels.append(l)
 		_age.append(-1.0)
 		_base.append(Vector3.ZERO)
+		_key.append("")
+		_val.append(0)
+		_kind.append(&"")
+		_drift.append(0.0)
+		_big.append(0)
 
 
-## kind：&"phys" / &"magic" / &"heal" / &"special"
-func show_number(pos: Vector3, value: int, kind: StringName) -> void:
-	var st: Array = STYLES.get(kind, STYLES[&"phys"])
+## kind：&"phys" / &"magic" / &"heal" / &"special" / &"tower"。key：合算の単位（対象の uid）。
+func show_number(pos: Vector3, value: int, kind: StringName, key: String = "") -> void:
+	if key != "":
+		for i in POOL:
+			if _age[i] >= 0.0 and _age[i] < MERGE and _key[i] == key and _kind[i] == kind:
+				_val[i] += value
+				_set_text(i)
+				_age[i] = 0.0
+				return
 	var i := _next
 	_next = (_next + 1) % POOL
-	var l := _labels[i]
-	l.text = ("+%d" if kind == &"heal" else "%d") % value
-	l.modulate = st[0]
-	l.font_size = int(st[1])
-	l.outline_size = 6 if int(st[1]) < 60 else 8
-	l.position = pos
-	l.scale = Vector3.ONE * 1.3
-	l.visible = true
+	_key[i] = key
+	_kind[i] = kind
+	_val[i] = value
+	_base[i] = pos + Vector3(_rng.randf_range(-0.25, 0.25), 0, 0)
+	_drift[i] = _rng.randf_range(-0.35, 0.35)
 	_age[i] = 0.0
-	_base[i] = pos
+	_set_text(i)
+	_labels[i].visible = true
+
+
+func _set_text(i: int) -> void:
+	var l := _labels[i]
+	var kind := _kind[i]
+	var st: Array = STYLES.get(kind, STYLES[&"phys"])
+	var v := _val[i]
+	var big := kind == &"special" or kind == &"finish" or (kind != &"heal" and v >= BIG)
+	_big[i] = 1 if big else 0
+	l.text = ("+%d" if kind == &"heal" else "%d") % v
+	var col: Color = st[0]
+	var size: int = int(st[1])
+	if big and kind != &"special" and kind != &"finish":
+		col = col.lerp(Color("#FFC861"), 0.55)
+		size = int(size * 1.15)
+	l.modulate = col
+	l.font_size = size
+	l.outline_size = 9 if size < 60 else 12
 
 
 func clear() -> void:
@@ -79,10 +122,25 @@ func _process(delta: float) -> void:
 			l.visible = false
 			_age[i] = -1.0
 			continue
-		var s := 1.0 + 0.3 * clampf(1.0 - a / 0.08, 0.0, 1.0)
-		l.scale = Vector3.ONE * s
-		var k := a / LIFE
-		l.position = _base[i] + Vector3(0, RISE * (1.0 - (1.0 - k) * (1.0 - k)), 0)
+		var s: float
+		if a < 0.06:
+			s = 1.55 * (a / 0.06)
+		elif a < 0.16:
+			var k := (a - 0.06) / 0.1
+			s = lerpf(1.55, 0.92, k)
+		elif a < 0.24:
+			s = lerpf(0.92, 1.0, (a - 0.16) / 0.08)
+		else:
+			s = 1.0
+		if _big[i] == 1:
+			s *= 1.1
+		l.scale = Vector3.ONE * maxf(s, 0.01)
+		var k2 := a / LIFE
+		var rise := RISE * (1.0 - (1.0 - k2) * (1.0 - k2))
+		var shake := Vector3.ZERO
+		if _big[i] == 1 and a < 0.18:
+			shake = Vector3(sin(a * 140.0) * 0.06, 0, 0)
+		l.position = _base[i] + Vector3(_drift[i] * k2, rise, 0) + shake
 		var fa := clampf((LIFE - a) / FADE, 0.0, 1.0)
 		l.modulate.a = fa
-		l.outline_modulate = Color(0, 0, 0, fa)
+		l.outline_modulate = Color(0.03, 0.04, 0.09, fa)

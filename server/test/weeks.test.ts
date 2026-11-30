@@ -48,7 +48,7 @@ describe("rollover (§10)", () => {
     expect(next?.champion_player_id).toBe(p.playerId);
     const lineup = JSON.parse(next!.champion_lineup);
     expect(lineup.deck).toEqual(["guardian", "healer", "wizard", "assassin", "archer"]);
-    expect(lineup.rounds[0]).toEqual([{ unit: "guardian", lane: 1, row: 0 }, { unit: "wizard", lane: 1, row: 2 }]);
+    expect(lineup.rounds[0]).toEqual([{ unit: "guardian", x: 8, y: 10 }, { unit: "wizard", x: 8, y: 6 }]);
     // 2 回目は何もしない
     expect(await rollover(env, cur!.ends_at)).toEqual([]);
   });

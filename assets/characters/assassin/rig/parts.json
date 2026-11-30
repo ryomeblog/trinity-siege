@@ -1,0 +1,310 @@
+{
+ "f_head": {
+  "size": [
+   297,
+   310
+  ],
+  "origin": [
+   1,
+   8
+  ],
+  "sheet": "front"
+ },
+ "f_cape": {
+  "size": [
+   273,
+   272
+  ],
+  "origin": [
+   511,
+   46
+  ],
+  "sheet": "front"
+ },
+ "f_torso": {
+  "size": [
+   197,
+   252
+  ],
+  "origin": [
+   312,
+   49
+  ],
+  "sheet": "front"
+ },
+ "f_flaps": {
+  "size": [
+   224,
+   177
+  ],
+  "origin": [
+   794,
+   121
+  ],
+  "sheet": "front"
+ },
+ "f_arm_r_lo": {
+  "size": [
+   115,
+   190
+  ],
+  "origin": [
+   576,
+   328
+  ],
+  "sheet": "front"
+ },
+ "f_arm_l_lo": {
+  "size": [
+   116,
+   190
+  ],
+  "origin": [
+   850,
+   328
+  ],
+  "sheet": "front"
+ },
+ "f_arm_r_up": {
+  "size": [
+   134,
+   173
+  ],
+  "origin": [
+   70,
+   334
+  ],
+  "sheet": "front"
+ },
+ "f_arm_l_up": {
+  "size": [
+   133,
+   172
+  ],
+  "origin": [
+   327,
+   334
+  ],
+  "sheet": "front"
+ },
+ "f_leg_r_lo": {
+  "size": [
+   131,
+   203
+  ],
+  "origin": [
+   561,
+   526
+  ],
+  "sheet": "front"
+ },
+ "f_leg_l_lo": {
+  "size": [
+   129,
+   205
+  ],
+  "origin": [
+   837,
+   525
+  ],
+  "sheet": "front"
+ },
+ "f_leg_r_up": {
+  "size": [
+   135,
+   180
+  ],
+  "origin": [
+   65,
+   528
+  ],
+  "sheet": "front"
+ },
+ "f_leg_l_up": {
+  "size": [
+   128,
+   179
+  ],
+  "origin": [
+   323,
+   529
+  ],
+  "sheet": "front"
+ },
+ "f_dagger_r": {
+  "size": [
+   148,
+   281
+  ],
+  "origin": [
+   39,
+   731
+  ],
+  "sheet": "front"
+ },
+ "f_dagger_l": {
+  "size": [
+   145,
+   279
+  ],
+  "origin": [
+   328,
+   732
+  ],
+  "sheet": "front"
+ },
+ "b_head": {
+  "size": [
+   282,
+   307
+  ],
+  "origin": [
+   15,
+   8
+  ],
+  "sheet": "back"
+ },
+ "b_cape": {
+  "size": [
+   276,
+   303
+  ],
+  "origin": [
+   510,
+   16
+  ],
+  "sheet": "back"
+ },
+ "b_torso": {
+  "size": [
+   198,
+   251
+  ],
+  "origin": [
+   306,
+   46
+  ],
+  "sheet": "back"
+ },
+ "b_flaps": {
+  "size": [
+   217,
+   176
+  ],
+  "origin": [
+   798,
+   118
+  ],
+  "sheet": "back"
+ },
+ "b_arm_r_lo": {
+  "size": [
+   119,
+   185
+  ],
+  "origin": [
+   561,
+   329
+  ],
+  "sheet": "back"
+ },
+ "b_arm_l_lo": {
+  "size": [
+   119,
+   184
+  ],
+  "origin": [
+   845,
+   330
+  ],
+  "sheet": "back"
+ },
+ "b_arm_r_up": {
+  "size": [
+   138,
+   173
+  ],
+  "origin": [
+   64,
+   333
+  ],
+  "sheet": "back"
+ },
+ "b_arm_l_up": {
+  "size": [
+   140,
+   172
+  ],
+  "origin": [
+   321,
+   334
+  ],
+  "sheet": "back"
+ },
+ "b_leg_r_lo": {
+  "size": [
+   142,
+   201
+  ],
+  "origin": [
+   549,
+   523
+  ],
+  "sheet": "back"
+ },
+ "b_leg_l_lo": {
+  "size": [
+   136,
+   201
+  ],
+  "origin": [
+   834,
+   523
+  ],
+  "sheet": "back"
+ },
+ "b_leg_r_up": {
+  "size": [
+   137,
+   184
+  ],
+  "origin": [
+   61,
+   526
+  ],
+  "sheet": "back"
+ },
+ "b_leg_l_up": {
+  "size": [
+   134,
+   184
+  ],
+  "origin": [
+   322,
+   526
+  ],
+  "sheet": "back"
+ },
+ "b_dagger_r": {
+  "size": [
+   150,
+   286
+  ],
+  "origin": [
+   37,
+   728
+  ],
+  "sheet": "back"
+ },
+ "b_dagger_l": {
+  "size": [
+   148,
+   285
+  ],
+  "origin": [
+   330,
+   728
+  ],
+  "sheet": "back"
+ }
+}

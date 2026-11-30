@@ -20,11 +20,13 @@ var tab_buttons: Array[SlabButton] = []
 var tab := 0
 var content: VBoxContainer
 var items: Array[Control] = []
+var _last_row: RowLine
 
 
 func _build() -> void:
 	AudioBus.play_bgm(&"bgm_deck")
-	U.bg(self)
+	var bg := U.image(self, "res://assets/ui/bg/bg_settings.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	U.fill(bg)
 	btn_back = U.header(self, "SETTINGS", U.t("s10.title_jp"))
 	btn_back.pressed.connect(_cancel)
 
@@ -86,6 +88,10 @@ func _build_rows() -> void:
 			_choice("cutin", "s10.cutin", [[true, "s10.on"], [false, "s10.off"]])
 			_choice("shake", "s10.shake", [["on", "s10.on"], ["weak", "s10.weak"], ["off", "s10.off"]])
 			_choice("damageNumbers", "s10.damage_numbers", [[true, "s10.on"], [false, "s10.off"]])
+			var rn := U.label(content, U.t("s10.reduce_note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.8))
+			rn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rn.custom_minimum_size = Vector2(0, 70)
+			rn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		3:
 			_choice("defaultSpeed", "s10.default_speed", [[1, "1×"], [2, "2×"], [4, "4×"]])
 		4:
@@ -108,13 +114,17 @@ func _build_rows() -> void:
 		initial_focus = items[0]
 
 
+## 1 行：日本語の項目名（主ラベル）・操作・現在値を同じ行に揃える。フォーカス中は行全体に枠。
 func _row(label_key: String) -> HBoxContainer:
 	var r := RowLine.new()
 	r.custom_minimum_size = Vector2(0, 92)
 	content.add_child(r)
+	_last_row = r
 	var h := U.hbox(r, 30)
 	U.fill(h)
-	var l := U.label(h, U.t(label_key), TsFonts.body(), 20)
+	h.offset_left = 18
+	h.offset_right = -12
+	var l := U.label(h, U.t(label_key), TsFonts.body_bold(), 24)
 	l.custom_minimum_size = Vector2(330, 0)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return h
@@ -131,6 +141,7 @@ func _slider(key: String, label_key: String) -> void:
 	v.custom_minimum_size = Vector2(80, 0)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_last_row.watch(s)
 	s.value = int(Settings.get_value(key))
 	v.text = str(s.value)
 	s.changed_value.connect(func(nv: int) -> void:
@@ -155,6 +166,7 @@ func _choice(key: String, label_key: String, opts: Array) -> void:
 		labels.append(U.t(t) if t.begins_with("s10.") else t)
 		if _same(opts[i][0], cur):
 			sel = i
+	_last_row.watch(o)
 	o.labels = labels
 	o.selected = sel
 	o.changed_index.connect(func(idx: int) -> void:
@@ -184,6 +196,7 @@ func _name_row() -> void:
 	le.add_theme_font_override("font", TsFonts.body_bold())
 	le.add_theme_font_size_override("font_size", 24)
 	h.add_child(le)
+	_last_row.watch(le)
 	var save_name := func(_t: String = "") -> void:
 		var n := le.text.strip_edges()
 		if n != str(SaveData.d["player"].get("displayName", "")):
@@ -238,11 +251,11 @@ class TabButton extends SlabButton:
 		U2.fill(row)
 		row.offset_left = 40
 		_icon = U2.image(row, icon_path)
-		_icon.custom_minimum_size = Vector2(28, 28)
-		_en = U2.label(row, en_text, U2.en(), 30)
-		_en.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_jp = U2.label(row, jp_text, TsFonts.body(), 18)
+		_icon.custom_minimum_size = Vector2(30, 30)
+		_jp = U2.label(row, jp_text, TsFonts.body_bold(), 28)
 		_jp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_en = U2.label(row, en_text, U2.en(), 18)
+		_en.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_restyle()
 
 	func _restyle() -> void:
@@ -252,16 +265,27 @@ class TabButton extends SlabButton:
 		var c := TsColors.NAVY if on else TsColors.TEXT
 		_icon.modulate = c
 		_en.add_theme_color_override("font_color", c)
-		_en.add_theme_font_override("font", U2.en(700 if on else 400))
+		_en.add_theme_color_override("font_color", Color(c, 0.7))
 		_jp.add_theme_color_override("font_color", c)
-		_jp.add_theme_font_override("font", TsFonts.body_bold() if on else TsFonts.body())
 		queue_redraw()
 
 
-## 項目の下線。
+## 項目の行：下線。操作部品にフォーカスがあるときは、行全体に暗い面＋金の枠＋左の金帯（フォーカスの位置を強く示す）。
 class RowLine extends Control:
+	var _item: Control
+
+	func watch(c: Control) -> void:
+		_item = c
+		c.focus_entered.connect(queue_redraw)
+		c.focus_exited.connect(queue_redraw)
+
 	func _draw() -> void:
-		draw_line(Vector2(0, size.y - 1), Vector2(size.x, size.y - 1), Color(1, 1, 1, 0.1), 1.0)
+		if _item and _item.has_focus():
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.05, 0.1, 0.75))
+			draw_rect(Rect2(Vector2(1, 1), size - Vector2(2, 2)), TsColors.GOLD, false, 2.0)
+			draw_rect(Rect2(0, 0, 6, size.y), TsColors.GOLD)
+		else:
+			draw_line(Vector2(0, size.y - 1), Vector2(size.x, size.y - 1), Color(1, 1, 1, 0.12), 1.0)
 
 
 ## 音量スライダー（金の線＋菱形のつまみ）。左右で ±5、マウスでドラッグ。

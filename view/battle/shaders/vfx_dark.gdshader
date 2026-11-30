@@ -9,15 +9,12 @@ instance uniform float spin = 0.0;
 
 void vertex() {
 	if (billboard) {
+		// 先に大きさを掛けてから回す（細長い弾・光線を回しても形が崩れないように）
+		vec2 sc = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
 		float c = cos(spin);
 		float s = sin(spin);
-		VERTEX.xy = mat2(vec2(c, s), vec2(-s, c)) * VERTEX.xy;
+		VERTEX.xy = mat2(vec2(c, s), vec2(-s, c)) * (VERTEX.xy * sc);
 		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
-		MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(
-			vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
-			vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
-			vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
-			vec4(0.0, 0.0, 0.0, 1.0));
 		MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	}
 }

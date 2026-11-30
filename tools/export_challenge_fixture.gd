@@ -117,6 +117,12 @@ func _random_placements(data: GameData, rng: RandomNumberGenerator, budget: int)
 		if affordable.is_empty():
 			break
 		var u: StringName = affordable[rng.randi_range(0, affordable.size() - 1)]
-		out.append(Placement.make(u, rng.randi_range(0, 2), rng.randi_range(0, 2)))
+		var c := Vector2i(-1, -1)
+		while c.x < 0:
+			var cx := rng.randi_range(0, BattleGeometry.CELL_COLS - 1)
+			var cy := rng.randi_range(0, BattleGeometry.CELL_ROWS - 1)
+			if BattleGeometry.cell_ok(cx, cy) and not out.any(func(p: Placement) -> bool: return p.cx == cx and p.cy == cy):
+				c = Vector2i(cx, cy)
+		out.append(Placement.make(u, c.x, c.y))
 		left -= data.unit(u).cost
 	return out

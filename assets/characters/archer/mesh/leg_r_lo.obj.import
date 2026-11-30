@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://k5q8ani8xi0h"
+path="res://.godot/imported/leg_r_lo.obj-28ef935d35b081c6e3bf1204f0221397.mesh"
+
+[deps]
+
+files=["res://.godot/imported/leg_r_lo.obj-28ef935d35b081c6e3bf1204f0221397.mesh"]
+
+source_file="res://assets/characters/archer/mesh/leg_r_lo.obj"
+dest_files=["res://.godot/imported/leg_r_lo.obj-28ef935d35b081c6e3bf1204f0221397.mesh", "res://.godot/imported/leg_r_lo.obj-28ef935d35b081c6e3bf1204f0221397.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

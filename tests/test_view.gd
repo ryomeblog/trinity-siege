@@ -98,18 +98,13 @@ func test_view_smoke() -> void:
 				bad2 += 1
 	t.check(bad2 == 0, "seek(%d) hp matches ReplayModel (mismatch %d)" % [half, bad2])
 	t.check(view.current_tick() == half, "seek sets tick")
-	# 配置枠の当たり判定：枠の中心は自分の枠を返す（ツリー内のときだけ。カメラの投影が要る）
+	# 配置マスの当たり判定：マスの中心を投影した点はそのマスを返す（ツリー内のときだけ。カメラの投影が要る）
 	if not view.is_inside_tree():
 		view.free()
 		return
-	for lane in 3:
-		for row in 3:
-			var poly := view.slot_polygon(lane, row)
-			var c := Vector2.ZERO
-			for p in poly:
-				c += p
-			c /= 4.0
-			t.check(view.pick_slot(c) == Vector2i(lane, row), "pick_slot(%d,%d)" % [lane, row])
+	for c: Vector2i in [Vector2i(0, 0), Vector2i(17, 0), Vector2i(0, 12), Vector2i(17, 12), Vector2i(9, 6), Vector2i(4, 9)]:
+		var sp := PlacementGrid.cell_screen(view.camera, c.x, c.y)
+		t.check(PlacementGrid.cell_at_screen(view.camera, sp) == c, "PlacementGrid cell_at_screen(%s)" % c)
 	view.free()
 
 

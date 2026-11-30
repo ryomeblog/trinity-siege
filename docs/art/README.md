@@ -10,6 +10,7 @@
 | 顔アイコン | 立ち絵（ユニット）／カード絵（ルミア）から自動で切り出し | `process_assets.py` |
 | タワー 9・橋・ランク章 6・未来のリーダーのシルエット 4・地面・石畳・遠景 | codex（マゼンタ背景で描かせてクロマキーで透過） | `prompts/towers.md`, `prompts/misc.md` |
 | VFX テクスチャ 15・水面／雲ノイズ | numpy で手続き生成（白基調。色はシェーダーで付ける） | `process_assets.py` |
+| カード枠・コストの宝石・手札の台・パネル枠・名札・帯・画面背景 12・ステータス／役割／タワーアイコン 28（2026-11-29） | codex（マゼンタ背景はクロマキー、背景は不透明） | `prompts/cards_ui.md`, `ui_ornaments.md`, `screen_bg.md`, `screen_bg2.md`, `screen_bg3.md`, `stat_icons.md`, `role_icons.md`, `tower_icons.md` → `tools/art/process_cards.py` |
 | UI（ロゴ・紋章・魔法陣・アイコン 20） | SVG を手書き生成（アイコンは白線。Godot で modulate） | `tools/art/make_ui_svgs.py` |
 | フォント 4 | Google Fonts（SIL OFL）。ライセンス文を同梱 | `assets/fonts/` |
 | SE 35 | game-sfx MCP（合成パラメータは各呼び出しで指定） | — |

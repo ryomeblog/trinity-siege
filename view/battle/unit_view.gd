@@ -1,9 +1,16 @@
 class_name UnitView
 extends Node3D
-## ユニット 1 体の表示（IMPLEMENTATION_PLAN §5.2）：Sprite3D（シートのセル切り出し）＋縁取りシェーダー＋HP バー。
+## ユニット 1 体の表示（IMPLEMENTATION_PLAN §5.2）：Sprite3D（シートのセル切り出し）＋陣営色の縁取り＋足元の影＋HP バー。
 ## 位置は spawn / move / tp_* の軌跡（track）を時刻で補間する。シーク（リプレイ）にも同じ軌跡を使う。
+## その上に「手続きのモーション層」を重ねる（表示のみ）：
+##   降下（上から落ちて着地で潰れる）、歩きの跳ね・前のめり・向きの反転（カードが裏返るように）、
+##   攻撃の溜め→踏み込み→戻り（atk の Tick に合わせる）、被弾の白飛び・ノックバック・潰れ、死亡の光の分解、待機の呼吸。
+## シートの枚数・fps・セルの大きさは json（SpriteSheet）から読む。手続きの動きはシートの動きに重ねても破綻しない控えめな量にする。
+## 3D 表示：assets/characters/<id>/rig.json に model があるユニットは、Sprite3D の代わりに UnitModel（膨らませたパーツの
+## スキンメッシュ・トゥーン陰影）で描き、体ごと移動・攻撃の向きへ回す（ビルボードにしない）。モーションは UnitRig が持つ。
 
-const OUTLINE_SHADER := preload("res://view/battle/shaders/outline.gdshader")
+const SPRITE_SHADER := preload("res://view/battle/shaders/unit_sprite.gdshader")
+const SHADOW_SHADER := preload("res://view/battle/shaders/blob_shadow.gdshader")
 const BAR_SHADER := preload("res://view/battle/shaders/hp_bar.gdshader")
 
 ## 表示の寸法（m）。セル高・Y 方向の補正（俯角 50° の Y 軸ビルボードを wireframes と同じ見かけにする）。
@@ -11,10 +18,35 @@ const CELL_H := 4.4
 const Y_COMP := 1.45
 const BAR_W_RATIO := 0.55
 const BAR_H := 0.16
+const TPS := 20.0
+
+## ユニットごとの動きの性格：[跳ねの高さ m, 歩幅の周期 Hz, 攻撃の型, 影の幅 m]
+## 攻撃の型：heavy（重い踏み込み）/ quick（素早い突き）/ bounce（跳びかかり）/ shoot（引いて反動）/ cast（伸び上がって振り下ろす）
+const STYLE := {
+	&"guardian": [0.09, 2.9, &"heavy", 1.5],
+	&"assassin": [0.12, 4.2, &"quick", 1.2],
+	&"slime": [0.24, 2.6, &"bounce", 0.9],
+	&"archer": [0.11, 3.4, &"shoot", 1.2],
+	&"wizard": [0.10, 3.0, &"cast", 1.2],
+	&"healer": [0.10, 3.0, &"cast", 1.2],
+}
+const DEFAULT_STYLE := [0.1, 3.2, &"quick", 1.2]
+## シートの絵がもともと向いている画面上の左右（+1 = 右）。反転の基準。
+const NATIVE_FACE := {&"front": 1.0, &"back": -1.0}
+const DROP_H := 7.0
+const DROP_TIME := 0.26
+const ANTICIPATE := 3.0     # 溜め（Tick）
+const STRIKE := 1.5         # 踏み込み（Tick）
+const RECOVER := 6.0        # 戻り（Tick）
+## 3D ユニットを真横に向けない（板に見えるため）：カメラの軸からこの角度までに収める（rad）
+const MODEL_MAX_TURN := 0.7
 
 static var _materials: Dictionary = {}
 static var _bar_materials: Dictionary = {}
 static var _bar_mesh: QuadMesh
+static var _shadow_mat: ShaderMaterial
+static var _shadow_mesh: QuadMesh
+static var _noise: Texture2D
 
 var uid: String = ""
 var unit_id: StringName = &""
@@ -23,19 +55,54 @@ var def: UnitDef
 var hp: int = 1
 var max_hp: int = 1
 var alive: bool = true
-var front: bool = false          # true = 手前向きシート（_front）
+var front: bool = false          # true = 手前向きシート（_front）。視点の既定（陣営で決まる）
 var sprite: Sprite3D
 var bar: MeshInstance3D
+var shadow: MeshInstance3D
+var body: Node3D
+## 味方同士の重なりを少しずらす表示用オフセット（m）
+var jitter: Vector3 = Vector3.ZERO
+## 着地したときに呼ぶ（BattleView が土煙を出す）
+var on_land: Callable
+## 画面の右が world の +x なら 1（S12 の相手視点で -1）
+var cam_sign: float = 1.0
 
 var _sheet: SpriteSheet
+var _facing: StringName = &"back"
 var _motion: StringName = &"idle"
 var _motion_t: float = 0.0
 var _oneshot: bool = false
 var _base: StringName = &"idle"
 var _frame: int = -1
 var _flash: float = 0.0
-var _fade: float = -1.0          # 死亡後のフェード残り（秒）
 var _hidden_tp: bool = false
+var _style: Array = DEFAULT_STYLE
+
+# 手続きモーションの状態
+var _seed: float = 0.0
+var _clock: float = 0.0
+var _walk_phase: float = 0.0
+var _move_w: float = 0.0
+var _face: float = 1.0
+var _face_dir: float = 1.0
+var _lean: float = 0.0
+var _vel: Vector3 = Vector3.ZERO
+var _drop_wait: float = -1.0
+var _drop_t: float = -1.0
+var _land_t: float = 10.0
+var _atk_tick: float = -1000.0
+var _atk_dir: Vector3 = Vector3.ZERO
+var _atk_style: StringName = &"quick"
+var _kb: Vector3 = Vector3.ZERO
+var _kb_t: float = 0.0
+var _hit_sq: float = 0.0
+var _dying: float = -1.0
+var _want_front: bool = false
+# 3D 表示（rig.json の model があるユニットだけ）
+var model: UnitModel
+var _rig: UnitRig
+var _yaw: float = 0.0
+var _yaw_dir: Vector3 = Vector3(0, 0, -1)
 
 # 軌跡（tick, x, y, jump）
 var _tt: PackedInt32Array = []
@@ -54,7 +121,14 @@ func setup(uid_: String, d: UnitDef, side_: int, front_: bool) -> void:
 	max_hp = d.hp
 	hp = d.hp
 	front = front_
+	_want_front = front_
+	_style = STYLE.get(unit_id, DEFAULT_STYLE)
+	var h := uid_.hash()
+	_seed = float(absi(h) % 1000) / 1000.0
+	jitter = Vector3((float(absi(h >> 3) % 100) / 100.0 - 0.5) * 0.24, 0, (float(absi(h >> 9) % 100) / 100.0 - 0.5) * 0.16)
 	if sprite == null:
+		body = Node3D.new()
+		add_child(body)
 		sprite = Sprite3D.new()
 		sprite.centered = true
 		sprite.region_enabled = true
@@ -62,7 +136,21 @@ func setup(uid_: String, d: UnitDef, side_: int, front_: bool) -> void:
 		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(sprite)
+		body.add_child(sprite)
+		shadow = MeshInstance3D.new()
+		if _shadow_mesh == null:
+			_shadow_mesh = QuadMesh.new()
+			_shadow_mesh.size = Vector2(1, 1)
+			_shadow_mat = ShaderMaterial.new()
+			_shadow_mat.shader = SHADOW_SHADER
+			_shadow_mat.set_shader_parameter("tex", VfxLibrary.tex("blob_shadow"))
+			_shadow_mat.render_priority = -1
+		shadow.mesh = _shadow_mesh
+		shadow.material_override = _shadow_mat
+		shadow.rotation = Vector3(-PI / 2.0, 0, 0)
+		shadow.position = Vector3(0, 0.05, 0)
+		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(shadow)
 		bar = MeshInstance3D.new()
 		if _bar_mesh == null:
 			_bar_mesh = QuadMesh.new()
@@ -70,50 +158,108 @@ func setup(uid_: String, d: UnitDef, side_: int, front_: bool) -> void:
 		bar.mesh = _bar_mesh
 		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(bar)
+	_rig = UnitRig.of(unit_id)
+	if _rig != null:
+		if model == null:
+			model = UnitModel.new()
+			body.add_child(model)
+		model.setup(_rig)
+		model.set_team(TsColors.ALLY if side == 0 else TsColors.ENEMY)
+		_yaw_dir = Vector3(0, 0, -1) if side == 0 else Vector3(0, 0, 1)
+		_yaw = _model_yaw(_yaw_dir)
+	if model != null:
+		model.visible = _rig != null
+	_facing = &""
 	_apply_sheet()
 	bar.material_override = _bar_material(side)
 	bar.scale = Vector3(CELL_H * BAR_W_RATIO, BAR_H, 1)
 	bar.position = Vector3(0, _bar_height(), 0)
+	var sw: float = float(_style[3])
+	shadow.scale = Vector3(sw, sw * 0.6, 1)
 	alive = true
-	_fade = -1.0
 	_flash = 0.0
 	_hidden_tp = false
 	visible = true
-	_set_alpha(1.0)
-	sprite.set_instance_shader_parameter("flash", 0.0)
+	reset_fx()
 	_update_bar()
+	_oneshot = false
+	_motion = &""
 	play_base(&"idle")
 
 
+## 演出の状態を全部戻す（シーク・再利用時）。
+func reset_fx() -> void:
+	_drop_wait = -1.0
+	_drop_t = -1.0
+	_land_t = 10.0
+	_atk_tick = -1000.0
+	_kb = Vector3.ZERO
+	_kb_t = 0.0
+	_hit_sq = 0.0
+	_dying = -1.0
+	_flash = 0.0
+	_move_w = 0.0
+	_lean = 0.0
+	_face_dir = 1.0
+	_face = 1.0
+	body.position = Vector3.ZERO
+	sprite.scale = Vector3(1, Y_COMP, 1)
+	sprite.visible = not _hidden_tp
+	shadow.visible = not _hidden_tp
+	sprite.set_instance_shader_parameter("flash", 0.0)
+	sprite.set_instance_shader_parameter("alpha", 1.0)
+	sprite.set_instance_shader_parameter("dissolve", 0.0)
+	sprite.set_instance_shader_parameter("tint", Color(1, 1, 1, 0))
+	sprite.set_instance_shader_parameter("flip", 1.0)
+	sprite.set_instance_shader_parameter("skew", 0.0)
+	shadow.set_instance_shader_parameter("strength", 0.55)
+	if _rig != null:
+		model.set_flash(0.0)
+		model.set_dissolve(0.0)
+		model.set_tint(Color(1, 1, 1, 0))
+
+
 func _bar_height() -> float:
+	if _rig != null:
+		var cb := _cam_back()
+		var pitch := atan2(cb.y, Vector2(cb.x, cb.z).length())
+		return _rig.height_m * UnitModel.MODEL_SCALE * UnitModel.y_comp(pitch) + 0.35
 	return CELL_H * Y_COMP * (0.55 if unit_id == &"slime" else 0.82)
 
 
 func _apply_sheet() -> void:
-	_sheet = SpriteSheet.of(unit_id, &"front" if front else &"back")
+	var f: StringName = &"front" if _want_front else &"back"
+	if f == _facing:
+		return
+	_facing = f
+	if _rig != null:
+		sprite.texture = null
+		return
+	_sheet = SpriteSheet.of(unit_id, f)
 	sprite.texture = _sheet.texture
-	sprite.pixel_size = CELL_H / float(_sheet.cell.y)
+	sprite.pixel_size = CELL_H / float(maxi(1, _sheet.cell.y))
 	sprite.offset = Vector2(0, _sheet.cell.y / 2.0)
-	sprite.scale = Vector3(1, Y_COMP, 1)
 	sprite.material_override = _material(_sheet.texture, side)
 	_frame = -1
 	_update_frame()
 
 
-## 視点の切替（S12 の相手側視点）で向きを入れ替える。
+## 視点の切替（S12 の相手側視点）で既定の向きを入れ替える。
 func set_front(f: bool) -> void:
-	if f == front:
-		return
 	front = f
+	_want_front = f
 	_apply_sheet()
 
 
 static func _material(tex: Texture2D, s: int) -> ShaderMaterial:
 	var key := "%d_%d" % [tex.get_instance_id() if tex else 0, s]
 	if not _materials.has(key):
+		if _noise == null:
+			_noise = VfxLibrary.tex("noise_tile")
 		var m := ShaderMaterial.new()
-		m.shader = OUTLINE_SHADER
+		m.shader = SPRITE_SHADER
 		m.set_shader_parameter("tex", tex)
+		m.set_shader_parameter("noise", _noise)
 		m.set_shader_parameter("outline_color", TsColors.ALLY if s == 0 else TsColors.ENEMY)
 		_materials[key] = m
 	return _materials[key]
@@ -183,6 +329,14 @@ func moving_at(t: float) -> bool:
 	return _xx[_ti + 1] != _xx[_ti] or _yy[_ti + 1] != _yy[_ti]
 
 
+## t 付近の速度（world m / Tick。x 右、z 手前）。
+func velocity_at(t: float) -> Vector3:
+	var a := pos_at(maxf(0.0, t - 2.0))
+	var b := pos_at(t + 2.0)
+	var d := (b - a) / 4000.0
+	return Vector3(d.x, 0, -d.y)
+
+
 func in_teleport(t: float) -> bool:
 	for w: Array in _tp:
 		if t >= float(w[0]) + 2.0 and t < float(w[1]):
@@ -207,6 +361,41 @@ func flash() -> void:
 	_flash = 1.0
 
 
+## 被弾の反応：白飛び＋ from（攻撃元の world 位置）から押される＋潰れ。power 1 = 通常、2 以上 = 大技。
+func hit_react(from: Vector3, power: float = 1.0) -> void:
+	_flash = 1.0
+	var d := position - from
+	d.y = 0.0
+	if d.length() > 0.01:
+		_kb = d.normalized() * 0.2 * minf(power, 2.5)
+		_kb_t = 0.16
+	_hit_sq = minf(1.0, 0.6 * power)
+	if _rig != null:
+		_hit_sq *= 0.4
+		if alive and not _oneshot:
+			play_once(&"hit")
+
+
+## 上から降ってくる（召喚）。delay 秒待ってから落ちる。
+func drop_in(delay: float) -> void:
+	_drop_wait = delay
+	_drop_t = 0.0
+	body.position = Vector3(0, DROP_H, 0)
+	sprite.visible = false
+	shadow.set_instance_shader_parameter("strength", 0.0)
+
+
+## atk の Tick（at）に打撃が当たるように、溜め→踏み込み→戻りを予約する。target は標的の world 位置。
+func queue_attack(at: float, target: Vector3) -> void:
+	_atk_tick = at
+	_atk_style = _style[2]
+	var d := target - position
+	d.y = 0.0
+	_atk_dir = d.normalized() if d.length() > 0.01 else Vector3(0, 0, -1)
+	if absf(d.x) > 0.05:
+		_face_dir = signf(d.x) * cam_sign * NATIVE_FACE.get(_facing, 1.0)
+
+
 ## ループするモーション（idle / walk / victory）。
 func play_base(m: StringName) -> void:
 	var name := _resolve(m)
@@ -220,7 +409,7 @@ func play_base(m: StringName) -> void:
 ## 1 回だけのモーション（attack / cast / tp_out など）。終わったら基本モーションに戻る。
 func play_once(m: StringName) -> void:
 	var name := _resolve(m)
-	if not _sheet.has(name):
+	if not _has(name):
 		return
 	_motion = name
 	_motion_t = 0.0
@@ -231,17 +420,40 @@ func play_once(m: StringName) -> void:
 func _resolve(m: StringName) -> StringName:
 	match m:
 		&"walk":
-			if _sheet.has(&"walk"):
+			if _has(&"walk"):
 				return &"walk"
-			if _sheet.has(&"run"):
+			if _has(&"run"):
 				return &"run"
-			if _sheet.has(&"move"):
+			if _has(&"move"):
 				return &"move"
 			return &"idle"
 		&"victory":
-			return &"victory" if _sheet.has(&"victory") else &"idle"
+			return &"victory" if _has(&"victory") else &"idle"
 		_:
-			return m if _sheet.has(m) else &"idle"
+			return m if _has(m) else &"idle"
+
+
+func _has(m: StringName) -> bool:
+	if _rig != null:
+		return _rig.has_motion(m)
+	return _sheet != null and _sheet.has(m)
+
+
+func _dur(m: StringName) -> float:
+	if _rig != null:
+		return _rig.motion_len(m)
+	return _sheet.duration(m)
+
+
+## 攻撃の予約を何 Tick 前に始めるか（打撃・発射のコマを hit の Tick に合わせる）。BattleView の先読み（8 Tick）以内。
+static func attack_lead(unit: StringName, special: bool) -> float:
+	var r := UnitRig.of(unit)
+	if r == null:
+		return ANTICIPATE
+	var m: Dictionary = r.motions.get(String(attack_motion(unit, special)), {})
+	if m.is_empty():
+		return ANTICIPATE
+	return clampf(float(m["impact"]) * TPS, 1.0, 8.0)
 
 
 ## 攻撃のモーション名（IMPLEMENTATION_PLAN §5.2 の表）。
@@ -262,50 +474,291 @@ func die() -> void:
 	alive = false
 	_update_bar()
 	play_once(&"death")
-	_fade = _sheet.duration(&"death") + 0.3
+	_dying = 0.0
+	_flash = 1.0
 
 
 func set_dead_silent() -> void:
 	alive = false
-	_fade = -1.0
+	_dying = -1.0
 	visible = false
 	_update_bar()
 
 
 func set_tp_hidden(h: bool) -> void:
+	if h == _hidden_tp:
+		return
 	_hidden_tp = h
-	sprite.visible = not h
+	sprite.visible = not h and _drop_wait <= 0.0
+	shadow.visible = not h
 	_update_bar()
 
 
-func _set_alpha(a: float) -> void:
-	sprite.set_instance_shader_parameter("alpha", a)
+## 残像：今のコマを色付きで残し、life 秒で消す（アサシンの転移・踏み込み）。
+func spawn_ghost(col: Color, life: float, offset: Vector3 = Vector3.ZERO) -> void:
+	if not is_inside_tree() or not sprite.visible:
+		return
+	if _rig != null:
+		var gm := UnitModel.new()
+		get_parent().add_child(gm)
+		gm.setup(_rig)
+		gm.global_transform = model.global_transform
+		gm.global_position += offset
+		gm.pose(_motion, _motion_t)
+		gm.set_team(TsColors.ALLY if side == 0 else TsColors.ENEMY)
+		gm.set_tint(Color(col.r, col.g, col.b, 0.85))
+		var tw0 := gm.create_tween()
+		tw0.tween_method(func(a: float) -> void: gm.set_dissolve(a), 0.3, 1.0, life)
+		tw0.tween_callback(gm.queue_free)
+		return
+	var g := Sprite3D.new()
+	g.centered = true
+	g.region_enabled = true
+	g.region_rect = sprite.region_rect
+	g.texture = sprite.texture
+	g.pixel_size = sprite.pixel_size
+	g.offset = sprite.offset
+	g.material_override = sprite.material_override
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(g)
+	g.global_position = sprite.global_position + offset
+	g.scale = sprite.scale
+	g.set_instance_shader_parameter("flip", _face)
+	g.set_instance_shader_parameter("skew", _lean)
+	g.set_instance_shader_parameter("tint", Color(col.r, col.g, col.b, 0.85))
+	var tw := g.create_tween()
+	tw.tween_method(func(a: float) -> void: g.set_instance_shader_parameter("alpha", a), 0.6, 0.0, life)
+	tw.tween_callback(g.queue_free)
 
 
-## dt はアニメ時間（秒、再生速度込み）。
+# ---------------------------------------------------------------- per-frame
+
+## 配置プレビュー（S06）など、戦闘の時刻が無いとき。dt は実時間。
 func tick(dt: float) -> void:
+	animate(-1.0, dt, dt, Vector3.ZERO, false)
+
+
+## t：戦闘の Tick（float、無いとき -1）。dt_anim：アニメ時間（再生速度込み）。dt_fx：演出の時間（実時間×控えめな速度倍率）。
+## vel：world の速度（m / Tick）。moving：移動中か。
+func animate(t: float, dt_anim: float, dt_fx: float, vel: Vector3, moving: bool) -> void:
+	_clock += dt_fx
+	_vel = vel
+	# ---- 向き（左右の反転と、手前／奥のシート）
+	var vx := vel.x * cam_sign
+	var vz := vel.z * cam_sign
+	if moving and alive:
+		if absf(vx) > 0.004:
+			_face_dir = signf(vx) * NATIVE_FACE.get(_facing, 1.0)
+		if absf(vz) > absf(vx) * 0.8 and absf(vz) > 0.01:
+			var want := vz > 0.0
+			if want != _want_front:
+				_want_front = want
+				var old_native: float = NATIVE_FACE.get(_facing, 1.0)
+				_apply_sheet()
+				_face_dir *= old_native * NATIVE_FACE.get(_facing, 1.0)
+				_face = _face_dir
+	_face = move_toward(_face, _face_dir, dt_fx * 14.0)
+	# ---- 歩き
+	_move_w = move_toward(_move_w, 1.0 if (moving and alive) else 0.0, dt_fx * 6.0)
+	var hop_h: float = _style[0]
+	if _rig != null:
+		hop_h *= 0.25     # 3D は歩きのモーション自体に上下動がある
+	var freq: float = float(_style[1]) * (0.92 + _seed * 0.16)
+	_walk_phase = fposmod(_walk_phase + dt_anim * freq, 1.0)
+	var p := fposmod(_walk_phase + _seed, 1.0)
+	var arc := sin(p * PI)
+	var contact := pow(1.0 - arc, 6.0)
+	var hop := arc * hop_h * _move_w
+	var sy := 1.0 + (0.035 * arc - 0.07 * contact) * _move_w * (0.3 if _rig != null else 1.0)
+	var lean_t := clampf(vx * 3.0, -1.0, 1.0) * 0.13 * _move_w
+	# 待機の呼吸
+	var breath := sin(_clock * 2.3 + _seed * TAU) * 0.018 * (1.0 - _move_w) * (0.0 if _rig != null else 1.0)
+	sy += breath
+	var off := Vector3(0, hop, 0)
+	# ---- 攻撃（溜め→踏み込み→戻り）
+	if t >= 0.0 and alive:
+		var ph := t - _atk_tick
+		if ph >= -ANTICIPATE and ph <= STRIKE + RECOVER:
+			var a := _attack_pose(ph)
+			off += _atk_dir * a.x + Vector3(0, a.y, 0)
+			sy *= a.z
+			lean_t += clampf(_atk_dir.x * cam_sign, -1, 1) * a.x * 0.35
+	_lean = lerpf(_lean, lean_t, minf(1.0, dt_fx * 10.0))
+	# ---- 被弾
+	if _kb_t > 0.0:
+		_kb_t = maxf(0.0, _kb_t - dt_fx)
+		var k := _kb_t / 0.16
+		off += _kb * k * k
+	if _hit_sq > 0.0:
+		sy *= 1.0 - 0.12 * _hit_sq
+		_hit_sq = maxf(0.0, _hit_sq - dt_fx / 0.14)
+	# ---- 降下と着地
+	var shadow_k := 1.0
+	if _drop_t >= 0.0:
+		if _drop_wait > 0.0:
+			_drop_wait -= dt_fx
+			off.y += DROP_H
+			shadow_k = 0.0
+			if _drop_wait <= 0.0:
+				sprite.visible = not _hidden_tp
+		else:
+			_drop_t += dt_fx
+			var k2 := clampf(_drop_t / DROP_TIME, 0.0, 1.0)
+			off.y += DROP_H * (1.0 - k2 * k2)
+			sy *= 1.0 + 0.18 * k2 * (1.0 - k2) * 4.0 * 0.5
+			shadow_k = k2
+			if k2 >= 1.0:
+				_drop_t = -1.0
+				_land_t = 0.0
+				if on_land.is_valid():
+					on_land.call(self)
+	if _land_t < 0.45:
+		_land_t += dt_fx
+		var k3 := _land_t / 0.45
+		# 減衰する振動：最初に大きく潰れ、伸びて、落ち着く
+		sy *= 1.0 - 0.38 * exp(-k3 * 5.0) * cos(k3 * 11.0)
+	# ---- 死亡（白飛び→縦に伸びて光の粒にほどける）
+	var alpha := 1.0
+	var dis := 0.0
+	if _dying >= 0.0:
+		_dying += dt_fx
+		var k4 := clampf((_dying - 0.06) / 0.38, 0.0, 1.0)
+		dis = k4
+		sy *= 1.0 + 0.25 * k4
+		off.y += 0.35 * k4
+		if _rig != null:
+			# 3D：倒れるモーションを見せてから短く分解する
+			k4 = clampf((_dying - 0.4) / 0.3, 0.0, 1.0)
+			dis = k4
+			sy = 1.0
+			off.y = 0.0
+		if _dying > (0.72 if _rig != null else 0.5):
+			visible = false
+			_dying = -1.0
+	# ---- 反映
+	var sx := 1.0 / sqrt(maxf(sy, 0.3))
+	body.position = off
+	sprite.scale = Vector3(sx, sy * Y_COMP, 1)
+	sprite.set_instance_shader_parameter("flip", _face)
+	sprite.set_instance_shader_parameter("skew", _lean)
 	if _flash > 0.0:
-		_flash = maxf(0.0, _flash - dt / 0.08)
-		sprite.set_instance_shader_parameter("flash", _flash)
-	_motion_t += dt
-	if _oneshot and _motion_t >= _sheet.duration(_motion):
+		_flash = maxf(0.0, _flash - dt_fx / 0.1)
+	sprite.set_instance_shader_parameter("flash", _flash)
+	sprite.set_instance_shader_parameter("alpha", alpha)
+	sprite.set_instance_shader_parameter("dissolve", dis)
+	var air := clampf(off.y / 3.0, 0.0, 1.0)
+	var sw: float = float(_style[3]) * (1.0 - air * 0.5) * (0.4 + shadow_k * 0.6)
+	shadow.scale = Vector3(sw * sx, sw * 0.6, 1)
+	shadow.set_instance_shader_parameter("strength", 0.55 * shadow_k * (1.0 - air * 0.6) * (1.0 - dis))
+	if _rig != null:
+		_model_update(t, dt_fx, vel, moving, sx, sy, dis)
+	# ---- シートのコマ（3D は骨のモーション）
+	var rate := 1.0
+	if _rig != null and not _oneshot and _motion != &"idle" and _motion != &"victory":
+		# 歩幅と移動の速さを合わせる（足が地面を滑らないように）
+		var foot: float = float(_rig.motions.get(String(_motion), {}).get("foot", 0.0)) * _rig.px_m
+		if foot > 0.0 and moving:
+			rate = clampf(Vector2(vel.x, vel.z).length() * TPS / foot, 0.6, 1.8)
+	_motion_t += dt_anim * rate
+	if _oneshot and _motion_t >= _dur(_motion):
 		if alive:
 			_oneshot = false
 			_motion = _base
 			_motion_t = 0.0
 		else:
-			_motion_t = _sheet.duration(_motion) - 0.001
-	if not alive and _fade >= 0.0:
-		_fade -= dt
-		var a := clampf(_fade / 0.3, 0.0, 1.0)
-		_set_alpha(a)
-		if _fade <= 0.0:
-			visible = false
-			_fade = -1.0
+			_motion_t = _dur(_motion) - 0.001
 	_update_frame()
 
 
+## 3D：体の向き（移動・攻撃の方向へ回す。真横は避ける）・伸縮・シェーダー値。
+func _model_update(t: float, dt_fx: float, vel: Vector3, moving: bool, sx: float, sy: float, dis: float) -> void:
+	var want := _yaw_dir
+	if t >= 0.0 and alive and t - _atk_tick >= -8.0 and t - _atk_tick <= STRIKE + RECOVER and _atk_dir.length() > 0.01:
+		want = _atk_dir
+	elif moving and alive and Vector2(vel.x, vel.z).length() > 0.002:
+		want = Vector3(vel.x, 0, vel.z).normalized()
+	_yaw_dir = want
+	var target := _model_yaw(want)
+	_yaw = lerp_angle(_yaw, target, minf(1.0, dt_fx * 9.0))
+	model.place(_yaw, _cam_back(), Vector3(sx, sy, sx))
+	model.visible = sprite.visible
+	model.set_flash(_flash)
+	model.set_dissolve(dis)
+
+
+## カメラの basis.z（カメラの方へ向かう単位ベクトル）。カメラが無いときは戦闘カメラの既定の俯角。
+func _cam_back() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		var p := deg_to_rad(BattleCamera.PITCH)
+		return Vector3(0, sin(p), cos(p))
+	return cam.global_transform.basis.z
+
+
+## カメラの方を向く水平の単位ベクトル。
+func _cam_axis() -> Vector3:
+	var axis := _cam_back()
+	axis.y = 0.0
+	return axis.normalized() if axis.length() > 0.01 else Vector3(0, 0, 1)
+
+
+## 向き dir（world xz）へ回す角度。カメラの軸から MODEL_MAX_TURN を超えて横を向かないように丸める。
+func _model_yaw(dir: Vector3) -> float:
+	var axis := _cam_axis()
+	var a := atan2(dir.x, dir.z)
+	var ac := atan2(axis.x, axis.z)
+	var rel := wrapf(a - ac, -PI, PI)
+	# 手前向き（rel≈0）か奥向き（rel≈±PI）のどちらか近い方を基準に、横向きを抑える
+	if absf(rel) <= PI * 0.5:
+		rel = clampf(rel, -MODEL_MAX_TURN, MODEL_MAX_TURN)
+	else:
+		var back := wrapf(rel - PI, -PI, PI)
+		back = clampf(back, -MODEL_MAX_TURN, MODEL_MAX_TURN)
+		rel = back + PI
+	return ac + rel - _rig.face_yaw
+
+
+## 攻撃の姿勢：x = 標的方向への移動（m）、y = 上下（m）、z = 縦の伸縮倍率。ph は打撃の Tick からの経過（負＝溜め中）。
+func _attack_pose(ph: float) -> Vector3:
+	var amt := {&"heavy": [0.16, 0.5], &"quick": [0.1, 0.42], &"bounce": [0.08, 0.38], &"shoot": [0.12, -0.18], &"cast": [0.05, 0.0]}
+	var a: Array = amt.get(_atk_style, [0.1, 0.4])
+	var back: float = a[0]
+	var lunge: float = a[1]
+	if ph < 0.0:
+		var k := (ph + ANTICIPATE) / ANTICIPATE
+		var e := k * k
+		match _atk_style:
+			&"cast":
+				return Vector3(-back * e, 0.22 * e, 1.0 + 0.1 * e)
+			&"bounce":
+				return Vector3(-back * e, 0.0, 1.0 - 0.22 * e)
+			_:
+				return Vector3(-back * e, 0.0, 1.0 - 0.1 * e)
+	if ph < STRIKE:
+		var k2 := ph / STRIKE
+		var e2 := 1.0 - (1.0 - k2) * (1.0 - k2)
+		match _atk_style:
+			&"cast":
+				return Vector3(0.0, 0.22 * (1.0 - e2), 1.0 - 0.14 * e2)
+			&"bounce":
+				return Vector3(lerpf(-back, lunge, e2), 0.35 * sin(k2 * PI), 1.0 + 0.2 * e2)
+			&"shoot":
+				return Vector3(lerpf(-back, lunge, e2), 0.0, 1.0 + 0.03 * e2)
+			_:
+				return Vector3(lerpf(-back, lunge, e2), 0.0, 1.0 + 0.08 * e2)
+	var k3 := clampf((ph - STRIKE) / RECOVER, 0.0, 1.0)
+	var e3 := (1.0 - k3) * (1.0 - k3)
+	match _atk_style:
+		&"cast":
+			return Vector3(0.0, 0.0, 1.0 - 0.14 * e3)
+		_:
+			return Vector3(lunge * e3, 0.0, 1.0 + 0.05 * e3)
+
+
 func _update_frame() -> void:
+	if _rig != null:
+		model.pose(_motion, _motion_t)
+		return
 	if _sheet == null or _sheet.texture == null:
 		return
 	var n := _sheet.frames(_motion)

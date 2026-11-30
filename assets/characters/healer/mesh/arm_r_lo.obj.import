@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://c6g2xtgci4hvv"
+path="res://.godot/imported/arm_r_lo.obj-c3aa2789da0519034b7a750dc2819a4f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/arm_r_lo.obj-c3aa2789da0519034b7a750dc2819a4f.mesh"]
+
+source_file="res://assets/characters/healer/mesh/arm_r_lo.obj"
+dest_files=["res://.godot/imported/arm_r_lo.obj-c3aa2789da0519034b7a750dc2819a4f.mesh", "res://.godot/imported/arm_r_lo.obj-c3aa2789da0519034b7a750dc2819a4f.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

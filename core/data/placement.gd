@@ -1,26 +1,26 @@
 class_name Placement
 extends RefCounted
-## 配置 1 件。lane：0=左 1=中央 2=右、row：0=前 1=中 2=後。
+## 配置 1 件（DESIGN §3.2）。cx = 列 0..17、cy = 行 0..12（自陣基準。0 がメイン側）。
 
 var unit_id: StringName
-var lane: int
-var row: int
+var cx: int
+var cy: int
 
 
-static func make(u: StringName, lane_i: int, row_i: int) -> Placement:
+static func make(u: StringName, cx_i: int, cy_i: int) -> Placement:
 	var p := Placement.new()
 	p.unit_id = u
-	p.lane = lane_i
-	p.row = row_i
+	p.cx = cx_i
+	p.cy = cy_i
 	return p
 
 
 func to_dict() -> Dictionary:
-	return {"unit": String(unit_id), "lane": lane, "row": row}
+	return {"unit": String(unit_id), "x": cx, "y": cy}
 
 
 static func from_dict(d: Dictionary) -> Placement:
-	return make(StringName(d["unit"]), int(d["lane"]), int(d["row"]))
+	return make(StringName(d["unit"]), int(d["x"]), int(d["y"]))
 
 
 static func list_from(a: Array) -> Array:

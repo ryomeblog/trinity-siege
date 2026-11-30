@@ -77,6 +77,32 @@ static func face(unit_id: StringName, size: float) -> Control:
 	return bg
 
 
+static func face_path(unit_id: StringName) -> String:
+	return "res://assets/characters/%s/%s_face.png" % [unit_id, unit_id]
+
+
+## codex 製のパネル枠（assets/ui/frames/panel_frame.png、9-slice）を張った PanelContainer。margin は内側の余白。
+static func frame_panel(margin: float = 30.0, alpha: float = 0.93) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", frame_style(margin))
+	pc.self_modulate = Color(1, 1, 1, alpha)
+	return pc
+
+
+static func frame_style(margin: float = 30.0) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = load("res://assets/ui/frames/panel_frame.png")
+	sb.texture_margin_left = 96
+	sb.texture_margin_right = 96
+	sb.texture_margin_top = 96
+	sb.texture_margin_bottom = 96
+	sb.content_margin_left = margin
+	sb.content_margin_right = margin
+	sb.content_margin_top = margin
+	sb.content_margin_bottom = margin
+	return sb
+
+
 ## 平行四辺形の小ボタン（wireframes の .btn-sq）。
 static func sq_button(text: String, w: float, h: float = 60.0, font_size: int = 24) -> SqButton:
 	var b := SqButton.new()

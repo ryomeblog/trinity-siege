@@ -1,11 +1,15 @@
 extends SceneTree
 ## 画面のスクリーンショットを撮る（ウィンドウ表示が必要。headless では動かない）。
 ##   godot --path . --resolution 1920x1080 -s res://tools/capture_screen.gd -- --screen s01 --out .cache/shots/s01.png [--wait 90] [--params '{"k":1}']
+## 連番：--frames N [--every K]（godot_run.ps1 -EngineArgs "--fixed-fps 30" と併用すると実時間に依らず 1 コマ = 1/30 秒）。
 ## --screen は App.SCREENS のキー。--setup normal_match を付けると通常対戦の MatchFlow を用意してから開く（S05〜S09 用）。
 
 var _frames: int = 0
 var _wait: int = 90
 var _out: String = "res://.cache/shots/shot.png"
+var _frames_n: int = 1
+var _every: int = 1
+var _saved: int = 0
 
 
 func _initialize() -> void:
@@ -21,6 +25,8 @@ func _initialize() -> void:
 			"--wait": _wait = int(args[i + 1])
 			"--params": params = JSON.parse_string(args[i + 1])
 			"--setup": setup = args[i + 1]
+			"--frames": _frames_n = int(args[i + 1])
+			"--every": _every = maxi(1, int(args[i + 1]))
 			"--size":
 				var dimensions: PackedStringArray = args[i + 1].split("x")
 				if dimensions.size() != 2 or int(dimensions[0]) <= 0 or int(dimensions[1]) <= 0:
@@ -54,6 +60,16 @@ func _initialize() -> void:
 
 func _tick() -> void:
 	_frames += 1
+	if _frames_n > 1:
+		# 連番：--wait のコマから --every コマごとに --frames 枚（out の .png を _000.png … に置き換える）
+		if _frames >= _wait and (_frames - _wait) % _every == 0:
+			var img2: Image = root.get_texture().get_image()
+			img2.save_png(_out.get_basename() + "_%03d.png" % _saved)
+			_saved += 1
+			if _saved >= _frames_n:
+				print("saved %d frames %s" % [_saved, ProjectSettings.globalize_path(_out.get_basename())])
+				quit(0)
+		return
 	if _frames == _wait:
 		var img: Image = root.get_texture().get_image()
 		var err: Error = img.save_png(_out)

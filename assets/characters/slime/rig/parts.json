@@ -1,0 +1,57 @@
+{
+ "f_body": {
+  "size": [
+   766,
+   648
+  ],
+  "origin": [
+   129,
+   26
+  ],
+  "sheet": "front"
+ },
+ "f_eye_l": {
+  "size": [
+   155,
+   205
+  ],
+  "origin": [
+   165,
+   746
+  ],
+  "sheet": "front"
+ },
+ "f_eye_r": {
+  "size": [
+   156,
+   205
+  ],
+  "origin": [
+   704,
+   746
+  ],
+  "sheet": "front"
+ },
+ "f_gem": {
+  "size": [
+   141,
+   114
+  ],
+  "origin": [
+   441,
+   787
+  ],
+  "sheet": "front"
+ },
+ "b_body": {
+  "size": [
+   765,
+   648
+  ],
+  "origin": [
+   129,
+   26
+  ],
+  "sheet": "back"
+ }
+}

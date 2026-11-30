@@ -35,7 +35,7 @@
 | `data/` | `units.json`, `towers.json`, `leaders.json`（`docs/csv` から生成）, `rules.json`, `achievements.json`, `net.json`, `lineups/*.json`, `text/ja.json`（M4 で作成） |
 | `docs/csv/` | パラメータシートの正本（`characters.csv`, `cards.csv`, `schema.json`）。`csveditor/`（Electron）で編集 |
 | `tests/` | ヘッドレステスト。`run_tests.gd` |
-| `tools/` | `build_data.gd`, `check_resources.gd`, `autobattle.gd`, `export_lineup.gd`, `export_challenge_fixture.gd`, `bake_sprites.gd`, `art/`・`audio/`（資材生成スクリプト） |
+| `tools/` | `build_data.gd`, `check_resources.gd`, `autobattle.gd`, `export_lineup.gd`, `export_challenge_fixture.gd`, `unit_preview.gd`, `capture_units.gd`, `art/`・`audio/`（資材生成スクリプト） |
 | `server/` | Cloudflare Workers（TypeScript）＋ D1（無料プラン）。チャレンジの受付・軽量チェック・検証報告・週替わり（`docs/SERVER_SPEC.md`） |
 
 ## 3. 決定論
@@ -81,7 +81,7 @@
 ## 7. ツール
 - `tools/autobattle.gd`：防衛編成の総当たり・ランダム配置で N 試合を回し、ユニット別の勝率・コスト効率を CSV に出力。
 - `tools/validate_data.gd`：データの整合性（参照切れ、値域、コスト）。
-- `tools/bake_sprites.gd`：Skeleton2D のリグを SubViewport で描画し、スプライトシートに書き出す。
+- ユニットの 3D 化（`tools/bake_sprites.gd` は作らない方針に変更）：`tools/art/extract_parts.py`（パーツ切り出し）・`tools/art/inflate_parts.py`（膨らませたメッシュとアトラス）・`tools/unit_preview.gd`＋`tools/art/rig_preview.py`（確認用 GIF）・`tools/capture_units.gd`（戦闘の確認）。描画は `view/battle/unit3d/`。
 
 ## 8. パフォーマンス予算（品質「高」：GTX 1060 程度で 60fps ／「軽量」：内蔵 GPU（Iris Xe 程度）で 30fps 以上）
 - 60fps。ユニット最大 200 体（両陣営のスライム 100 体ずつ）。

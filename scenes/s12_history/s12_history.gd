@@ -9,6 +9,10 @@ extends Control
 
 const TABS: Array[StringName] = [&"normal", &"challenge", &"challenger", &"titles"]
 
+const BOARD_W := 1180.0
+const BOARD_H := 660.0
+const MARKER := preload("res://assets/ui/icons/marker_destroyed.png")
+
 var data: GameData
 var tab: int = 0
 var entries: Array = []          # 表示中のタブの記録（history 形式の Dictionary）
@@ -139,7 +143,14 @@ func _entries_for(t: StringName) -> Array:
 # ---------------------------------------------------------------- build
 
 func _build() -> void:
-	add_child(TsBackground.new())
+	# 背景は codex の画像（assets/ui/bg/bg_history.jpg）
+	var bg := TextureRect.new()
+	bg.texture = load("res://assets/ui/bg/bg_history.jpg")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
 	# 戻る＋見出し
 	var back := SlabButton.new()
 	back.variant = &"dark"
@@ -170,7 +181,7 @@ func _build() -> void:
 		b.variant = &"dark"
 		b.title_jp = BattleView.txt("s12.tab_%s" % TABS[i])
 		b.jp_size = 20
-		b.custom_minimum_size = Vector2(152, 56)
+		b.custom_minimum_size = Vector2(140, 56)
 		b.pressed.connect(_set_tab.bind(i))
 		tabs.add_child(b)
 		b.focus_mode = Control.FOCUS_NONE
@@ -180,7 +191,7 @@ func _build() -> void:
 	_left.anchor_bottom = 1.0
 	_left.offset_left = 72
 	_left.offset_top = 264
-	_left.offset_right = 72 + 640
+	_left.offset_right = 72 + 560
 	_left.offset_bottom = -40
 	add_child(_left)
 	_list_scroll = ScrollContainer.new()
@@ -196,7 +207,7 @@ func _build() -> void:
 	note.anchor_top = 1.0
 	note.anchor_bottom = 1.0
 	note.offset_top = -30
-	note.offset_right = 640
+	note.offset_right = 560
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_left.add_child(note)
 	_build_right()
@@ -233,13 +244,13 @@ func _build_right() -> void:
 	_right = Control.new()
 	_right.anchor_left = 1.0
 	_right.anchor_right = 1.0
-	_right.offset_left = -72 - 1060
+	_right.offset_left = -72 - BOARD_W
 	_right.offset_right = -72
 	_right.offset_top = 150
-	_right.offset_bottom = 150 + 890
+	_right.offset_bottom = 150 + 900
 	add_child(_right)
 	var head := HBoxContainer.new()
-	head.size = Vector2(1060, 40)
+	head.size = Vector2(BOARD_W, 40)
 	head.add_theme_constant_override("separation", 16)
 	_right.add_child(head)
 	head.add_child(TsKit.lbl(BattleView.txt("s12.replay")))
@@ -256,18 +267,18 @@ func _build_right() -> void:
 	sb.set_border_width_all(1)
 	frame.add_theme_stylebox_override("panel", sb)
 	frame.position = Vector2(0, 54)
-	frame.size = Vector2(1060, 620)
+	frame.size = Vector2(BOARD_W, BOARD_H)
 	frame.clip_contents = true
 	_right.add_child(frame)
 	_bv = BattleViewport.new()
 	_bv.position = Vector2(1, 1)
-	_bv.size = Vector2(1058, 618)
+	_bv.size = Vector2(BOARD_W - 2, BOARD_H - 2)
 	_bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_bv)
 	_view = _bv.view
 	_view.play_sound = true
 	_view.bgm_layers = false
-	_view.camera.fov = 36.0
+	# カメラは S07 と同じ（BattleCamera が盤面を枠いっぱいに収める）
 	_view.finished.connect(_on_view_finished)
 	_log_panel = PanelContainer.new()
 	var lsb := StyleBoxFlat.new()
@@ -290,29 +301,17 @@ func _build_right() -> void:
 	frame.add_child(_msg)
 	# タイムライン
 	_timeline = Timeline.new()
-	_timeline.position = Vector2(0, 696)
-	_timeline.size = Vector2(1060, 40)
+	_timeline.position = Vector2(0, 54 + BOARD_H + 14)
+	_timeline.size = Vector2(BOARD_W, 44)
 	_timeline.seek_requested.connect(func(t: int) -> void:
 		if _view.result:
 			_view.seek(t)
 			_update_log(true))
 	_right.add_child(_timeline)
-	var trow := HBoxContainer.new()
-	trow.position = Vector2(0, 738)
-	trow.size = Vector2(1060, 28)
-	_right.add_child(trow)
-	_time_l = TsKit.label("", TsFonts.en_regular(), 18, Color(TsColors.TEXT, 0.7))
-	_time_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	trow.add_child(_time_l)
-	var leg := HBoxContainer.new()
-	leg.add_theme_constant_override("separation", 6)
-	var parts := BattleView.txt("s12.legend")
-	leg.add_child(TsKit.label(parts, TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
-	trow.add_child(leg)
-	# 操作
+	# 操作（再生・速度・時間・凡例・視点を 1 行に）
 	var crow := HBoxContainer.new()
-	crow.position = Vector2(0, 782)
-	crow.size = Vector2(1060, 60)
+	crow.position = Vector2(0, 54 + BOARD_H + 66)
+	crow.size = Vector2(BOARD_W, 60)
 	crow.add_theme_constant_override("separation", 8)
 	_right.add_child(crow)
 	var sb_btn := _sq("", 64, "step_back")
@@ -334,9 +333,29 @@ func _build_right() -> void:
 		b.pressed.connect(_set_speed.bind(s))
 		crow.add_child(b)
 		_speed_btns[s] = b
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	crow.add_child(sp)
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(12, 0)
+	crow.add_child(gap2)
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 0)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	crow.add_child(mid)
+	_time_l = TsKit.label("", TsFonts.en_regular(), 18, Color(TsColors.TEXT, 0.8))
+	mid.add_child(_time_l)
+	# 凡例（タイムラインの印と同じ画像）
+	var leg := HBoxContainer.new()
+	leg.add_theme_constant_override("separation", 6)
+	mid.add_child(leg)
+	for k in 2:
+		var ic := TextureRect.new()
+		ic.texture = MARKER
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(22, 22)
+		ic.modulate = TsColors.ALLY if k == 0 else TsColors.ENEMY_SOFT
+		leg.add_child(ic)
+		leg.add_child(TsKit.label(BattleView.txt("s12.legend_destroy" if k == 0 else "s12.legend_lost"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.8)))
 	var vl := TsKit.label(BattleView.txt("s12.view"), TsFonts.body(), 18)
 	vl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	crow.add_child(vl)
@@ -763,8 +782,9 @@ func handle_input(event: InputEvent) -> bool:
 	return true
 
 
-## タイムライン（破壊マーカー：青＝破壊、赤＝被破壊）。クリック・ドラッグでシーク。
+## タイムライン（破壊マーカー：codex の印。シアン＝敵の塔を破壊、赤＝自陣の塔が破壊）。クリック・ドラッグでシーク。
 class Timeline extends Control:
+	const MARKER_TEX := preload("res://assets/ui/icons/marker_destroyed.png")
 	signal seek_requested(t: int)
 	var total: int = 0
 	var current: int = 0
@@ -786,16 +806,17 @@ class Timeline extends Control:
 
 	func _draw() -> void:
 		var w := size.x
-		draw_rect(Rect2(0, 18, w, 4), Color(TsColors.TEXT, 0.18))
+		draw_rect(Rect2(0, 26, w, 4), Color(TsColors.TEXT, 0.18))
 		if total <= 0:
 			return
 		var k := clampf(float(current) / total, 0.0, 1.0)
-		draw_polygon(PackedVector2Array([Vector2(0, 18), Vector2(w * k, 18), Vector2(w * k, 22), Vector2(0, 22)]),
+		draw_polygon(PackedVector2Array([Vector2(0, 26), Vector2(w * k, 26), Vector2(w * k, 30), Vector2(0, 30)]),
 			PackedColorArray([TsColors.GOLD, TsColors.LIGHT, TsColors.LIGHT, TsColors.GOLD]))
 		for m: Dictionary in markers:
 			var x := w * float(m["t"]) / total
-			var c := TsColors.ENEMY if int(m["side"]) == 0 else TsColors.ALLY
-			draw_colored_polygon(PackedVector2Array([Vector2(x, 3), Vector2(x + 8, 11), Vector2(x, 19), Vector2(x - 8, 11)]), c)
+			var c := TsColors.ENEMY_SOFT if int(m["side"]) == 0 else TsColors.ALLY
+			draw_line(Vector2(x, 20), Vector2(x, 34), Color(c, 0.9), 2.0)
+			draw_texture_rect(MARKER_TEX, Rect2(x - 11, -2, 22, 22), false, c)
 		var kx := w * k
-		draw_circle(Vector2(kx, 20), 16, Color(TsColors.GOLD, 0.25))
-		draw_circle(Vector2(kx, 20), 12, TsColors.LIGHT)
+		draw_circle(Vector2(kx, 28), 14, Color(TsColors.GOLD, 0.25))
+		draw_circle(Vector2(kx, 28), 10, TsColors.LIGHT)

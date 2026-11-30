@@ -200,14 +200,6 @@ static func at(c: Control, x: float, y: float) -> Control:
 	return c
 
 
-## 共通背景（TsBackground）を全面に敷く。
-static func bg(root: Control) -> TsBackground:
-	var b := TsBackground.new()
-	root.add_child(b)
-	fill(b)
-	return b
-
-
 static func fill(c: Control) -> Control:
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 0
@@ -534,34 +526,6 @@ class ConfirmLayer extends Control:
 			if f is BaseButton:
 				(f as BaseButton).pressed.emit()
 			get_viewport().set_input_as_handled()
-
-
-## 放射光の背景（S08・S09）：縦グラデーション＋中心から伸びる光条。
-class RaysBg extends Control:
-	var center := Vector2(0.3, 0.45)
-	var ray_color := Color(1.0, 0.945, 0.79, 0.07)
-	var top_color := Color("#0A1527")
-	var bottom_color := Color("#04070D")
-	var ray_deg := 6.0
-	var period_deg := 18.0
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
-			PackedColorArray([top_color, top_color, bottom_color, bottom_color]))
-		var c := Vector2(w * center.x, h * center.y)
-		var r := (w + h) * 1.5
-		var a := 0.0
-		while a < 360.0:
-			var a0 := deg_to_rad(a - 90.0)
-			var a1 := deg_to_rad(a + ray_deg - 90.0)
-			draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r]), ray_color)
-			a += period_deg
 
 
 ## 薄い金の背景の箱。

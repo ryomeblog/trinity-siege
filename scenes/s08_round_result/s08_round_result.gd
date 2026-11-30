@@ -10,6 +10,12 @@ var btn_retry: SlabButton
 var btn_home: SlabButton
 var status_label: Label
 var round_no := 1
+var rank_tab := 0
+var rank_tab_btns: Array[RankTab] = []
+var rank_list: VBoxContainer
+var rank_rows: Array = []
+
+const RANK_TABS := ["dps", "taken", "kills", "heal"]
 
 
 func _build() -> void:
@@ -23,18 +29,17 @@ func _build() -> void:
 	AudioBus.play_jingle(&"jgl_round_win" if winner == 0 else &"jgl_round_lose")
 	var accent := TsColors.ALLY if winner == 0 else (TsColors.ENEMY if winner == 1 else TsColors.GOLD)
 
-	var bgc := U.RaysBg.new()
-	add_child(bgc)
-	U.fill(bgc)
-	var g1 := U.radial(self, Color(accent.r, accent.g, accent.b, 0.32))
-	U.pos_tl(g1, 576 - 900, 486 - 600, 1800, 1200)
-	var g2 := U.radial(self, Color(TsColors.GOLD, 0.16))
-	U.pos_br(g2, 384 - 800, 216 - 500, 1600, 1000)
-
-	var band := Band.new()
-	band.color = accent
-	add_child(band)
-	U.pos_tl(band, -20, 300, 1200, 330)
+	# 背景・帯は codex 製の画像（assets/ui/bg/bg_result_*.jpg、assets/ui/frames/result_band.png）。帯は陣営色で染める
+	var bg := U.image(self, "res://assets/ui/bg/bg_result_%s.jpg" % ("lose" if winner == 1 else "win"), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	U.fill(bg)
+	if winner < 0:
+		bg.modulate = Color(0.72, 0.72, 0.78)
+	var band := U.image(self, "res://assets/ui/frames/result_band.png", TextureRect.STRETCH_SCALE)
+	band.modulate = accent
+	U.pos_tl(band, -60, 250, 1260, 400)
+	var bt := band.create_tween()
+	band.scale = Vector2(0.6, 1.0)
+	bt.tween_property(band, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	# 大見出し（−6° 傾け）
 	var head := Control.new()
@@ -76,49 +81,93 @@ func _build() -> void:
 	if mc:
 		U.label(drow, "%d — %d" % [mc.wins[0], mc.wins[1]], U.en(), 44).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
-	# 右パネル
-	var panel := TsPanel.new()
+	# 右パネル（上端〜ボタンの上。16:10 では縦に伸び、ランキングの行が増える）
+	var panel := TsKit.frame_panel(46)
 	add_child(panel)
-	U.pos_tr(panel, 72, 96, 660, 730)
-	var pv := U.vbox(panel, 22)
-	var tw := U.vbox(pv, 6)
-	U.lbl(tw, "TOWERS")
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -72 - 720
+	panel.offset_right = -72
+	panel.offset_top = 64
+	panel.offset_bottom = -(72 + 100 + 24)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 12)
+	panel.add_child(pv)
+	# タワー：自陣・敵陣を 1 行に
+	var tw := U.hbox(pv, 18)
 	if res and mc:
 		_tower_row(tw, U.t("s08.own"), false, res.tower_hp[0], mc.leader_id)
 		_tower_row(tw, U.t("s08.enemy"), true, res.tower_hp[1], mc.lineup.leader_id)
-	U.label(tw, U.t("s08.tower_note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.6))
 
+	# MVP＋合計
 	var mvp_box := U.NoteBoxPlain.new()
-	mvp_box.custom_minimum_size = Vector2(0, 182)
+	mvp_box.custom_minimum_size = Vector2(0, 150)
 	pv.add_child(mvp_box)
-	var mrow := U.hbox(mvp_box, 20)
+	var mrow := U.hbox(mvp_box, 16)
 	U.fill(mrow)
-	mrow.offset_left = 16
-	mrow.offset_top = 16
-	mrow.offset_bottom = -16
+	mrow.offset_left = 12
+	mrow.offset_top = 8
+	mrow.offset_bottom = -8
+	mrow.offset_right = -12
 	var mvp: Dictionary = res.mvp(0) if res else {}
 	var face := U.image(mrow, U.face_path(StringName(str(mvp.get("unit", "")))) if not mvp.is_empty() else "")
-	face.custom_minimum_size = Vector2(150, 150)
+	face.custom_minimum_size = Vector2(100, 100)
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var mv := U.vbox(mrow, 4)
+	var mv := U.vbox(mrow, 0)
 	mv.alignment = BoxContainer.ALIGNMENT_CENTER
+	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	U.lbl(mv, "MVP")
 	if mvp.is_empty():
-		U.label(mv, "—", TsFonts.jp_display(), 32)
+		U.label(mv, "—", TsFonts.jp_display(), 28)
 	else:
 		var ud := U.data().unit(StringName(str(mvp["unit"])))
-		U.label(mv, ud.name if ud else str(mvp["unit"]), TsFonts.jp_display(), 32)
+		U.label(mv, ud.name if ud else str(mvp["unit"]), TsFonts.jp_display(), 28)
+		var role := str(U.data().cards.get(StringName(str(mvp["unit"])), {}).get("role", ""))
+		if role != "":
+			U.label(mv, role, TsFonts.body_bold(), 18, TsColors.GOLD)
 		var mr := U.hbox(mv, 10)
-		U.label(mr, U.t("s08.mvp_dmg"), TsFonts.body(), 18).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		U.label(mr, U.num(int(mvp["dmg"])), U.en(), 24)
+		var healer := ud != null and ud.target_mode == &"allies"
+		U.label(mr, U.t("s08.mvp_heal" if healer else "s08.mvp_dmg"), TsFonts.body(), 18).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		U.label(mr, U.num(int(mvp.get("heal", 0)) if healer else int(mvp["dmg"])), U.en(), 22)
 		U.label(mr, U.t("s08.mvp_kills"), TsFonts.body(), 18).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		U.label(mr, str(int(mvp["kills"])), U.en(), 24)
-
-	var tot := U.hbox(pv, 12)
+		U.label(mr, str(int(mvp["kills"])), U.en(), 22)
 	var totals: Dictionary = res.totals(0) if res else {"dmg": 0, "heal": 0}
-	_total(tot, U.t("s08.total_dmg"), U.num(int(totals["dmg"])), TsColors.ALLY)
-	_total(tot, U.t("s08.total_heal"), U.num(int(totals["heal"])), TsColors.HEAL)
-	_total(tot, U.t("s08.time"), _mmss(res.ticks if res else 0), TsColors.GOLD)
+	var tot := U.vbox(mrow, 2)
+	tot.alignment = BoxContainer.ALIGNMENT_CENTER
+	_total_line(tot, U.t("s08.total_dmg"), U.num(int(totals["dmg"])), TsColors.ALLY)
+	_total_line(tot, U.t("s08.total_heal"), U.num(int(totals["heal"])), TsColors.HEAL)
+	_total_line(tot, U.t("s08.time"), _mmss(res.ticks if res else 0), TsColors.GOLD)
+
+	# ユニット別ランキング（タブ：DPS／被ダメージ／撃破／回復）
+	var thead := U.hbox(pv, 8)
+	var rk_lbl := U.lbl(thead, U.t("s08.rank_title"))
+	rk_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rk_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in RANK_TABS.size():
+		var tb := RankTab.new()
+		tb.text_jp = U.t("s08.tab.%s" % RANK_TABS[i])
+		tb.custom_minimum_size = Vector2(118, 44)
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.pressed.connect(_set_rank_tab.bind(i))
+		thead.add_child(tb)
+		rank_tab_btns.append(tb)
+	var legend := U.hbox(pv, 18)
+	U.label(legend, "■ " + U.t("s08.own"), TsFonts.body(), 18, TsColors.ALLY)
+	U.label(legend, "■ " + U.t("s08.enemy"), TsFonts.body(), 18, TsColors.ENEMY_SOFT)
+	var lsp := Control.new()
+	lsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	legend.add_child(lsp)
+	U.label(legend, U.t("s08.rank_hint"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.55))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pv.add_child(scroll)
+	rank_list = U.vbox(scroll, 6)
+	rank_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rank_rows = rank_rows_of(res)
+	_set_rank_tab(0, false)
 
 	# ボタン（下端）
 	btn_replay = U.slab_row(self, &"dark", "", U.t("s08.replay"), 46, 20, "res://assets/ui/icons/replay.svg")
@@ -142,18 +191,20 @@ func _build() -> void:
 	U.nb(btn_home, btn_replay, null, null, null)
 	initial_focus = btn_next
 	_update_challenge_state()
-	U.hint_bar(self, [["a", "NEXT"], ["x", U.t("s08.replay")]])
+	U.hint_bar(self, [["lb", U.t("s08.hint_tab")], ["a", "NEXT"], ["x", U.t("s08.replay")]])
 
 
 func _tower_row(parent: Node, title: String, enemy: bool, hp: Array, leader_id: StringName) -> void:
 	var d := U.data()
 	var ld := d.leader(leader_id)
 	var ids: Array[StringName] = ld.tower_ids() if ld else []
-	var row := U.hbox(parent, 14)
-	row.custom_minimum_size = Vector2(0, 100)
-	var l := U.label(row, title, TsFonts.body(), 18, TsColors.ENEMY_SOFT if enemy else TsColors.ALLY)
-	l.custom_minimum_size = Vector2(60, 0)
-	l.size_flags_vertical = Control.SIZE_SHRINK_END
+	var col := U.vbox(parent, 2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := U.hbox(col, 10)
+	var l := U.label(head, title, TsFonts.body_bold(), 18, TsColors.ENEMY_SOFT if enemy else TsColors.ALLY)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := U.hbox(col, 6)
+	row.custom_minimum_size = Vector2(0, 74)
 	var kinds := ["side", "center", "side", "main"]
 	var total := 0
 	for i in 4:
@@ -164,32 +215,130 @@ func _tower_row(parent: Node, title: String, enemy: bool, hp: Array, leader_id: 
 			mx = d.tower(ids[i]).hp
 		var state := "ruin" if cur <= 0 else ("damaged" if cur * 2 <= mx else "intact")
 		var path := "res://assets/towers/%s_%s.png" % [kinds[i], state]
-		var hgt := 96.0 if kinds[i] == "main" else 84.0
-		var img := U.image(row, path)
-		img.custom_minimum_size = Vector2(minf(U.aspect_w(path, hgt), 130.0), hgt)
-		img.size_flags_vertical = Control.SIZE_SHRINK_END
+		var hgt := 64.0 if kinds[i] == "main" else 54.0
+		# 盤面と同じ左右順（左・中央・右）、メインは区切って右端
+		if i == 3:
+			var sep := ColorRect.new()
+			sep.color = Color(TsColors.GOLD, 0.35)
+			sep.custom_minimum_size = Vector2(2, 0)
+			row.add_child(sep)
+		var cell := U.vbox(row, 0)
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(minf(U.aspect_w(path, hgt), 72.0), 64)
+		cell.add_child(holder)
+		var img := U.image(holder, path)
+		U.pos_bl(img, 0, 0, holder.custom_minimum_size.x, hgt)
 		if enemy:
 			U.enemy_tint(img, 0.5 if cur <= 0 else 1.0)
 		elif cur <= 0:
 			img.modulate.a = 0.5
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sp)
-	var hl := U.label(row, U.t("s08.hp_left", [U.num(total)]), U.en(500), 18, Color(TsColors.TEXT, 0.8))
-	hl.size_flags_vertical = Control.SIZE_SHRINK_END
+		if cur <= 0:
+			var x := U.image(holder, "res://assets/ui/icons/state_destroyed.png")
+			U.pos_tl(x, holder.custom_minimum_size.x / 2.0 - 14, 20, 28, 28)
+			x.modulate = TsColors.ENEMY_SOFT if not enemy else TsColors.ALLY
+		var cap := U.label(cell, U.t("s08.tower.%d" % i), TsFonts.body_bold() if cur > 0 else TsFonts.body(), 18,
+			Color(TsColors.TEXT, 0.85) if cur > 0 else (TsColors.ENEMY_SOFT if not enemy else TsColors.ALLY))
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var hl := U.label(head, U.t("s08.hp_left", [U.num(total)]), U.en(500), 18, Color(TsColors.TEXT, 0.8))
+	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
-func _total(parent: Node, title: String, value: String, col: Color) -> void:
-	var b := U.TopLine.new()
-	b.color = col
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 84)
-	parent.add_child(b)
-	var v := U.vbox(b, 0)
-	U.fill(v)
-	v.offset_top = 8
-	U.label(v, title, TsFonts.body(), 18, Color(TsColors.TEXT, 0.65))
-	U.label(v, value, U.en(), 28)
+func _total_line(parent: Node, title: String, value: String, col: Color) -> void:
+	var r := U.hbox(parent, 10)
+	var bar := ColorRect.new()
+	bar.color = col
+	bar.custom_minimum_size = Vector2(4, 0)
+	r.add_child(bar)
+	var tl := U.label(r, title, TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
+	tl.custom_minimum_size = Vector2(96, 0)
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var v := U.label(r, value, U.en(), 22)
+	v.custom_minimum_size = Vector2(84, 0)
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+# ---------------------------------------------------------------- ランキング
+
+## 配置 1 件（side＋group）ごとに集計した行。DPS = 与ダメージ ÷ 生存秒数（出現〜死亡、生存なら終了まで。組は最も長く生きた個体）。
+static func rank_rows_of(res: BattleResult) -> Array:
+	var rows: Dictionary = {}
+	if res == null:
+		return []
+	var keys: Array = res.stats.keys()
+	keys.sort()
+	for uid in keys:
+		var s: Dictionary = res.stats[uid]
+		var side := int(s.get("side", 0))
+		var group := int(s.get("group", -1))
+		var key := ("%d_%d" % [side, group]) if group >= 0 else ("%d_%s" % [side, uid])
+		if not rows.has(key):
+			rows[key] = {"unit": StringName(str(s.get("unit", ""))), "side": side, "group": group, "count": 0,
+				"dmg": 0, "taken": 0, "heal": 0, "kills": 0, "alive_ticks": 0}
+		var r: Dictionary = rows[key]
+		r["count"] = int(r["count"]) + 1
+		r["dmg"] = int(r["dmg"]) + int(s.get("dmg", 0))
+		r["taken"] = int(r["taken"]) + int(s.get("taken", 0))
+		r["heal"] = int(r["heal"]) + int(s.get("heal", 0))
+		r["kills"] = int(r["kills"]) + int(s.get("kills", 0))
+		var death := int(s.get("death", -1))
+		var alive: int = res.ticks if death < 0 else death
+		r["alive_ticks"] = maxi(int(r["alive_ticks"]), alive)
+	var out: Array = []
+	for k in rows:
+		var r: Dictionary = rows[k]
+		var sec := float(r["alive_ticks"]) / float(Fx.TPS)
+		r["dps"] = float(r["dmg"]) / sec if sec > 0.0 else 0.0
+		out.append(r)
+	return out
+
+
+## タブ（RANK_TABS の名前）の値で降順。同値は自陣→配置番号。値 0 の行は出さない。
+static func rank_sorted(rows: Array, tab: String) -> Array:
+	var out: Array = rows.filter(func(r: Dictionary) -> bool: return float(r[tab]) > 0.0)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if float(a[tab]) != float(b[tab]):
+			return float(a[tab]) > float(b[tab])
+		if int(a["side"]) != int(b["side"]):
+			return int(a["side"]) < int(b["side"])
+		return int(a["group"]) < int(b["group"]))
+	return out
+
+
+func _set_rank_tab(i: int, sound: bool = true) -> void:
+	rank_tab = (i + RANK_TABS.size()) % RANK_TABS.size()
+	if sound:
+		AudioBus.play_se(&"ui_click")
+	for k in rank_tab_btns.size():
+		rank_tab_btns[k].active = k == rank_tab
+	for c in rank_list.get_children():
+		c.queue_free()
+	var tab: String = RANK_TABS[rank_tab]
+	var rows := rank_sorted(rank_rows, tab)
+	if rows.is_empty():
+		var e := U.label(rank_list, U.t("s08.rank_empty"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.55))
+		e.custom_minimum_size = Vector2(0, 60)
+		e.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		return
+	var mx := float(rows[0][tab])
+	var d := U.data()
+	for n in rows.size():
+		var r: Dictionary = rows[n]
+		var row := RankRow.new()
+		row.rank = n + 1
+		row.enemy = int(r["side"]) == 1
+		var uid: StringName = r["unit"]
+		var ud := d.unit(uid)
+		var short := str(d.cards.get(uid, {}).get("short", ud.name if ud else String(uid)))
+		row.name_text = short + (("×%d" % int(r["count"])) if int(r["count"]) > 1 else "")
+		row.value_text = ("%.1f" % float(r[tab])) if tab == "dps" else U.num(int(r[tab]))
+		row.ratio = float(r[tab]) / mx if mx > 0.0 else 0.0
+		row.face = U.tex(U.face_path(uid))
+		row.custom_minimum_size = Vector2(0, 50)
+		rank_list.add_child(row)
+
+
+func _tab(dir: int) -> void:
+	_set_rank_tab(rank_tab + dir)
 
 
 static func _mmss(ticks: int) -> String:
@@ -274,9 +423,47 @@ func _cancel() -> void:
 	AudioBus.play_se(&"ui_denied")
 
 
-## 斜めの帯（左上 22%・左下 100%、右上 0・右下 78%）。
-class Band extends Control:
-	var color := TsColors.ALLY
+## ランキングのタブ（平行四辺形。選択中は金）。
+class RankTab extends Button:
+	var text_jp := ""
+	var active := false:
+		set(v):
+			active = v
+			queue_redraw()
+
+	func _ready() -> void:
+		flat = true
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var k := 10.0
+		var poly := PackedVector2Array([Vector2(k, 0), Vector2(w, 0), Vector2(w - k, h), Vector2(0, h)])
+		if active:
+			draw_colored_polygon(poly, TsColors.GOLD)
+		else:
+			draw_colored_polygon(poly, Color(1, 1, 1, 0.10 if is_hovered() else 0.05))
+			var line := poly.duplicate()
+			line.append(poly[0])
+			draw_polyline(line, Color(TsColors.GOLD, 0.45), 1.5, true)
+		var f := TsFonts.body_bold()
+		var tw := f.get_string_size(text_jp, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(f, Vector2((w - tw) / 2.0, h / 2.0 + 7), text_jp, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, TsColors.NAVY if active else TsColors.TEXT)
+
+
+## ランキングの 1 行：順位・顔・名前・横棒・値。自陣はシアン、敵陣は赤。
+class RankRow extends Control:
+	var rank := 1
+	var enemy := false
+	var name_text := ""
+	var value_text := ""
+	var ratio := 0.0
+	var face: Texture2D
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -284,11 +471,36 @@ class Band extends Control:
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		var pale := color.lerp(Color.WHITE, 0.6)
-		var mid_top := Vector2(w * 0.5, h * 0.11)
-		var mid_bot := Vector2(w * 0.5, h * 0.89)
-		draw_polygon(PackedVector2Array([Vector2(0, h * 0.22), mid_top, mid_bot, Vector2(0, h)]), PackedColorArray([color, pale, pale, color]))
-		draw_polygon(PackedVector2Array([mid_top, Vector2(w, 0), Vector2(w, h * 0.78), mid_bot]), PackedColorArray([pale, color, color, pale]))
+		var col := TsColors.ENEMY if enemy else TsColors.ALLY
+		var soft := TsColors.ENEMY_SOFT if enemy else TsColors.ALLY
+		draw_rect(Rect2(0, 0, w, h), Color(col.r, col.g, col.b, 0.08))
+		draw_rect(Rect2(0, 0, 4, h), col)
+		var fe := UiBuildFont.en()
+		var rs := str(rank)
+		var rw := fe.get_string_size(rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		draw_string(fe, Vector2(30 - rw / 2.0, h / 2.0 + 9), rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, TsColors.GOLD if rank <= 3 else Color(TsColors.TEXT, 0.6))
+		var fs := h - 8.0
+		var fr := Rect2(52, 4, fs, fs)
+		draw_rect(fr, Color("#1a2240"))
+		if face:
+			draw_texture_rect(face, fr, false)
+		draw_rect(fr, Color(soft, 0.9), false, 2.0)
+		var f := TsFonts.body_bold()
+		var nx := fr.end.x + 12.0
+		var name_w := 170.0
+		draw_string(f, Vector2(nx, h / 2.0 + 7), name_text, HORIZONTAL_ALIGNMENT_LEFT, name_w, 18, TsColors.TEXT)
+		var vw := 96.0
+		var bx := nx + name_w + 8.0
+		var bw := maxf(0.0, w - bx - vw - 12.0)
+		var bh := 14.0
+		var by := (h - bh) / 2.0
+		draw_rect(Rect2(bx, by, bw, bh), Color(1, 1, 1, 0.06))
+		var fw := bw * clampf(ratio, 0.0, 1.0)
+		if fw > 0.0:
+			draw_polygon(PackedVector2Array([Vector2(bx, by), Vector2(bx + fw, by), Vector2(bx + fw, by + bh), Vector2(bx, by + bh)]),
+				PackedColorArray([Color(col, 0.55), soft.lightened(0.2), soft.lightened(0.2), Color(col, 0.55)]))
+		var vs := fe.get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		draw_string(fe, Vector2(w - 10 - vs, h / 2.0 + 9), value_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, TsColors.TEXT)
 
 
 ## ラウンドの菱形。

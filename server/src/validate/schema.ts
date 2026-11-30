@@ -3,8 +3,8 @@ import { z } from "zod";
 
 export const placementSchema = z.object({
   unit: z.string().min(1).max(32),
-  lane: z.number().int(),
-  row: z.number().int(),
+  x: z.number().int(),
+  y: z.number().int(),
 }).strict();
 
 export const resultSchema = z.object({

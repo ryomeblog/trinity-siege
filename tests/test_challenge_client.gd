@@ -216,7 +216,7 @@ func test_chal_pending_resend() -> void:
 	var r1: Dictionary = await sess.report_round(5, [Placement.make(&"guardian", 1, 0)], summary)
 	var p1: Variant = store.d["challenge"]["pendingSubmit"]
 	t.check(ChallengeApi.is_error(r1) and p1 is Dictionary and p1["kind"] == "round" and int(p1["round"]) == 5, "T-CHAL-2 failed round report is kept in pendingSubmit")
-	t.check(p1 is Dictionary and p1["body"]["placements"] == [{"unit": "guardian", "lane": 1, "row": 0}], "T-CHAL-2 pending body has placements")
+	t.check(p1 is Dictionary and p1["body"]["placements"] == [{"unit": "guardian", "x": 1, "y": 0}], "T-CHAL-2 pending body has placements")
 	# 同じラウンドを再送 → 成功、勝利なので確定の送信内容を先に保持
 	online[0] = true
 	var r2: Dictionary = await sess.report_round(5, [Placement.make(&"guardian", 1, 0)], summary)

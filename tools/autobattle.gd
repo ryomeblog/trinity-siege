@@ -106,9 +106,26 @@ func _random_place(rng: RandomNumberGenerator, deck: Array[StringName], budget: 
 		if fits.is_empty():
 			break
 		var u: StringName = fits[rng.randi_range(0, fits.size() - 1)]
-		out.append(Placement.make(u, rng.randi_range(0, 2), rng.randi_range(0, 2)))
+		var c := _random_cell(rng, out)
+		out.append(Placement.make(u, c.x, c.y))
 		left -= data.unit(u).cost
 	return out
+
+
+## 空いている配置可能マス。前寄り（川側）をやや多めに選ぶ（実際の配置の傾向に寄せる）。
+func _random_cell(rng: RandomNumberGenerator, used: Array) -> Vector2i:
+	while true:
+		var cx := rng.randi_range(0, BattleGeometry.CELL_COLS - 1)
+		var cy := maxi(rng.randi_range(0, BattleGeometry.CELL_ROWS - 1), rng.randi_range(0, BattleGeometry.CELL_ROWS - 1))
+		if not BattleGeometry.cell_ok(cx, cy):
+			continue
+		var free := true
+		for pl: Placement in used:
+			if pl.cx == cx and pl.cy == cy:
+				free = false
+		if free:
+			return Vector2i(cx, cy)
+	return Vector2i.ZERO
 
 
 func _run_job(i: int) -> void:
@@ -132,7 +149,7 @@ func _units_in(p: Array) -> Dictionary:
 
 
 func _plist(p: Array) -> String:
-	return " ".join(p.map(func(pl: Placement) -> String: return "%s@%d%d" % [pl.unit_id, pl.lane, pl.row]))
+	return " ".join(p.map(func(pl: Placement) -> String: return "%s@%d,%d" % [pl.unit_id, pl.cx, pl.cy]))
 
 
 func _write(secs: float) -> void:

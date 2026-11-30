@@ -1,0 +1,67 @@
+{
+ "sheets": {"front": "assets/characters/wizard/wizard_parts_battle_front.png", "back": "assets/characters/wizard/wizard_parts_battle_back.png"},
+ "images": {
+  "f_hat": ["front", 381, 200], "f_hair": ["front", 669, 150], "f_staff": ["front", 908, 600], "f_head": ["front", 121, 170],
+  "f_cape": ["front", 659, 400], "f_torso": ["front", 124, 400], "f_skirt": ["front", 378, 420],
+  "f_arm_r_up": ["front", 108, 680], "f_arm_l_up": ["front", 338, 680], "f_arm_l_lo": ["front", 700, 620], "f_arm_r_lo": ["front", 505, 620],
+  "f_leg_r_lo": ["front", 489, 900], "f_leg_l_lo": ["front", 708, 900], "f_leg_r_up": ["front", 117, 880], "f_leg_l_up": ["front", 314, 880],
+  "b_hat": ["back", 391, 180], "b_hair": ["back", 661, 150], "b_staff": ["back", 910, 600], "b_head": ["back", 122, 150],
+  "b_cape": ["back", 661, 400], "b_torso": ["back", 132, 400], "b_skirt": ["back", 379, 400],
+  "b_arm_r_up": ["back", 114, 680], "b_arm_l_up": ["back", 327, 680], "b_arm_r_lo": ["back", 503, 620], "b_arm_l_lo": ["back", 700, 620],
+  "b_leg_r_lo": ["back", 493, 900], "b_leg_l_lo": ["back", 705, 900], "b_leg_r_up": ["back", 114, 880], "b_leg_l_up": ["back", 314, 880]
+ },
+ "model": {
+  "ref": "docs/art/characters/wizard_battle_front.png",
+  "px_m": 0.0040,
+  "face_yaw": 15,
+  "ground": [520, 985],
+  "atlas_scale": 0.5,
+  "bones": [
+   {"name": "hip", "joint": [530, 560]},
+   {"name": "chest", "parent": "hip", "joint": [530, 545]},
+   {"name": "head", "parent": "chest", "joint": [538, 385]},
+   {"name": "hat", "parent": "head", "joint": [560, 255]},
+   {"name": "hair", "parent": "head", "joint": [555, 240]},
+   {"name": "cape", "parent": "chest", "joint": [530, 430]},
+   {"name": "skirt", "parent": "hip", "joint": [530, 548]},
+   {"name": "arm_r_up", "parent": "chest", "joint": [460, 440]},
+   {"name": "arm_r_lo", "parent": "arm_r_up", "joint": [390, 560]},
+   {"name": "wpn", "parent": "arm_r_lo", "joint": [300, 465]},
+   {"name": "arm_l_up", "parent": "chest", "joint": [610, 440]},
+   {"name": "arm_l_lo", "parent": "arm_l_up", "joint": [680, 530]},
+   {"name": "leg_r_up", "parent": "hip", "joint": [465, 735]},
+   {"name": "leg_r_lo", "parent": "leg_r_up", "joint": [450, 848]},
+   {"name": "foot_r", "parent": "leg_r_lo", "joint": [440, 960]},
+   {"name": "leg_l_up", "parent": "hip", "joint": [595, 735]},
+   {"name": "leg_l_lo", "parent": "leg_l_up", "joint": [600, 848]},
+   {"name": "foot_l", "parent": "leg_l_lo", "joint": [610, 960]}
+  ],
+  "ik": {
+   "leg_r": {"up": "leg_r_up", "lo": "leg_r_lo", "end": "foot_r", "bend": 1},
+   "leg_l": {"up": "leg_l_up", "lo": "leg_l_lo", "end": "foot_l", "bend": 1}
+  },
+  "springs": [
+   {"param": "hair", "bone": "head", "target": "hair", "gain": 0.8, "k": 80, "damp": 7, "max": 25, "lift": 0.3},
+   {"param": "hat", "bone": "head", "target": "hat", "gain": 0.45, "k": 110, "damp": 6, "max": 18, "lift": 0.2},
+   {"param": "cape", "bone": "chest", "target": "cape", "gain": 0.6, "k": 70, "damp": 7, "max": 22, "lift": 0.2},
+   {"param": "skirt", "bone": "hip", "target": "skirt", "gain": 0.5, "k": 120, "damp": 9, "max": 14}
+  ],
+  "parts": [
+   {"name": "cape", "front": "f_cape", "back": "b_cape", "bone": "cape", "pivot": [659, 300], "at": [530, 430], "rot": 0, "scale": 1.5, "z": -95, "thick": 0.2},
+   {"name": "hair", "front": "f_hair", "back": "b_hair", "bone": "hair", "pivot": [669, 60], "at": [555, 230], "rot": 0, "scale": 1.45, "z": -60, "thick": 0.4},
+   {"name": "leg_l_up", "front": "f_leg_l_up", "back": "b_leg_l_up", "bone": "leg_l_up", "pivot": [314, 790], "at": [595, 735], "rot": -5, "scale": 0.8, "z": -28, "thick": 0.9},
+   {"name": "leg_l_lo", "front": "f_leg_l_lo", "back": "b_leg_l_lo", "bone": "leg_l_lo", "pivot": [708, 790], "at": [600, 848], "rot": 0, "scale": 0.7, "z": -22, "thick": 0.9},
+   {"name": "leg_r_up", "front": "f_leg_r_up", "back": "b_leg_r_up", "bone": "leg_r_up", "pivot": [117, 790], "at": [465, 735], "rot": 5, "scale": 0.8, "z": 22, "thick": 0.9},
+   {"name": "leg_r_lo", "front": "f_leg_r_lo", "back": "b_leg_r_lo", "bone": "leg_r_lo", "pivot": [489, 790], "at": [450, 848], "rot": 0, "scale": 0.7, "z": 28, "thick": 0.9},
+   {"name": "arm_l_up", "front": "f_arm_l_up", "back": "b_arm_l_up", "bone": "arm_l_up", "pivot": [338, 560], "at": [610, 440], "rot": -38, "scale": 1.0, "z": -12, "thick": 0.7},
+   {"name": "arm_l_lo", "front": "f_arm_l_lo", "back": "b_arm_l_lo", "bone": "arm_l_lo", "pivot": [700, 560], "at": [680, 530], "rot": -72, "scale": 0.8, "z": -6, "thick": 0.8},
+   {"name": "torso", "front": "f_torso", "back": "b_torso", "bone": "chest", "pivot": [124, 440], "at": [530, 540], "rot": 0, "scale": 1.15, "z": 0, "thick": 0.65},
+   {"name": "skirt", "front": "f_skirt", "back": "b_skirt", "bone": "skirt", "pivot": [378, 305], "at": [530, 548], "rot": 0, "scale": 1.4, "z": 36, "thick": 0.3},
+   {"name": "head", "front": "f_head", "back": "b_head", "bone": "head", "pivot": [125, 230], "at": [540, 378], "rot": 0, "scale": 1.3, "z": 60, "thick": 0.85},
+   {"name": "hat", "front": "f_hat", "back": "b_hat", "bone": "hat", "pivot": [381, 215], "at": [560, 232], "rot": -4, "scale": 1.4, "z": 50, "thick": 0.25},
+   {"name": "arm_r_up", "front": "f_arm_r_up", "back": "b_arm_r_up", "bone": "arm_r_up", "pivot": [108, 560], "at": [460, 440], "rot": 26, "scale": 1.0, "z": 95, "thick": 0.7},
+   {"name": "staff", "front": "f_staff", "back": "b_staff", "bone": "wpn", "pivot": [908, 454], "at": [300, 465], "rot": -5, "scale": 0.92, "z": 100, "thick": 0.25},
+   {"name": "arm_r_lo", "front": "f_arm_r_lo", "back": "b_arm_r_lo", "bone": "arm_r_lo", "pivot": [505, 560], "at": [390, 560], "rot": 136, "scale": 0.85, "z": 108, "thick": 0.8}
+  ]
+ }
+}

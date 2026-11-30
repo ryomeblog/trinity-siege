@@ -3,8 +3,6 @@ extends Control
 ## 「ROUND n」の演出中に別スレッドで全 Tick を計算し、BattleView で再生する。終了で flow.commit() → S08。
 ## 操作：Esc / Start＝一時停止メニュー（再開・速度・降参〔通常のみ〕）、1/2/4 キー・LB/RB＝速度。
 
-const FIELD_SHIFT := Vector2(-2.8, 0.0)   # フィールドを右へ寄せる（wireframes の left:120px）
-
 var flow: MatchFlow
 var placements: Array = []
 var result: BattleResult
@@ -24,6 +22,7 @@ var _dialog: TsConfirmDialog
 var _sending: Label
 var _guide: GuideOverlay
 var _hud_time: Control
+var _note: Label
 var _speed_row: HBoxContainer
 var _started: bool = false
 var _done: bool = false
@@ -58,13 +57,11 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var bg := TsBackground.new()
-	bg.glow_center = Vector2(0.5, 0.55)
-	bg.glow_color = Color(0.91, 0.78, 0.48, 0.1)
-	bg.glow2_color = Color(0, 0, 0, 0)
-	bg.top_color = Color("#0A1120")
-	bg.bottom_color = Color("#04070D")
-	bg.shafts = false
+	# 戦場の外は無地（遠景は codex の backdrop、戦場は 3D）
+	var bg := ColorRect.new()
+	bg.color = Color("#04070D")
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var bd := BattleViewport.make_backdrop(0.45)
 	bd.anchor_right = 1.0
@@ -77,12 +74,12 @@ func _build() -> void:
 	_view = _bv.view
 	_view.play_sound = true
 	_view.bgm_layers = true
-	_view.camera.shift = FIELD_SHIFT
-	_view.camera.apply()
+	# S06 と同じ投影・位置（BattleCamera の既定。HUD は盤面の外の左上に小さく置く）
 	_view.show_field([flow.controller.leader_id, flow.controller.lineup.leader_id])
 	_build_hud()
 	_build_speed()
 	var note := TsKit.label(BattleView.txt("s07.note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.55))
+	_note = note
 	note.anchor_top = 1.0
 	note.anchor_bottom = 1.0
 	note.offset_left = 48
@@ -104,77 +101,75 @@ func _build() -> void:
 	hints.set_hints([["lb", BattleView.txt("s07.hint_speed")], ["rb", ""], ["start", BattleView.txt("s07.hint_pause")]])
 
 
+## 左上の小さな 1 ブロック（BATTLE_REVIEW_CR_2「HUD」。1280×800 で約 180×100px）：
+## 上段＝ラウンドと残り時間、中段＝ラウンド勝数（自分–相手）、下段＝塔の破壊／被破壊。
 func _build_hud() -> void:
-	var col := VBoxContainer.new()
-	col.position = Vector2(40, 40)
-	col.add_theme_constant_override("separation", 6)
-	add_child(col)
-	# 時間
 	var tbox := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = TsColors.NAVY
-	sb.border_color = Color(TsColors.GOLD, 0.55)
+	sb.bg_color = Color(TsColors.NAVY, 0.88)
+	sb.border_color = Color(TsColors.TEXT, 0.14)
 	sb.set_border_width_all(1)
-	sb.shadow_color = Color(TsColors.GOLD, 0.3)
-	sb.shadow_size = 20
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 6
 	tbox.add_theme_stylebox_override("panel", sb)
-	tbox.custom_minimum_size = Vector2(300, 118)
+	tbox.position = Vector2(32, 28)
+	tbox.custom_minimum_size = Vector2(260, 0)
+	add_child(tbox)
+	_hud_time = tbox
 	var tv := VBoxContainer.new()
-	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_theme_constant_override("separation", -6)
 	tbox.add_child(tv)
-	_round_l = TsKit.label(BattleView.txt("s07.round", [flow.controller.current_round()]), TsKit.spaced(TsFonts.en(), 5), 20, TsColors.GOLD)
-	_round_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tv.add_child(_round_l)
-	_timer = TsKit.en("1:30", 64, TsColors.TEXT)
-	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tv.add_child(_timer)
-	col.add_child(tbox)
-	_hud_time = tbox
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 6)
-	col.add_child(spacer)
-	col.add_child(_plate(flow.controller.wins[0], BattleView.txt("s07.you"), TsColors.ALLY))
-	col.add_child(_plate(flow.controller.wins[1], BattleView.txt("s07.rival"), TsColors.ENEMY))
-	# 破壊数
-	var drow := HBoxContainer.new()
-	drow.position = Vector2(56, 362)
-	drow.add_theme_constant_override("separation", 30)
-	add_child(drow)
-	var d1 := HBoxContainer.new()
-	d1.add_theme_constant_override("separation", 8)
-	d1.add_child(TsKit.label(BattleView.txt("s07.destroyed"), TsFonts.body(), 18))
-	_dest_l = TsKit.en("0", 24, TsColors.ALLY)
-	d1.add_child(_dest_l)
-	drow.add_child(d1)
-	var d2 := HBoxContainer.new()
-	d2.add_theme_constant_override("separation", 8)
-	d2.add_child(TsKit.label(BattleView.txt("s07.lost"), TsFonts.body(), 18))
-	_lost_l = TsKit.en("0", 24, TsColors.ENEMY_SOFT)
-	d2.add_child(_lost_l)
-	drow.add_child(d2)
+	var r1 := HBoxContainer.new()
+	r1.add_theme_constant_override("separation", 12)
+	tv.add_child(r1)
+	_round_l = TsKit.label(BattleView.txt("s07.round", [flow.controller.current_round()]), TsKit.spaced(TsFonts.en(), 2), 18, Color(TsColors.TEXT, 0.7))
+	_round_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r1.add_child(_round_l)
+	_timer = TsKit.en("1:30", 46, TsColors.TEXT)
+	_timer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	r1.add_child(_timer)
+	var r2 := HBoxContainer.new()
+	r2.add_theme_constant_override("separation", 8)
+	tv.add_child(r2)
+	r2.add_child(_count(str(flow.controller.wins[0]), 32, TsColors.ALLY))
+	r2.add_child(TsKit.label(BattleView.txt("s07.you"), TsKit.spaced(TsFonts.body(), 2), 16, Color(TsColors.TEXT, 0.7)))
+	var mid := TsKit.en("–", 26, Color(TsColors.TEXT, 0.5))
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r2.add_child(mid)
+	r2.add_child(TsKit.label(BattleView.txt("s07.rival"), TsKit.spaced(TsFonts.body(), 2), 16, Color(TsColors.TEXT, 0.7)))
+	r2.add_child(_count(str(flow.controller.wins[1]), 32, TsColors.ENEMY_SOFT))
+	var r3 := HBoxContainer.new()
+	r3.add_theme_constant_override("separation", 8)
+	tv.add_child(r3)
+	r3.add_child(TsKit.label(BattleView.txt("s07.destroyed"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
+	_dest_l = _count("0", 26, TsColors.ALLY)
+	r3.add_child(_dest_l)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r3.add_child(sp)
+	r3.add_child(TsKit.label(BattleView.txt("s07.lost"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7)))
+	_lost_l = _count("0", 26, TsColors.ENEMY_SOFT)
+	r3.add_child(_lost_l)
 
 
-func _plate(v: int, name: String, c: Color) -> Control:
-	var p := Control.new()
-	p.custom_minimum_size = Vector2(300, 80)
-	p.draw.connect(func() -> void:
-		var w := 300.0
-		var h := 80.0
-		var pts := PackedVector2Array([Vector2(18, 0), Vector2(w, 0), Vector2(w - 18, h), Vector2(0, h)])
-		p.draw_polygon(pts, PackedColorArray([Color(c, 0.65), Color(c, 0.08), Color(c, 0.08), Color(c, 0.65)])))
-	var row := HBoxContainer.new()
-	row.position = Vector2(30, 0)
-	row.size = Vector2(260, 80)
-	row.add_theme_constant_override("separation", 16)
-	var n := TsKit.en(str(v), 54, TsColors.TEXT)
-	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(n)
-	var l := TsKit.label(name, TsKit.spaced(TsFonts.body(), 4), 18)
+func _count(t: String, sz: int, c: Color) -> Label:
+	var l := TsKit.en(t, sz, c)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(l)
-	p.add_child(row)
-	return p
+	return l
+
+
+## 変化した計数だけを 0.4s 強調する。
+func _pulse(l: Label) -> void:
+	l.pivot_offset = l.size / 2.0
+	var tw := l.create_tween()
+	l.scale = Vector2(1.6, 1.6)
+	l.modulate = Color(1.6, 1.6, 1.6)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.parallel().tween_property(l, "modulate", Color.WHITE, 0.4)
 
 
 func _build_speed() -> void:
@@ -240,6 +235,11 @@ func _run() -> void:
 		return
 	_view.play(result, flow.last_input, speed, 0.6)
 	_started = true
+	# 「戦闘中は操作できません」は開戦直後だけ（BATTLE_REVIEW_CR_2）
+	if _note:
+		var ntw := _note.create_tween()
+		ntw.tween_interval(3.0)
+		ntw.tween_property(_note, "modulate:a", 0.0, 0.5)
 	_view.finished.connect(_on_finished)
 	var app := get_node("/root/App")
 	if GuideOverlay.should_show(&"s07", flow.mode, flow.is_first_guide, flow.controller.current_round(), app.match_state):
@@ -335,8 +335,12 @@ func _process(_delta: float) -> void:
 			get_node("/root/AudioBus").play_se(&"time_warning")
 		_timer.add_theme_color_override("font_color", TsColors.ENEMY_SOFT if rem <= 10.0 else TsColors.TEXT)
 	var d := _view.destroyed()
-	_dest_l.text = str(d[0])
-	_lost_l.text = str(d[1])
+	if _dest_l.text != str(d[0]):
+		_dest_l.text = str(d[0])
+		_pulse(_dest_l)
+	if _lost_l.text != str(d[1]):
+		_lost_l.text = str(d[1])
+		_pulse(_lost_l)
 
 
 # ---------------------------------------------------------------- pause menu

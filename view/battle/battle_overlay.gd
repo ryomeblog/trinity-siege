@@ -93,20 +93,22 @@ func set_sudden(on: bool, animate: bool = true) -> void:
 		var tw := create_tween()
 		_sudden_label.modulate.a = 0.0
 		_sudden_label.scale = Vector2.ONE
-		tw.tween_property(_sudden_label, "modulate:a", 1.0, 0.15)
-		tw.tween_interval(1.2)
-		tw.tween_property(_sudden_label, "modulate:a", 0.0, 0.4)
+		# 中央の告知は開始時だけ 0.75s（BATTLE_REVIEW_CR_2：以後はタイマーの表示と細い赤枠）
+		tw.tween_property(_sudden_label, "modulate:a", 1.0, 0.1)
+		tw.tween_interval(0.45)
+		tw.tween_property(_sudden_label, "modulate:a", 0.0, 0.2)
 	else:
 		_sudden_label.modulate.a = 0.0
 	queue_redraw()
 
 
-## メイン破壊：閃光 0.2s。
+## メイン破壊：白のピークは約 100ms（0.04s で上がり 0.06s 保ち、0.25s で引く）。
 func main_flash() -> void:
 	var tw := create_tween()
 	_flash.color.a = 0.0
-	tw.tween_property(_flash, "color:a", 0.85, 0.06)
-	tw.tween_property(_flash, "color:a", 0.0, 0.5)
+	tw.tween_property(_flash, "color:a", 0.6, 0.04)
+	tw.tween_interval(0.06)
+	tw.tween_property(_flash, "color:a", 0.0, 0.25)
 
 
 ## アサシン奥義のカットイン（0.6s）。side 1（敵）は文字を紅に。
@@ -135,7 +137,8 @@ func reset() -> void:
 func _process(delta: float) -> void:
 	if _sudden:
 		_sudden_t += delta
-		queue_redraw()
+		if _sudden_t < 1.0 or int(_sudden_t * 10.0) % 3 == 0:
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -143,7 +146,12 @@ func _draw() -> void:
 		return
 	var w := size.x
 	var h := size.y
-	var pulse := 0.75 + 0.25 * sin(_sudden_t * 4.0)
+	# 開始時だけ太い縁取りのパルス（0.8s で消える）、以後は細い赤枠だけ
+	var start := clampf(1.0 - _sudden_t / 0.8, 0.0, 1.0)
+	draw_rect(Rect2(1, 1, w - 2, h - 2), Color(TsColors.ENEMY, 0.55 + 0.15 * sin(_sudden_t * 3.0)), false, 2.0)
+	if start <= 0.0:
+		return
+	var pulse := start
 	var e := minf(w, h) * 0.08
 	var c0 := Color(TsColors.ENEMY, 0.55 * pulse)
 	var c1 := Color(TsColors.ENEMY, 0.0)
@@ -151,4 +159,4 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2(0, h), Vector2(e, h - e), Vector2(w - e, h - e), Vector2(w, h)]), PackedColorArray([c0, c1, c1, c0]))
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(e, e), Vector2(e, h - e), Vector2(0, h)]), PackedColorArray([c0, c1, c1, c0]))
 	draw_polygon(PackedVector2Array([Vector2(w, 0), Vector2(w, h), Vector2(w - e, h - e), Vector2(w - e, e)]), PackedColorArray([c0, c0, c1, c1]))
-	draw_rect(Rect2(0, 0, w, h), Color(TsColors.ENEMY, 0.8 * pulse), false, 3.0)
+

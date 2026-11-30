@@ -19,6 +19,9 @@ var _ends_at: int = 0
 
 # UI
 var _subtitle: Label
+var _conn: Label
+## 表示名を決めたら挑戦を続ける
+var _start_after_name := false
 var _portrait: TextureRect
 var _champ_box: VBoxContainer
 var _champ_name: Label
@@ -73,21 +76,14 @@ func _ready() -> void:
 # ================================================================ 構築
 
 func _build() -> void:
-	var bg := TsBackground.new()
-	bg.top_color = Color("#160812")
-	bg.bottom_color = TsColors.INK
-	bg.glow_color = Color(1.0, 0.24, 0.37, 0.32)
-	bg.glow_center = Vector2(0.28, 0.5)
-	bg.glow2_color = Color(0.91, 0.78, 0.48, 0.18)
-	bg.glow2_center = Vector2(0.28, 0.5)
-	bg.shafts = false
+	# 背景は codex の画像（assets/ui/bg/bg_challenge.jpg）
+	var bg := TextureRect.new()
+	bg.texture = load("res://assets/ui/bg/bg_challenge.jpg")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	_place(bg, 0, 0, 1, 1, 0, 0, 0, 0)
-
-	var mc := MagicCircle.new()
-	mc.tint = Color(1.0, 0.55, 0.62, 0.4)
-	add_child(mc)
-	_place(mc, 0.0, 0.5, 0.0, 0.5, 120, -390, 940, 430)
 
 	_portrait = TextureRect.new()
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -162,6 +158,15 @@ func _build_header() -> void:
 	_place(title, 0, 0, 0, 0, 178, 30, 1100, 110)
 	_subtitle = _label(self, _t("s11.subtitle", [""]), _spaced(TsFonts.jp_display(), 7), 18, PINK_SOFT)
 	_place(_subtitle, 0, 0, 0, 0, 182, 112, 1100, 140)
+	# ルールと接続状態を最初に読ませる
+	var rules := _label(self, _t("s11.rules"), TsFonts.body_bold(), 20, TsColors.TEXT)
+	rules.add_theme_constant_override("outline_size", 6)
+	rules.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_place(rules, 0, 0, 0, 0, 182, 146, 1000, 178)
+	_conn = _label(self, _t("s11.conn.loading"), TsFonts.body_bold(), 20, TsColors.GOLD)
+	_conn.add_theme_constant_override("outline_size", 6)
+	_conn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_place(_conn, 0, 0, 0, 0, 182, 180, 1000, 212)
 
 
 func _build_champion() -> void:
@@ -340,10 +345,24 @@ func _load() -> void:
 	if not api.is_online():
 		_show_offline(true)
 		return
+	_conn.text = _t("s11.conn.loading")
+	_conn.add_theme_color_override("font_color", TsColors.GOLD)
 	var save: Node = _n("SaveData")
-	if str(save.d["player"].get("displayName", "")).strip_edges() == "":
-		_show_name_dialog()
-		return
+	if str(save.d["player"].get("displayName", "")).strip_edges() == "" and str(save.d["challenge"].get("token", "")) == "":
+		# 閲覧のための仮登録（表示名は挑戦するときに決める）。保存の表示名は空のまま
+		var reg := await api.register(_t("ui.player_default"))
+		if not is_inside_tree():
+			return
+		save.d["player"]["displayName"] = ""
+		save.save()
+		if ChallengeApi.is_error(reg):
+			if ChallengeApi.is_retryable(reg):
+				_show_offline(false)
+			else:
+				state = &"error"
+				_show_panel_message(api.error_text(reg), "", true)
+				_update_button()
+			return
 	_show_panel_message(_t("s11.loading"), "")
 	var c := await api.current()
 	if not is_inside_tree():
@@ -357,6 +376,8 @@ func _load() -> void:
 			_update_button()
 		return
 	c.erase("_status")
+	_conn.text = _t("s11.conn.online")
+	_conn.add_theme_color_override("font_color", TsColors.HEAL)
 	_apply_current(c)
 	await _resend_pending(true)
 	if not is_inside_tree():
@@ -755,6 +776,11 @@ func _on_challenge() -> void:
 	if _busy or state != &"ready" or _btn.disabled or _dialog != null:
 		return
 	var save: Node = _n("SaveData")
+	if str(save.d["player"].get("displayName", "")).strip_edges() == "":
+		# 表示名は挑戦するときに決める（ランキングに出る名前）
+		_start_after_name = true
+		_show_name_dialog()
+		return
 	_busy = true
 	_update_button()
 	_set_status(_t("s11.starting"))
@@ -821,6 +847,8 @@ func _on_resend() -> void:
 
 func _show_offline(no_url: bool) -> void:
 	state = &"offline"
+	_conn.text = _t("s11.conn.offline")
+	_conn.add_theme_color_override("font_color", PINK_SOFT)
 	_champ_name.text = _t("s11.offline")
 	_champ_leader.text = ""
 	_challengers.text = "—"
@@ -843,9 +871,6 @@ func _show_offline(no_url: bool) -> void:
 # ================================================================ 表示名ダイアログ
 
 func _show_name_dialog() -> void:
-	state = &"loading"
-	_update_button()
-	_show_panel_message(_t("s11.loading"), "")
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.6)
 	add_child(dim)
@@ -854,8 +879,7 @@ func _show_name_dialog() -> void:
 	var cc := CenterContainer.new()
 	dim.add_child(cc)
 	_place(cc, 0, 0, 1, 1, 0, 0, 0, 0)
-	var p := TsPanel.new()
-	p.tint = Color(PINK_SOFT, 0.5)
+	var p := TsKit.frame_panel(48, 0.97)
 	p.custom_minimum_size = Vector2(760, 0)
 	cc.add_child(p)
 	var v := VBoxContainer.new()
@@ -884,7 +908,7 @@ func _show_name_dialog() -> void:
 	cancel.jp_size = 22
 	cancel.custom_minimum_size = Vector2(220, 72)
 	row.add_child(cancel)
-	cancel.pressed.connect(_go_back)
+	cancel.pressed.connect(_close_name_dialog)
 	var ok := SlabButton.new()
 	ok.variant = &"gold"
 	ok.title_jp = _t("s11.name.ok")
@@ -909,7 +933,12 @@ func _on_name_ok() -> void:
 		return
 	_busy = true
 	_name_err.text = _t("s11.loading")
-	var r := await api.register(name)
+	var has_token := str(_n("SaveData").d["challenge"].get("token", "")) != ""
+	var r: Dictionary
+	if has_token:
+		r = await api.rename(name)
+	else:
+		r = await api.register(name)
 	_busy = false
 	if not is_inside_tree():
 		return
@@ -923,10 +952,20 @@ func _on_name_ok() -> void:
 		else:
 			_name_err.text = api.error_text(r)
 		return
-	_dialog.queue_free()
+	_n("SaveData").d["player"]["displayName"] = name
+	_n("SaveData").save()
+	_close_name_dialog()
+	if _start_after_name:
+		_start_after_name = false
+		_on_challenge()
+
+
+func _close_name_dialog() -> void:
+	if _dialog:
+		_dialog.queue_free()
 	_dialog = null
+	_start_after_name = false
 	_btn.grab_focus()
-	_load()
 
 
 # ================================================================ 入力
@@ -944,7 +983,10 @@ func _go_back() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_go_back()
+		if _dialog != null:
+			_close_name_dialog()
+		else:
+			_go_back()
 	elif event.is_action_pressed("act_secondary") and _dialog == null:
 		var f := get_viewport().gui_get_focus_owner()
 		if f and f.has_meta("entry_id"):
@@ -990,26 +1032,8 @@ class TriRow extends Control:
 				draw_colored_polygon(pts, Color(TsColors.ENEMY, 0.2))
 
 
-## ランキングのパネル（暗い赤のグラデーション、対角 2 か所を切る）。
+## ランキングのパネル（codex 製のパネル枠を薄い薔薇色に染める）。
 class RedPanel extends PanelContainer:
-	const CUT := 34.0
-
 	func _ready() -> void:
-		var s := StyleBoxEmpty.new()
-		s.content_margin_left = 36
-		s.content_margin_right = 36
-		s.content_margin_top = 34
-		s.content_margin_bottom = 30
-		add_theme_stylebox_override("panel", s)
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var pts := PackedVector2Array([Vector2(0, 0), Vector2(w - CUT, 0), Vector2(w, CUT), Vector2(w, h), Vector2(CUT, h), Vector2(0, h - CUT)])
-		var top := Color(0.11, 0.055, 0.1, 0.92)
-		var bot := Color(0.031, 0.031, 0.07, 0.95)
-		draw_polygon(pts, PackedColorArray([top, top.lerp(bot, 0.3), top.lerp(bot, 0.5), bot, bot, top.lerp(bot, 0.6)]))
-		var line := pts.duplicate()
-		line.append(pts[0])
-		draw_polyline(line, Color(1.0, 0.56, 0.64, 0.3), 1.5, true)
+		add_theme_stylebox_override("panel", TsKit.frame_style(40))
+		self_modulate = Color(1.0, 0.86, 0.9, 0.95)

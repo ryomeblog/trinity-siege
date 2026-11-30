@@ -20,16 +20,32 @@ export function checkPlacements(deck: string[], round: number, placements: Place
   const fail = (reason: string): CheckFailure => ({ check: "C2_PLACEMENT", reason, round });
   if (placements.length > 40) return fail("too many placements");
   let cost = 0;
+  const used = new Set<number>();
   for (const p of placements) {
     if (!deck.includes(p.unit)) return fail(`unit not in deck: ${p.unit}`);
-    if (p.lane < 0 || p.lane > 2) return fail(`lane out of range: ${p.lane}`);
-    if (p.row < 0 || p.row > 2) return fail(`row out of range: ${p.row}`);
+    if (!cellOk(p.x, p.y)) return fail(`cell not placeable: ${p.x},${p.y}`);
+    const key = p.y * 100 + p.x;
+    if (used.has(key)) return fail(`two placements in one cell: ${p.x},${p.y}`);
+    used.add(key);
     cost += UNITS.get(p.unit)?.cost ?? 999;
   }
   const budget = ROUND_COSTS[round - 1];
   if (budget == null) return fail("round out of range");
   if (cost > budget) return fail(`cost ${cost} > ${budget}`);
   return null;
+}
+
+/** 配置できるマスか（core/battle/geometry.gd の cell_ok と同じ。DESIGN §3.2） */
+const TOWER_FOOT: [number, number, number][] = [[-6000, 5000, 1500], [0, 5000, 1500], [6000, 5000, 1500], [0, 0, 2000]];
+export function cellOk(cx: number, cy: number): boolean {
+  if (!Number.isInteger(cx) || !Number.isInteger(cy) || cx < 0 || cx >= 18 || cy < 0 || cy >= 13) return false;
+  const x = -8500 + cx * 1000;
+  const y = 1500 + cy * 1000;
+  for (const [tx, ty, r] of TOWER_FOOT) {
+    const lim = r + 500;
+    if (Math.abs(x - tx) < lim && Math.abs(y - ty) < lim) return false;
+  }
+  return true;
 }
 
 const SIDE = { A: 0, B: 1 } as const;

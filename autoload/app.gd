@@ -29,6 +29,8 @@ var _busy := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# シーン切替の 1 コマに出る既定の灰色（#4D4D4D）を Ink にする（S07→S08 の灰色のコマ対策）
+	RenderingServer.set_default_clear_color(TsColors.INK)
 	get_tree().root.theme = TsTheme.build()
 	_setup_input()
 	_layer = CanvasLayer.new()
@@ -120,7 +122,7 @@ class WipeOverlay extends Control:
 	var covering := true
 
 	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func play(cover: bool, dur: float) -> void:
@@ -138,8 +140,10 @@ class WipeOverlay extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		var w := size.x
-		var h := size.y
+		# 大きさは画面全体（CanvasLayer 直下で size が 0 のままにならないように）
+		var vs := get_viewport_rect().size
+		var w := maxf(size.x, vs.x)
+		var h := maxf(size.y, vs.y)
 		var span := (w + h) * 1.2
 		var p := progress if covering else 1.0 - progress
 		if p <= 0.0:

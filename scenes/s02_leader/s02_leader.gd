@@ -16,21 +16,13 @@ func _build() -> void:
 	if d.leader(selected) == null or not d.leader(selected).enabled:
 		selected = &"lumia"
 
-	U.bg(self)
-	var mc := MagicCircle.new()
-	mc.tint = Color(1, 1, 1, 0.45)
-	add_child(mc)
-	U.pos_tl(mc, 540, 120, 860, 860)
-
-	# 背景の大きな名前（下端）
-	var big := U.label(self, String(selected).to_upper(), U.spaced(U.serif(), 14), 140, Color(TsColors.GOLD, 0.10))
-	U.pos_bl(big, 560, 24, 900, 180)
+	# 背景は codex の画像（assets/ui/bg/bg_leader.jpg）
+	var bg := U.image(self, "res://assets/ui/bg/bg_leader.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	U.fill(bg)
 
 	# 立ち絵（下端アンカー）
 	var art_path := U.leader_asset(selected, "keyart")
 	var aw := U.aspect_w(art_path, 970)
-	var halo := U.radial(self, Color(1.0, 0.88, 0.55, 0.26))
-	U.pos_bl(halo, 730 + aw / 2.0 - 420, 80, 840, 880)
 	var art := U.image(self, art_path)
 	U.pos_bl(art, 730, 0, aw, 970)
 	U.fade_bottom(art, 0.75)
@@ -38,44 +30,47 @@ func _build() -> void:
 	btn_back = U.header(self, "SELECT LEADER", U.t("s02.title_jp"))
 	btn_back.pressed.connect(_cancel)
 
-	# リーダー一覧（有効なリーダー＋COMING SOON）
-	var list := U.vbox(self, 14)
-	U.pos_tl(list, 72, 230, 430, 600)
+	# リーダー一覧：選べるリーダー（大きく）＋未解放のリーダーは 1 つの小さな枠にまとめる
+	var list := U.vbox(self, 18)
+	U.pos_tl(list, 72, 230, 440, 600)
+	var locked: Array[StringName] = []
 	for lid: StringName in d.leader_order:
 		var ld := d.leader(lid)
-		var b: SlabButton
-		if ld.enabled:
-			b = U.slab(list, &"gold" if lid == selected else &"dark")
-			b.custom_minimum_size = Vector2(430, 112)
-			var row := U.hbox(b, 18)
-			U.fill(row)
-			row.offset_left = 40
-			var face := U.image(row, U.leader_asset(lid, "face"))
-			face.custom_minimum_size = Vector2(78, 78)
-			face.material = _circle_mat()
-			var col := U.vbox(row, -4)
-			col.alignment = BoxContainer.ALIGNMENT_CENTER
-			var fgc := U.fg(b.variant)
-			U.label(col, String(lid).to_upper(), U.serif(), 26, fgc)
-			U.label(col, U.t("s02.leader_line", [ld.name, U.t("s02.%s.title" % lid)]), TsFonts.body_bold(), 18, fgc)
-			b.pressed.connect(_select.bind(lid))
-		else:
-			b = U.slab(list, &"dark")
-			b.custom_minimum_size = Vector2(430, 84)
-			var row2 := U.hbox(b, 18)
-			U.fill(row2)
-			row2.offset_left = 40
-			var sil := U.image(row2, "res://assets/leaders/%s/silhouette.png" % lid)
-			sil.custom_minimum_size = Vector2(56, 70)
-			var col2 := U.vbox(row2, -2)
-			col2.alignment = BoxContainer.ALIGNMENT_CENTER
-			U.label(col2, String(lid).to_upper().replace("_", " "), U.serif(500), 18, Color(TsColors.TEXT, 0.5))
-			U.label(col2, "COMING SOON", U.spaced(TsFonts.body(), 3), 18, Color(TsColors.TEXT, 0.5))
-			b.pressed.connect(func() -> void: AudioBus.play_se(&"ui_denied"))
+		if not ld.enabled:
+			locked.append(lid)
+			continue
+		var b := U.slab(list, &"gold" if lid == selected else &"dark")
+		b.custom_minimum_size = Vector2(440, 128)
+		var row := U.hbox(b, 18)
+		U.fill(row)
+		row.offset_left = 40
+		var face := U.image(row, U.leader_asset(lid, "face"))
+		face.custom_minimum_size = Vector2(92, 92)
+		face.material = _circle_mat()
+		var col := U.vbox(row, -4)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		var fgc := U.fg(b.variant)
+		U.label(col, ld.name, TsFonts.jp_display(), 34, fgc)
+		U.label(col, U.t("s02.%s.title" % lid), TsFonts.body_bold(), 20, fgc)
+		b.pressed.connect(_select.bind(lid))
 		leader_buttons.append(b)
+	if not locked.is_empty():
+		var lp := TsKit.frame_panel(42, 0.85)
+		list.add_child(lp)
+		var lv := U.vbox(lp, 8)
+		var lh := U.hbox(lv, 10)
+		var lock := U.image(lh, "res://assets/ui/icons/tower_lock.png")
+		lock.custom_minimum_size = Vector2(26, 26)
+		U.label(lh, U.t("s02.coming_soon", [locked.size()]), TsFonts.body_bold(), 18, Color(TsColors.TEXT, 0.7))
+		var sr := U.hbox(lv, 12)
+		for lid in locked:
+			var sil := U.image(sr, "res://assets/leaders/%s/silhouette.png" % lid)
+			sil.custom_minimum_size = Vector2(64, 80)
+			sil.modulate = Color(1, 1, 1, 0.55)
+			sil.tooltip_text = d.leader(lid).name
 
 	# 右パネル
-	var panel := TsPanel.new()
+	var panel := TsKit.frame_panel(44)
 	add_child(panel)
 	panel.anchor_left = 1.0
 	panel.anchor_right = 1.0
@@ -85,7 +80,9 @@ func _build() -> void:
 	panel.offset_right = -72
 	panel.offset_top = 160
 	panel.offset_bottom = -180
-	var pv := U.vbox(panel, 22)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 20)
+	panel.add_child(pv)
 	_fill_panel(pv, selected)
 
 	btn_decide = U.slab_row(self, &"gold", "DECIDE", U.t("s02.decide_jp"), 48, 20)
@@ -117,23 +114,27 @@ func _fill_panel(pv: VBoxContainer, lid: StringName) -> void:
 	var tw := U.vbox(pv, 10)
 	U.lbl(tw, "TOWERS", 18)
 	var grid := U.hbox(tw, 10)
-	var kinds := [[ld.side_tower_id, "side", TsColors.GOLD], [ld.center_tower_id, "center", TsColors.ALLY], [ld.main_tower_id, "main", TsColors.MAGIC]]
+	var kinds := [[ld.side_tower_id, "side"], [ld.center_tower_id, "center"], [ld.main_tower_id, "main"]]
 	for k: Array in kinds:
 		var td := d.tower(k[0])
-		var box := TowerBox.new()
-		box.accent = k[2]
-		box.custom_minimum_size = Vector2(140, 200)
+		var box := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.05, 0.08, 0.15, 0.85)
+		sb.border_color = Color(TsColors.GOLD, 0.3)
+		sb.set_border_width_all(1)
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
+		box.add_theme_stylebox_override("panel", sb)
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(box)
-		var bv := U.vbox(box, 0)
-		U.fill(bv)
-		bv.offset_top = 10
-		var img := U.image(bv, "res://assets/towers/%s_intact.png" % k[1])
-		img.custom_minimum_size = Vector2(0, 90)
-		for line: Array in [[U.t("s02.tower.%s" % k[1]), TsFonts.body(), Color(TsColors.TEXT, 0.7)],
-				[U.t("s02.tower_type.%s" % k[1]), TsFonts.body_bold(), TsColors.TEXT],
-				[_tower_spec(td, String(k[1])), U.en(500), Color(TsColors.TEXT, 0.7)]]:
-			var l := U.label(bv, line[0], line[1], 18, line[2])
+		var bv := U.vbox(box, 2)
+		# 役割は黒い（象牙の）シルエットで読ませる
+		var img := U.image(bv, "res://assets/ui/icons/tower_%s.png" % k[1])
+		img.custom_minimum_size = Vector2(0, 76)
+		for line: Array in [[U.t("s02.tower.%s" % k[1]), TsFonts.body(), Color(TsColors.TEXT, 0.7), 18],
+				[U.t("s02.tower_role.%s" % k[1]), TsFonts.body_bold(), TsColors.GOLD, 22],
+				[_tower_spec(td, String(k[1])), TsFonts.body(), Color(TsColors.TEXT, 0.75), 18]]:
+			var l := U.label(bv, line[0], line[1], line[3], line[2])
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var uv := U.vbox(pv, 10)
@@ -158,8 +159,6 @@ func _tower_spec(td: TowerDef, kind: String) -> String:
 	if td == null:
 		return "—"
 	var sec := "%.1fs" % (float(td.interval_ticks) / Fx.TPS)
-	if kind == "main":
-		return U.t("s02.tower_all_lanes", [sec])
 	return "%s %s" % [U.t("dmg.%s" % td.damage_type), sec]
 
 
@@ -189,12 +188,3 @@ func _decide() -> void:
 
 func _primary() -> void:
 	_decide()
-
-
-## タワー枠（上辺に色線、薄い背景）。
-class TowerBox extends Control:
-	var accent := TsColors.GOLD
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(accent.r, accent.g, accent.b, 0.09))
-		draw_rect(Rect2(0, 0, size.x, 2), accent)

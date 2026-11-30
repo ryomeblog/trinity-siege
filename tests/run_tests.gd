@@ -108,7 +108,7 @@ func test_lineups_valid() -> void:
 			var total: int = 0
 			for p: Dictionary in rounds[r]:
 				check(deck.has(p["unit"]), "%s R%d: unit in deck (%s)" % [id, r + 1, p["unit"]])
-				check(int(p["lane"]) >= 0 and int(p["lane"]) <= 2 and int(p["row"]) >= 0 and int(p["row"]) <= 2, "%s R%d: lane/row in range" % [id, r + 1])
+				check(BattleGeometry.cell_ok(int(p["x"]), int(p["y"])), "%s R%d: cell (%s,%s) placeable" % [id, r + 1, p["x"], p["y"]])
 				total += int(costs.get(p["unit"], 999))
 			check(total <= int(budgets[r]), "%s R%d: cost %d <= %d" % [id, r + 1, total, int(budgets[r])])
 

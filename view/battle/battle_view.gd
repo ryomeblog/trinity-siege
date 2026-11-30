@@ -3,7 +3,7 @@ extends Node3D
 ## 戦闘の再生器（IMPLEMENTATION_PLAN §5）。BattleResult のイベント列を Tick 時刻（20 Tick/s × 速度）に合わせて各 View に配る。
 ## 判定は一切しない（ヒットストップ・スロー・揺れは表示のみ）。リプレイ（S12）も同じ再生器を使い、seek() で任意 Tick に飛ぶ。
 ##   play(result, input, speed)、set_speed(1/2/4)、pause(on)、seek(tick)、signal finished
-## S06 用：show_field(leader_ids)、show_preview(placements)、slot_polygon(lane, row)、pick_slot(pos)。
+## S06 用：show_field(leader_ids)、show_preview(placements)。マス目と画面の対応は PlacementGrid（view/battle/placement_grid.gd）。
 
 signal finished
 signal tower_destroyed(side: int, index: int)
@@ -15,8 +15,9 @@ const NORMAL_TICKS := 1800
 const HITSTOP := 0.08
 const SLOW_TIME := 0.3
 const SLOW_RATE := 0.4
-const SLOT_HALF := Vector2(1.65, 0.8)     # 配置枠の半径（タイル）：幅 3.3 × 奥行 1.6
 const SE_MIN_GAP := 0.05
+## atk の先読み（Tick）。溜め・発射を前倒しにして、打撃と着弾を hit の Tick に合わせる。
+const LOOKAHEAD := 8.0
 
 var data: GameData
 var result: BattleResult
@@ -51,7 +52,13 @@ var _hitstop: float = 0.0
 var _slow: float = 0.0
 var _destroyed: Array[int] = [0, 0]
 var _sudden: bool = false
-var _slime_sum: Dictionary = {}      # 同一 Tick・同一対象へのスライムのダメージ合算
+var _pre_cursor: int = 0
+var _pre_done: Dictionary = {}       # 先読みで始めた atk（BattleEvent の instance id）
+var _timed: Array = []               # [Tick, Callable]：先読みで予約した演出
+var _land_shake_ok: bool = true
+var _last_collapse: float = -1.0
+var _last_micro: float = -10.0
+var _kills: Dictionary = {}          # "tick:uid" → 決定打（その Tick に倒れた／壊れた）
 var _se_last: Dictionary = {}
 var _clock: float = 0.0
 var _show_numbers: bool = true
@@ -96,10 +103,12 @@ func _ensure_built() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.glow_enabled = true
-	e.glow_intensity = 0.8
-	e.glow_bloom = 0.1
+	e.glow_intensity = 0.9
+	e.glow_strength = 1.05
+	e.glow_bloom = 0.04
 	e.glow_hdr_threshold = 1.0
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	BattleArena.apply_ambient(e)
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
 	add_child(env)
@@ -116,6 +125,7 @@ func _ensure_built() -> void:
 	add_child(_units_root)
 	vfx = VfxLibrary.new()
 	vfx.name = "Vfx"
+	vfx.cam = camera
 	add_child(vfx)
 	numbers = DamageNumbers.new()
 	add_child(numbers)
@@ -132,7 +142,11 @@ func _read_settings() -> void:
 	var st := _autoload("Settings")
 	if st == null:
 		return
-	vfx.configure(str(st.get_value("quality")), float(st.particle_scale()))
+	var ps := float(st.particle_scale())
+	vfx.configure(str(st.get_value("quality")), ps)
+	arena.configure(ps, str(st.get_value("quality")))
+	for uid in _towers:
+		(_towers[uid] as TowerView).particle_scale = ps
 	_show_numbers = bool(st.get_value("damageNumbers")) if st.get_value("damageNumbers") != null else true
 	_cutin_on = bool(st.get_value("cutin")) if st.get_value("cutin") != null else true
 	match str(st.get_value("shake")):
@@ -168,20 +182,16 @@ func show_field(leader_ids: Array) -> void:
 			tv.position = world_of(p.x, p.y)
 
 
-## 自陣の配置プレビュー（S06）：placements の各ユニットを待機モーションで置く。
+## 自陣の配置プレビュー（S06）：placements（マス目）の各ユニットを待機モーションで置く。
 func show_preview(placements: Array, side: int = 0) -> void:
 	_release_units()
-	var slot_count := {}
 	var n := 0
 	for pl: Placement in placements:
 		var d := data.unit(pl.unit_id)
 		if d == null:
 			continue
-		var key := pl.lane * 3 + pl.row
-		var k: int = slot_count.get(key, 0)
-		slot_count[key] = k + 1
 		for sub in d.count:
-			var p := BattleGeometry.spawn_pos(side, pl.lane, pl.row, k, sub, d.count)
+			var p := BattleGeometry.spawn_pos(side, pl.cx, pl.cy, sub, d.count)
 			var uv := _take_unit()
 			uv.setup("P%d" % n, d, side, _front_for(side))
 			uv.clear_track()
@@ -189,32 +199,6 @@ func show_preview(placements: Array, side: int = 0) -> void:
 			uv.position = world_of(p.x, p.y)
 			_units["P%d" % n] = uv
 			n += 1
-
-
-## 配置枠（lane 0..2、row 0=前 1=中 2=後）の 4 隅（world、地面）。
-func slot_corners(lane: int, row: int, side: int = 0) -> Array[Vector3]:
-	var cx: float = BattleGeometry.LANE_X[lane] / 1000.0
-	var cy: float = BattleGeometry.mirror_y(BattleGeometry.ROW_Y[row], side) / 1000.0
-	var z := 16.0 - cy
-	return [Vector3(cx - SLOT_HALF.x, 0.05, z - SLOT_HALF.y), Vector3(cx + SLOT_HALF.x, 0.05, z - SLOT_HALF.y),
-		Vector3(cx + SLOT_HALF.x, 0.05, z + SLOT_HALF.y), Vector3(cx - SLOT_HALF.x, 0.05, z + SLOT_HALF.y)]
-
-
-## 配置枠の画面上の四角形（このビューポートの座標）。
-func slot_polygon(lane: int, row: int, side: int = 0) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for c in slot_corners(lane, row, side):
-		out.append(camera.unproject_position(c))
-	return out
-
-
-## 画面座標 → 自陣の枠（Vector2i(lane, row)）。枠外は (-1, -1)。
-func pick_slot(pos: Vector2, side: int = 0) -> Vector2i:
-	for lane in 3:
-		for row in 3:
-			if Geometry2D.is_point_in_polygon(pos, slot_polygon(lane, row, side)):
-				return Vector2i(lane, row)
-	return Vector2i(-1, -1)
 
 
 ## world 座標 → このビューポートの画面座標。
@@ -234,6 +218,7 @@ func set_flipped(on: bool) -> void:
 	camera.set_flipped(on)
 	for uid in _units:
 		var u: UnitView = _units[uid]
+		u.cam_sign = camera_sign()
 		u.set_front(_front_for(u.side))
 
 
@@ -251,6 +236,8 @@ func _take_unit() -> UnitView:
 	else:
 		u = _pool.pop_back()
 		u.visible = true
+	u.cam_sign = -1.0 if flipped else 1.0
+	u.on_land = _on_unit_land
 	return u
 
 
@@ -260,6 +247,13 @@ func _release_units() -> void:
 		u.visible = false
 		_pool.append(u)
 	_units.clear()
+
+
+func _on_unit_land(u: UnitView) -> void:
+	vfx.spawn(&"spawn_land", u.position)
+	if _land_shake_ok:
+		_land_shake_ok = false
+		camera.shake(0.1 * _shake_mul, 0.15)
 
 
 # ---------------------------------------------------------------- playback
@@ -274,12 +268,20 @@ func play(res: BattleResult, inp: BattleInput, spd: int = 1, preroll: float = 0.
 	vfx.clear()
 	numbers.clear()
 	overlay.reset()
+	arena.set_sudden(false, true)
 	_group_heads.clear()
+	_timed.clear()
+	_pre_done.clear()
+	_land_shake_ok = true
+	_last_collapse = -1.0
 	_model = ReplayModel.new(res.events, data, inp.leader_ids if inp else [&"lumia", &"lumia"])
 	# 軌跡と召喚組
 	var last_spawn: Dictionary = {}   # side -> [r, count_left, head uid]
 	var tp_out: Dictionary = {}
+	_kills.clear()
 	for e: BattleEvent in res.events:
+		if e.k == &"die" or e.k == &"tower_down":
+			_kills["%d:%s" % [e.t, e.s]] = true
 		match e.k:
 			&"spawn":
 				var d := data.unit(StringName(e.r))
@@ -313,6 +315,7 @@ func play(res: BattleResult, inp: BattleInput, spd: int = 1, preroll: float = 0.
 					_units[e.s].add_tp_window(int(tp_out.get(e.s, e.t)), e.t)
 	_t = 0.0
 	_cursor = 0
+	_pre_cursor = 0
 	_destroyed = [0, 0]
 	_sudden = false
 	_ended = false
@@ -324,7 +327,7 @@ func play(res: BattleResult, inp: BattleInput, spd: int = 1, preroll: float = 0.
 	_set_vfx_paused(false)
 	_playing = true
 	_dispatch_until(0, false)
-	_update_units(0.0)
+	_update_units(0.0, 0.0)
 
 
 func set_speed(s: int) -> void:
@@ -376,14 +379,15 @@ func seek(tick: int) -> void:
 	tick = clampi(tick, 0, result.ticks)
 	vfx.clear()
 	numbers.clear()
+	_timed.clear()
 	var st := _model.state_at(tick)
 	for uid in _units:
 		var u: UnitView = _units[uid]
 		var s: Dictionary = st.get(uid, {})
 		u.alive = true
 		u.visible = true
+		u.reset_fx()
 		u.set_hp(int(s.get("hp", u.max_hp)))
-		u.sprite.set_instance_shader_parameter("alpha", 1.0)
 		u.play_base(&"idle")
 		if not bool(s.get("alive", true)):
 			u.set_dead_silent()
@@ -392,6 +396,11 @@ func seek(tick: int) -> void:
 		var s2: Dictionary = st.get(uid, {})
 		tv.alive = bool(s2.get("alive", true))
 		tv.set_hp(int(s2.get("hp", tv.max_hp)))
+		if tv.alive:
+			tv.revive_full()
+			tv.set_hp(int(s2.get("hp", tv.max_hp)))
+		else:
+			tv.destroy()
 	_destroyed = [0, 0]
 	_sudden = false
 	_cursor = 0
@@ -403,8 +412,11 @@ func seek(tick: int) -> void:
 		elif e.k == &"sudden":
 			_sudden = true
 		_cursor += 1
+	_pre_cursor = _cursor
+	_pre_done.clear()
 	overlay.reset()
 	overlay.set_sudden(_sudden, false)
+	arena.set_sudden(_sudden, true)
 	_t = float(tick)
 	_ended = tick >= result.ticks
 	_end_wait = 0.0
@@ -412,13 +424,13 @@ func seek(tick: int) -> void:
 	_slow = 0.0
 	_preroll = 0.0
 	_playing = true
-	_update_units(0.0)
+	_update_units(0.0, 0.0)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
 	for uid in _towers:
-		(_towers[uid] as TowerView).tick(delta)
+		(_towers[uid] as TowerView).tick(delta * (1.0 if paused else vfx.speed_scale))
 	if result == null or not _playing:
 		_tick_anims(delta)
 		return
@@ -434,16 +446,20 @@ func advance(delta: float) -> void:
 		return
 	var rate := TPS * speed
 	var anim := delta * speed
+	var fx := delta * vfx.speed_scale
 	if _slow > 0.0:
 		_slow -= delta
 		rate *= SLOW_RATE
 		anim *= SLOW_RATE
+		fx *= SLOW_RATE
 	if _preroll > 0.0:
 		_preroll -= delta
 	elif not _ended:
 		_t = minf(_t + delta * rate, float(result.ticks))
+		_pre_dispatch(_t + LOOKAHEAD)
+		_run_timed()
 		_dispatch_until(int(_t), false)
-	_update_units(anim)
+	_update_units(anim, fx)
 	if _ended:
 		_end_wait -= delta
 		if _end_wait <= 0.0 and _playing:
@@ -458,18 +474,22 @@ func _tick_anims(dt: float) -> void:
 			u.tick(dt)
 
 
-func _update_units(anim_dt: float) -> void:
+func _update_units(anim_dt: float, fx_dt: float) -> void:
 	for uid in _units:
 		var u: UnitView = _units[uid]
 		if not u.visible:
 			continue
+		var moving := false
+		var vel := Vector3.ZERO
 		if u.alive:
 			var p := u.pos_at(_t)
-			u.position = world_of(p.x, p.y)
+			u.position = world_of(p.x, p.y) + u.jitter
 			u.set_tp_hidden(u.in_teleport(_t))
 			if not _ended:
-				u.play_base(&"walk" if u.moving_at(_t) else &"idle")
-		u.tick(anim_dt)
+				moving = u.moving_at(_t)
+				vel = u.velocity_at(_t) if moving else Vector3.ZERO
+				u.play_base(&"walk" if moving else &"idle")
+		u.animate(_t, anim_dt, fx_dt, vel, moving)
 
 
 func _dispatch_until(tick: int, silent: bool) -> void:
@@ -481,9 +501,136 @@ func _dispatch_until(tick: int, silent: bool) -> void:
 		_cursor += 1
 		_apply(e, silent)
 		event_played.emit(e)
-		if _cursor < evs.size() and (evs[_cursor] as BattleEvent).t != e.t:
-			_flush_slime()
-	_flush_slime()
+
+
+# ---------------------------------------------------------------- anticipation（先読み）
+# atk と hit は同じ Tick に起きる。打撃・着弾の瞬間を hit に合わせるため、atk を LOOKAHEAD Tick 先読みして
+# 溜め・発射を前倒しで始める（表示のみ。判定・HP の変化は hit の Tick のまま）。
+
+func _pre_dispatch(until: float) -> void:
+	var evs: Array = result.events
+	if _pre_cursor < _cursor:
+		_pre_cursor = _cursor
+	while _pre_cursor < evs.size():
+		var e: BattleEvent = evs[_pre_cursor]
+		if float(e.t) > until:
+			break
+		_pre_cursor += 1
+		if e.k == &"atk":
+			_pre_attack(e)
+
+
+func _at(tick: float, f: Callable) -> void:
+	if tick <= _t:
+		f.call()
+	else:
+		_timed.append([tick, f])
+
+
+func _run_timed() -> void:
+	if _timed.is_empty():
+		return
+	var keep: Array = []
+	var due: Array = []
+	for it: Array in _timed:
+		if float(it[0]) <= _t:
+			due.append(it)
+		else:
+			keep.append(it)
+	_timed = keep
+	for it: Array in due:
+		(it[1] as Callable).call()
+
+
+## Tick 数 → 実時間（秒）。
+func _secs(ticks: float) -> float:
+	return maxf(0.02, ticks / (TPS * speed))
+
+
+## 未来の Tick での位置（world、足元）。
+func _pos_at_tick(uid: String, tick: float) -> Vector3:
+	if _units.has(uid):
+		var u: UnitView = _units[uid]
+		var p := u.pos_at(tick)
+		return world_of(p.x, p.y) + u.jitter
+	return _pos_of(uid)
+
+
+func _aim_height(uid: String) -> float:
+	if _towers.has(uid):
+		return 2.2
+	if _units.has(uid) and (_units[uid] as UnitView).unit_id == &"slime":
+		return 0.6
+	return 1.3
+
+
+func _pre_attack(e: BattleEvent) -> void:
+	_pre_done[e.get_instance_id()] = true
+	var ta := float(e.t)
+	if e.tg.is_empty():
+		return
+	var tgt0: String = e.tg[0]
+	if _towers.has(e.s):
+		var tv: TowerView = _towers[e.s]
+		var side := tv.side
+		var flight := 3.0 if tv.kind != &"main" else 2.0
+		var charge_ticks := 5.0 if tv.kind == &"main" else (2.0 if tv.kind == &"center" else 3.0)
+		var t_fire := ta - flight
+		_at(t_fire - charge_ticks, func() -> void:
+			tv.aim(_pos_at_tick(tgt0, ta), camera_sign())
+			tv.charge(_secs(charge_ticks))
+			if tv.kind != &"center":
+				vfx.spawn(&"tower_charge", tv.top_position(), {"side": side, "dur": _secs(charge_ticks)}))
+		_at(t_fire, func() -> void:
+			tv.fire()
+			var to := _pos_at_tick(tgt0, ta) + Vector3(0, _aim_height(tgt0), 0)
+			if tv.kind == &"main":
+				vfx.spawn(&"main_beam", to, {"from": tv.top_position(), "to": to, "side": side})
+			else:
+				vfx.spawn(&"tower_shot", to, {"from": tv.top_position(), "to": to, "dur": _secs(ta - _t), "side": side})
+			_se(&"tw_shot_magic" if _tower_magic(e.s) else &"tw_shot_phys"))
+		return
+	if not _units.has(e.s):
+		return
+	var u: UnitView = _units[e.s]
+	var target_pos := _pos_at_tick(tgt0, ta)
+	var lead := UnitView.attack_lead(u.unit_id, e.sk == 1)
+	_at(ta - lead, func() -> void:
+		if not u.alive:
+			return
+		u.queue_attack(ta, target_pos)
+		u.play_once(UnitView.attack_motion(u.unit_id, e.sk == 1)))
+	match u.unit_id:
+		&"wizard":
+			_at(ta - 6.0, func() -> void:
+				if u.alive:
+					vfx.spawn(&"wizard_cast", u.position)
+					_se(&"sw_wizard_cast"))
+			_at(ta - 4.0, func() -> void:
+				vfx.spawn(&"wizard_meteor", target_pos, {"to": _pos_at_tick(tgt0, ta), "dur": _secs(ta - _t)}))
+		&"archer":
+			# 3 本：実際の着弾順に少しずらして放つ
+			for i in e.tg.size():
+				var tg: String = e.tg[i]
+				_at(ta - 3.0 + i * 0.35, func() -> void:
+					if not u.alive:
+						return
+					var to := _pos_at_tick(tg, ta) + Vector3(0, _aim_height(tg), 0)
+					vfx.spawn(&"arrow", to, {"from": u.position + Vector3(0, 1.7, 0), "to": to, "dur": _secs(ta - _t)}))
+			_at(ta - 3.0, func() -> void: _se(&"sw_arrow_shot"))
+		&"healer":
+			_at(ta - 3.0, func() -> void:
+				if u.alive:
+					vfx.spawn(&"heal_charge", u.position))
+		&"assassin":
+			if e.sk != 1:
+				_at(ta - 1.0, func() -> void:
+					if u.alive:
+						u.spawn_ghost(VfxLibrary.C_CRIMSON, 0.18))
+
+
+func camera_sign() -> float:
+	return -1.0 if flipped else 1.0
 
 
 # ---------------------------------------------------------------- events
@@ -536,6 +683,12 @@ func _damage_kind(src: String, sk: int) -> StringName:
 	return &"phys"
 
 
+func _screen_angle(a: Vector3, b: Vector3) -> float:
+	var pa := camera.unproject_position(a)
+	var pb := camera.unproject_position(b)
+	return atan2(-(pb.y - pa.y), pb.x - pa.x)
+
+
 func _apply(e: BattleEvent, silent: bool) -> void:
 	match e.k:
 		&"spawn":
@@ -546,26 +699,35 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 				if not silent and _group_heads.has(e.s):
 					var grp: Array = _group_heads[e.s]
 					var c := Vector3.ZERO
+					var gi := 0
 					for g in grp:
 						var gp: UnitView = _units.get(g)
 						if gp:
 							var p := gp.pos_at(float(e.t))
 							c += world_of(p.x, p.y)
-					vfx.spawn(&"spawn_circle", c / maxf(1.0, grp.size()))
+					# 組の中で少しずつずらして降らせる（群れが同時に動かないように）
+					for g in _group_heads[e.s]:
+						var gu: UnitView = _units.get(g)
+						if gu:
+							gu.visible = true
+							gu.drop_in(0.05 + gi * 0.035 + (float(absi(String(g).hash()) % 7) * 0.012))
+							gi += 1
+					vfx.spawn(&"spawn_circle", c / maxf(1.0, grp.size()), {"side": u.side})
 					_se(&"ui_place")
 		&"atk":
 			_on_atk(e, silent)
 		&"hit":
 			_on_hit(e, silent)
 		&"heal":
+			var src_pos := _pos_of(e.s)
 			for i in e.tg.size():
 				var tg: String = e.tg[i]
 				if _units.has(tg):
 					var u2: UnitView = _units[tg]
 					u2.set_hp(u2.hp + int(e.v[i]))
 					if not silent:
-						vfx.spawn(&"heal_pillar", u2.position)
-						_number(u2.position, int(e.v[i]), &"heal")
+						vfx.spawn(&"heal_pillar", u2.position, {"from": src_pos + Vector3(0, 2.4, 0)})
+						_number(u2.position + Vector3(0, 2.0, 0), int(e.v[i]), &"heal", tg, false)
 			if not silent:
 				_se(&"sw_heal")
 		&"tp_out":
@@ -573,6 +735,8 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 				var u3: UnitView = _units[e.s]
 				u3.play_once(&"tp_out")
 				if not silent:
+					u3.spawn_ghost(VfxLibrary.C_CRIMSON, 0.35)
+					u3.spawn_ghost(Color(0.15, 0.02, 0.08), 0.5, Vector3(-0.3, 0, 0))
 					vfx.spawn(&"assassin_tp", u3.position)
 					_se(&"sw_assassin_tp_out")
 		&"tp_in":
@@ -580,9 +744,10 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 				var u4: UnitView = _units[e.s]
 				u4.set_tp_hidden(false)
 				if e.p.size() == 2:
-					u4.position = world_of(e.p[0], e.p[1])
+					u4.position = world_of(e.p[0], e.p[1]) + u4.jitter
 				u4.play_once(&"tp_in")
 				if not silent:
+					u4.flash()
 					vfx.spawn(&"assassin_tp", u4.position)
 					_se(&"sw_assassin_tp_in")
 		&"die":
@@ -594,35 +759,41 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 						vfx.spawn(&"slime_pop", u5.position)
 						_se(&"sw_slime_pop")
 					else:
-						vfx.spawn(&"unit_die", u5.position)
+						vfx.spawn(&"unit_die", u5.position, {"side": u5.side})
 						_se(&"sw_unit_die")
 		&"tower_down":
 			if _towers.has(e.s):
 				var tv: TowerView = _towers[e.s]
-				tv.destroy()
+				# 破壊数は崩落の最初の衝撃（この瞬間）で更新する
+				_last_collapse = _clock
 				_destroyed[0 if tv.side == 1 else 1] += 1
 				tower_destroyed.emit(tv.side, tv.index)
-				if not silent:
+				if silent:
+					tv.destroy()
+				else:
+					tv.collapse()
 					if tv.index == 3:
-						vfx.spawn(&"main_collapse", tv.position)
+						vfx.spawn(&"main_collapse", tv.position, {"base": TowerView.BASE_D[tv.kind]})
 						_se(&"main_collapse")
 						overlay.main_flash()
-						camera.shake(0.9 * _shake_mul, 0.6)
-						_hitstop = HITSTOP
-						_slow = SLOW_TIME
+						camera.shake(1.0 * _shake_mul, 0.7)
+						_hitstop = HITSTOP * 1.5
+						_slow = SLOW_TIME * 1.3
 					else:
-						vfx.spawn(&"tower_collapse", tv.position)
+						vfx.spawn(&"tower_collapse", tv.position, {"base": TowerView.BASE_D[tv.kind]})
 						_se(&"tw_collapse")
-						camera.shake(0.45 * _shake_mul, 0.35)
+						camera.shake(0.5 * _shake_mul, 0.45)
 						_hitstop = HITSTOP
 						_slow = SLOW_TIME
 		&"sudden":
 			_sudden = true
 			overlay.set_sudden(true, not silent)
+			arena.set_sudden(true, silent)
 			sudden_started.emit()
 			if not silent:
 				vfx.spawn(&"sudden_death", Vector3.ZERO)
 				_se(&"sudden_death")
+				camera.shake(0.3 * _shake_mul, 0.5)
 				if bgm_layers:
 					var ab := _autoload("AudioBus")
 					if ab:
@@ -635,71 +806,77 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 				if u6.alive:
 					u6.play_base(&"victory" if u6.side == w else &"idle")
 			_end_wait = 1.5 if e.r == "main" else 1.0
+			# 最後に崩れた塔の残骸と空いたレーンを 0.6s 見せてから結果へ（BATTLE_REVIEW_CR_2）
+			if _last_collapse >= 0.0:
+				var done := _last_collapse + TowerView.COLLAPSE_TIME / vfx.speed_scale + SLOW_TIME + 0.6
+				_end_wait = maxf(_end_wait, done - _clock)
 			if silent:
 				_end_wait = 0.0
 
 
 func _on_atk(e: BattleEvent, silent: bool) -> void:
-	if _towers.has(e.s):
-		if silent or e.tg.is_empty():
-			return
-		var tv: TowerView = _towers[e.s]
-		var magic := _tower_magic(e.s)
-		vfx.spawn(&"tower_shot", tv.position, {"from": tv.top_position(), "to": _pos_of(e.tg[0]) + Vector3(0, 1.2, 0), "magic": magic})
-		_se(&"tw_shot_magic" if magic else &"tw_shot_phys")
-		return
-	if not _units.has(e.s):
-		return
-	var u: UnitView = _units[e.s]
-	u.play_once(UnitView.attack_motion(u.unit_id, e.sk == 1))
 	if silent:
 		return
-	match u.unit_id:
-		&"wizard":
-			vfx.spawn(&"wizard_cast", u.position)
-			_se(&"sw_wizard_cast")
-		&"archer":
-			for tg in e.tg:
-				vfx.spawn(&"arrow", u.position, {"from": u.position + Vector3(0, 1.6, 0), "to": _pos_of(tg) + Vector3(0, 1.2, 0)})
-			_se(&"sw_arrow_shot")
-		&"healer":
-			pass
-		_:
-			if e.sk != 1:
-				_se(VfxLibrary.MELEE_SE.get(u.unit_id, &"sw_knight_attack"))
+	if not _pre_done.has(e.get_instance_id()):
+		_pre_attack(e)     # 先読みできなかった（シーク直後など）：その場で始める
+	_pre_done.erase(e.get_instance_id())
+	if _towers.has(e.s) or not _units.has(e.s):
+		return
+	var u: UnitView = _units[e.s]
+	if u.unit_id in [&"guardian", &"assassin", &"slime"] and e.sk != 1:
+		_se(VfxLibrary.MELEE_SE.get(u.unit_id, &"sw_knight_attack"))
 
 
 func _on_hit(e: BattleEvent, silent: bool) -> void:
 	var kind := _damage_kind(e.s, e.sk)
 	var src_unit := _unit_kind(e.s)
+	var src_pos := _pos_of(e.s)
 	var tower_hit := false
-	var slashes := 0
+	var fx_count := 0
+	var sd := e.s == "SD"
 	for i in e.tg.size():
 		var tg: String = e.tg[i]
 		var v: int = int(e.v[i]) if i < e.v.size() else 0
 		var pos := _pos_of(tg)
+		var on_tower := _towers.has(tg)
 		if _units.has(tg):
 			var u: UnitView = _units[tg]
 			u.set_hp(u.hp - v)
-			u.flash()
-		elif _towers.has(tg):
+			if not silent:
+				u.hit_react(src_pos, 2.5 if e.sk == 1 else (1.4 if v >= 300 else 1.0))
+		elif on_tower:
 			var tv: TowerView = _towers[tg]
 			tv.set_hp(tv.hp - v)
-			tv.flash()
+			tv.flash(Color(1.2, 0.3, 0.4) if sd else Color(1.3, 1.3, 1.3))
 			tower_hit = true
 		if silent:
 			continue
-		if src_unit == &"slime":
-			_slime_sum[tg] = int(_slime_sum.get(tg, 0)) + v
-		else:
-			_number(pos + Vector3(0, 2.4 if _towers.has(tg) else 1.8, 0), v, kind)
-		if e.sk == 1:
+		if not sd:   # サドンデスの定量ダメージは HP バーだけで見せる（8 基に同時に数字が並ぶのを避ける）
+			_number(pos + Vector3(0, 3.0 if on_tower else 2.0, 0), v, &"tower" if on_tower and kind == &"phys" else kind, tg,
+				_kills.has("%d:%s" % [e.t, tg]))
+		if fx_count >= 4:
+			continue
+		fx_count += 1
+		var ang := _screen_angle(src_pos, pos)
+		if sd:
+			vfx.spawn(&"sudden_strike", pos)
+		elif e.sk == 1:
 			vfx.spawn(&"assassin_special", pos)
-		elif src_unit in [&"guardian", &"assassin", &"slime"] and slashes < 3:
-			vfx.spawn(&"slash_phys", pos)
-			slashes += 1
-		if _towers.has(tg):
-			vfx.spawn(&"tower_hit", pos)
+		else:
+			match src_unit:
+				&"guardian":
+					vfx.spawn(&"knight_slash", pos, {"angle": ang})
+				&"assassin":
+					vfx.spawn(&"assassin_slash", pos, {"angle": ang})
+				&"slime":
+					vfx.spawn(&"slime_hit", pos)
+				&"archer":
+					vfx.spawn(&"arrow_hit", pos)
+				_:
+					if on_tower and src_unit == &"":
+						pass
+		if on_tower:
+			vfx.spawn(&"tower_hit", pos, {"big": v >= 200})
 	if silent:
 		return
 	if e.sk == 1:
@@ -708,24 +885,39 @@ func _on_hit(e: BattleEvent, silent: bool) -> void:
 			_se(&"cutin_whoosh")
 			var side := 0 if e.s.begins_with("A") else 1
 			overlay.cutin(side)
-		camera.shake(0.25 * _shake_mul, 0.2)
+		camera.shake(0.3 * _shake_mul, 0.22)
+		_micro_hitstop(0.06)
 	elif src_unit == &"wizard" and not e.tg.is_empty():
 		vfx.spawn(&"wizard_impact", _pos_of(e.tg[0]))
 		_se(&"sw_wizard_impact")
+		camera.shake(0.12 * _shake_mul, 0.15)
+	elif src_unit == &"guardian" and tower_hit:
+		camera.shake(0.07 * _shake_mul, 0.1)
+		_micro_hitstop(0.035)
 	elif src_unit == &"archer":
 		_se(&"sw_arrow_hit")
 	if tower_hit:
 		_se(&"hit_tower")
 
 
-func _number(pos: Vector3, v: int, kind: StringName) -> void:
-	if _show_numbers:
-		numbers.show_number(pos, v, kind)
-
-
-func _flush_slime() -> void:
-	if _slime_sum.is_empty():
+## 重い一撃の一瞬の停止（表示のみ）。連発しないよう間隔を空ける。
+func _micro_hitstop(d: float) -> void:
+	if _clock - _last_micro < 0.6 or speed >= 4:
 		return
-	for tg in _slime_sum:
-		_number(_pos_of(tg) + Vector3(0, 2.4 if _towers.has(tg) else 1.8, 0), int(_slime_sum[tg]), &"phys")
-	_slime_sum.clear()
+	_last_micro = _clock
+	_hitstop = maxf(_hitstop, d)
+
+
+## 数字（BATTLE_REVIEW_CR_2）：通常の単発は HP の減少と局所の明滅で伝え、数字は出さない。
+## 出すのは 大きな一撃（再生速度で基準が上がる）・回復・決定打（その Tick に倒れた／壊れた）・奥義。
+## 対象の斜め上（画面の右上）へ逃がし、同じ対象への 120ms 以内の数字は DamageNumbers が合算する。
+func _number(pos: Vector3, v: int, kind: StringName, key: String, finishing: bool) -> void:
+	if not _show_numbers:
+		return
+	var big_limit: int = [0, 250, 250, 300, 400][speed]
+	var show := kind == &"heal" or kind == &"special" or finishing or v >= big_limit
+	if not show:
+		return
+	if finishing and kind != &"special" and kind != &"heal":
+		kind = &"finish"
+	numbers.show_number(pos + Vector3(0.8 * camera_sign(), 0.2, 0), v, kind, key)

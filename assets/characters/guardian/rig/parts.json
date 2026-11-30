@@ -1,0 +1,332 @@
+{
+ "f_head": {
+  "size": [
+   259,
+   250
+  ],
+  "origin": [
+   31,
+   49
+  ],
+  "sheet": "front"
+ },
+ "f_tail": {
+  "size": [
+   205,
+   338
+  ],
+  "origin": [
+   290,
+   10
+  ],
+  "sheet": "front"
+ },
+ "f_torso": {
+  "size": [
+   173,
+   219
+  ],
+  "origin": [
+   538,
+   70
+  ],
+  "sheet": "front"
+ },
+ "f_cape": {
+  "size": [
+   292,
+   316
+  ],
+  "origin": [
+   724,
+   25
+  ],
+  "sheet": "front"
+ },
+ "f_arm_r_up": {
+  "size": [
+   116,
+   179
+  ],
+  "origin": [
+   16,
+   377
+  ],
+  "sheet": "front"
+ },
+ "f_arm_l_up": {
+  "size": [
+   115,
+   179
+  ],
+  "origin": [
+   138,
+   376
+  ],
+  "sheet": "front"
+ },
+ "f_arm_r_lo": {
+  "size": [
+   95,
+   197
+  ],
+  "origin": [
+   266,
+   375
+  ],
+  "sheet": "front"
+ },
+ "f_arm_l_lo": {
+  "size": [
+   96,
+   198
+  ],
+  "origin": [
+   375,
+   374
+  ],
+  "sheet": "front"
+ },
+ "f_skirt": {
+  "size": [
+   265,
+   244
+  ],
+  "origin": [
+   481,
+   343
+  ],
+  "sheet": "front"
+ },
+ "f_leg_r_up": {
+  "size": [
+   103,
+   179
+  ],
+  "origin": [
+   773,
+   376
+  ],
+  "sheet": "front"
+ },
+ "f_leg_l_up": {
+  "size": [
+   103,
+   179
+  ],
+  "origin": [
+   895,
+   376
+  ],
+  "sheet": "front"
+ },
+ "f_leg_r_lo": {
+  "size": [
+   113,
+   354
+  ],
+  "origin": [
+   91,
+   625
+  ],
+  "sheet": "front"
+ },
+ "f_leg_l_lo": {
+  "size": [
+   113,
+   354
+  ],
+  "origin": [
+   263,
+   625
+  ],
+  "sheet": "front"
+ },
+ "f_sword": {
+  "size": [
+   146,
+   409
+  ],
+  "origin": [
+   432,
+   587
+  ],
+  "sheet": "front"
+ },
+ "f_shield": {
+  "size": [
+   247,
+   431
+  ],
+  "origin": [
+   663,
+   585
+  ],
+  "sheet": "front"
+ },
+ "b_head": {
+  "size": [
+   232,
+   225
+  ],
+  "origin": [
+   29,
+   60
+  ],
+  "sheet": "back"
+ },
+ "b_tail": {
+  "size": [
+   210,
+   331
+  ],
+  "origin": [
+   287,
+   8
+  ],
+  "sheet": "back"
+ },
+ "b_torso": {
+  "size": [
+   174,
+   221
+  ],
+  "origin": [
+   534,
+   68
+  ],
+  "sheet": "back"
+ },
+ "b_cape": {
+  "size": [
+   295,
+   313
+  ],
+  "origin": [
+   721,
+   22
+  ],
+  "sheet": "back"
+ },
+ "b_arm_r_up": {
+  "size": [
+   114,
+   179
+  ],
+  "origin": [
+   16,
+   376
+  ],
+  "sheet": "back"
+ },
+ "b_arm_l_up": {
+  "size": [
+   114,
+   179
+  ],
+  "origin": [
+   138,
+   376
+  ],
+  "sheet": "back"
+ },
+ "b_arm_r_lo": {
+  "size": [
+   94,
+   201
+  ],
+  "origin": [
+   263,
+   371
+  ],
+  "sheet": "back"
+ },
+ "b_arm_l_lo": {
+  "size": [
+   95,
+   201
+  ],
+  "origin": [
+   379,
+   371
+  ],
+  "sheet": "back"
+ },
+ "b_skirt": {
+  "size": [
+   265,
+   240
+  ],
+  "origin": [
+   480,
+   344
+  ],
+  "sheet": "back"
+ },
+ "b_leg_r_up": {
+  "size": [
+   109,
+   179
+  ],
+  "origin": [
+   765,
+   376
+  ],
+  "sheet": "back"
+ },
+ "b_leg_l_up": {
+  "size": [
+   109,
+   180
+  ],
+  "origin": [
+   893,
+   376
+  ],
+  "sheet": "back"
+ },
+ "b_leg_r_lo": {
+  "size": [
+   107,
+   353
+  ],
+  "origin": [
+   91,
+   624
+  ],
+  "sheet": "back"
+ },
+ "b_leg_l_lo": {
+  "size": [
+   104,
+   353
+  ],
+  "origin": [
+   264,
+   624
+  ],
+  "sheet": "back"
+ },
+ "b_sword": {
+  "size": [
+   146,
+   407
+  ],
+  "origin": [
+   432,
+   587
+  ],
+  "sheet": "back"
+ },
+ "b_shield": {
+  "size": [
+   250,
+   431
+  ],
+  "origin": [
+   661,
+   583
+  ],
+  "sheet": "back"
+ }
+}

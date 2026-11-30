@@ -146,7 +146,7 @@ xorshift32：`x ^= x << 13; x ^= x >> 17; x ^= x << 5;`（各段で `& 0xFFFFFFF
 | バランス調整の手順（M1b） | 1. autobattle 10,000 試合 → 2. `units.csv` で 45〜55% の外にあるユニットを 1 種ずつ選ぶ → 3. `docs/csv/characters.csv` の HP・攻撃・間隔・射程のどれか 1 つを ±5〜15% 変更（タワーは全ユニットへの影響が大きいので最後） → 4. `tools/build_data.gd` → 5. 再実行。全ユニットが範囲内になるまで繰り返す。変更ごとに `docs/BALANCE.md` に「日付・対象・変更前→後・理由・前後の勝率」を 1 行追加。テスト（T-BATTLE 等）が数値に依存する場合はテスト側を定義データから計算するように書く |
 | `tools/export_challenge_fixture.gd` | `SERVER_SPEC.md` §14 のフィクスチャ出力（固定シードで master_01 と 5R 対戦し、勝つ配置の要約と replay JSON を `server/test/fixtures/valid_win.json` に書く）。M5 で作成 |
 | `tools/export_lineup.gd` | `-- --history-index 0 --id silver_01 --band silver --name "<名前>"` で `user://save.json` の履歴 1 件を `data/lineups/<id>.json` に書き出す（自分の 5 ラウンド配置。チャレンジ以外で 3 勝決着の場合、未実施ラウンドは最後の配置を複製） |
-| `tools/bake_sprites.gd` | 本番スプライト用（パーツのリグ完成後に実装）。SubViewport でリグを描き、現行と同じシート形式（§5.2）で書き出す |
+| 3D ユニット（旧 `tools/bake_sprites.gd` の代わり） | ① codex で戦闘用パーツ画（表 `<id>_parts_battle_front.png`・裏 `_back.png`、同じ並び）② `python -I tools/art/extract_parts.py --import <id>` で透過化 → rig.json の `images`（シート座標の 1 点で成分を指定）を書いて `extract_parts.py <id>` で 1 パーツずつ切り出す（`rig/`、.gdignore）③ rig.json の `model`（関節 `bones`・脚の `ik`・揺れもの `springs`・パーツの `pivot/at/rot/scale/z/thick`）を書き、`inflate_parts.py <id>` で膨らませたメッシュとアトラスを作る ④ モーションは `view/battle/unit3d/unit_motions.gd`（キー＋補間、impact＝打撃のコマ）⑤ 確認：`tools/unit_preview.gd`（-Window、連番 PNG）→ `tools/art/rig_preview.py <id>`（GIF とコマ並べを `.cache/rig_preview/`）、戦闘の確認は `tools/capture_units.gd` |
 
 ---
 
@@ -221,80 +221,122 @@ Ink #05080F／Navy #0B1222／Gold #E8C77A／Light #FFF1C9／Ally #5FD3FF／Enemy
 
 ## 5. 戦闘描画（view/battle）
 
-### 5.1 シーン構成と定数
+### 5.1 シーン構成と定数（2026-11-29 戦闘ビジュアル刷新。方針は `DESIGN_REVIEW_CR.md` §3）
 ```
 BattleView (Node3D)
- ├ WorldEnvironment   glow: on, intensity 0.8, bloom 0.1, hdr_threshold 1.0, 背景色 #05080F
- ├ Camera3D           perspective, fov 43（keep_height）, position (0, 35.2, 31.6), rotation_degrees.x = −49
- ├ Arena
- │  ├ Ground   PlaneMesh 20×36, ground_grass.png（UV 1 リピート = 4m）, unshaded
- │  ├ Lane×3   PlaneMesh 4×36（x = −6/0/+6）, lane_stone.png（1 リピート = 4m）, unshaded, y = 0.01
- │  ├ River    PlaneMesh 20×4（z = 0）, water.gdshader（water_noise.png）, y = 0.02
- │  └ Bridge×3 Sprite3D 平置き（rotation.x = −90°）, bridge.png, 幅 3m × 長さ 4.6m, y = 0.03
- ├ Towers  TowerView×8
- ├ Units   UnitView（プール 240）
- ├ Vfx     （プール）
+ ├ WorldEnvironment   glow: on（intensity 0.9 / strength 1.05 / bloom 0.04 / hdr_threshold 1.0 / screen）、背景色 #05080F
+ │                    環境光：色 #7E8DAA × 0.55（BattleArena.apply_ambient）
+ ├ Camera3D           BattleCamera：水平から 65° 見下ろし、縦 FOV 26°（keep_height）。距離と注視点は計算で決める（fit）：
+ │                    外壁の上端〜手前の外壁の下端が画面高の 80.5%、下に 5% の余白（約 93m、奥幅／手前幅 ≒ 0.84）。
+ │                    S06・S07・S12 で同じ投影・位置（S07 の横ずらし・S12 の fov 変更は廃止。HUD は盤面の外に置く。
+ │                    S06 は手札を盤面の左に 2 列、前ラウンドの情報・配置一覧・残りコスト・確定を右に置き、自陣の塔まで見せる）
+ ├ Arena（BattleArena。見た目はすべて codex 画像、コードは配置だけ）
+ │  ├ KeyLight  DirectionalLight3D：象牙白 #FFF1DC × 0.95、(−58°, −32°)、影あり（品質で解像度と柔らかさを切替）
+ │  ├ Outer     一段低い外周（y = −1.4）、outer_ground.gdshader（奥 z −22〜−40 で透明になり遠景へ溶ける）
+ │  ├ Ground    20×36、arena_ground.gdshader（ground_soil を 2 スケールで重ね noise_tile でムラ。光を受ける）
+ │  ├ Wall×4    外壁の上面（border_stone を辺に沿って繰り返し）＋側面（y −1.4〜0.35）
+ │  ├ Path      path_strip の帯：塔→橋 3 本（幅 2.6）＋メイン→左右の塔（幅 1.5）。陣営で鏡映
+ │  ├ River     20×4（z −2〜+2）、water.gdshader（water_deep を 2 層逆向きに流す）、両岸に riverbank
+ │  ├ Bridge×3  x = −6 / 0 / +6、bridge_1/2/3（一条・二条・三条の刻印＝左・中央・右）、5.6×7.9 の平面（床は幅約 3m）、
+ │  │           アルファ切り抜きの不透明パス（ユニットの足元を隠さない）
+ │  ├ Props     外壁の外に旗（陣営色に染める）・石灯籠・欠けた欄干（少なめ）
+ │  └ Motes     漂う光の粒（品質倍率）。サドンデスで火の粉の色
+ ├ Towers  TowerView×8（台座 tower_base＋本体＋可動部品＋光輪＋HP バー＋損傷時の火の粉と煙）
+ ├ Units   UnitView（ユニットの描画は 3D 化の担当が所有。ここでは位置・イベントの受け口だけを使う）
+ ├ Vfx     VfxLibrary
  └ HUD (CanvasLayer) … S07 の 2D 部分
 ```
-- 遠景は `BattleViewport.make_backdrop()` で作る 2D レイヤー。透過した戦闘ビューポートの背面に `backdrop.png` を置き、下端のフェードと雲の移動をシェーダーで表現する。
-- 描画順：地面 < レーン < 川 < 橋 < タワー・ユニット（Sprite3D の深度ソート）< VFX（加算）< ダメージ数字（`no_depth_test`）< HUD。
+- 遠景は `BattleViewport.make_backdrop()` の 2D レイヤー（`assets/arena/field/backdrop.png`、霞で後退させた夕暮れの城）。
+- 光：床・道・橋・外壁は光を受ける（3D のユニットの影が落ちる）。川・塔・VFX は unshaded。影は品質 high 4096 / soft low、standard 2048 / soft very low、low 1024 / hard（`BattleArena.configure`）。
+- 明るさの目標（BATTLE_REVIEW_CR_2、グレースケール 0–255。`tools/art/lum_probe.py` で静止画を測る）：外周 20–32、川 36–48、地面 55–68（青灰、模様のコントラストは半分）、道 85–105（目地のコントラスト 0.5）、橋 110–125、塔の主要面 105–145。`BattleArena.LUM` で合わせた実測値：外周 24–27、川 約 38、地面 63、道 96、橋 121、塔 103–122。
+- 橋は道幅の 1.12 倍（床 約 2.9m）、両端に敷居（`bridge_sill`）、両脇の水面に影（`bridge_shadow`）。漂う光の粒は 18 個（品質倍率）。
+- 塔・小物の Y 軸ビルボードは、見下ろし角で縦に縮む分を `0.85 / cos(65°)` 倍に伸ばす。
+- 描画順：外周 < 床 < 道 < 川・岸 < 橋（不透明）< 塔の台座 < 塔・ユニット < VFX（加算）< ダメージ数字（`no_depth_test`）< HUD。
 
-### 5.2 スプライト（UnitView / TowerView）
-- シート：セル 256×256、メタデータ `<id>_<front|back>.json` の `motions[name] = {row, frames, loop}`、`fps` 12、原点は下端中央。
-- Sprite3D：`billboard = BILLBOARD_FIXED_Y`、`shaded = false`、`alpha_cut = ALPHA_CUT_DISABLED`、`texture_filter = LINEAR_WITH_MIPMAPS`、`pixel_size = 4.4 / 256`（セル高 = 4.4m）、`offset.y = 128`。`region_enabled` でセル切り出し。
-- タワーの world 高さ：サイド 4.6m、中央 4.9m、メイン 7.2m（初期設計の約 1.35 倍、`pixel_size` = 高さ / 画像高）。
-- 向き：自軍 `_back`、敵 `_front`。
-- モーションの割り当て：
+### 5.2 タワー（TowerView）
+- 画像は `assets/towers/lumia/`。黒いシルエットで種類が分かる 3 種（DESIGN_REVIEW_CR §3「タワー3種と破壊」）：
 
-| イベント | モーション |
+| 種別 | 本体（高さ m、Y 補正 1.3） | 可動部品（`CORE`） | 攻撃のリズム |
+|---|---|---|---|
+| サイド | 細い石柱 5.0 | 片持ちの照準器 `side_sight`（標的の左右へ向き直り、撃つと反動で引く） | 溜め 3 Tick → 単発の光弾（3 Tick 飛ぶ） |
+| 中央 | 低い二重環（外壁と一段高い内壁の太鼓形）3.0 | 大きな三連アームの回転機構 `center_rotor`（1 発ごとに 120° 送る） | 溜め 2 Tick → 短い間隔の光弾 |
+| メイン | 低く広い城塞 4.6 | 浮遊する三角炉心 `core_main`（3 段階で点灯し、浮遊） | 溜め 5 Tick → 炉心から標的への光線＋天からの光柱＋足元の陣 |
+- 敵味方は同じ絵。`tower_sprite.gdshader` の `enemy` で結晶（シアン系）だけを薔薇朱 #FA7891 に、紺のエナメルを赤紫に寄せる。可動部品の光輪は陣営色（味方 #64D8F5／敵 #FA7891）。
+- 状態：intact（HP > 50%）/ damaged（≤ 50%、炉心が明滅し火の粉と煙）/ ruin（低い瓦礫。ユニットを隠さない）。
+- 崩壊（`collapse()`、1.15s）：亀裂から光（0〜0.3s、揺れ・炉心が膨らむ）→ 炉心が消え、本体が地面へ沈む（地面より下は描かない、0.3〜1.0s）→ 瓦礫が少し沈んだ所から現れる。破壊数は `tower_down` の瞬間（崩落の最初の衝撃）に更新。シーク時は `destroy()` で即座に瓦礫。
+
+### 5.2b ユニット（UnitView）
+- 3D モデル化の担当が所有（2026-11-29〜）。BattleView は `setup / clear_track / add_point / pos_at / moving_at / velocity_at / in_teleport / set_hp / hit_react / queue_attack / drop_in / die / set_dead_silent / set_tp_hidden / spawn_ghost / animate / tick / reset_fx / jitter / on_land / cam_sign` を使う。
+- 位置は軌跡を Tick で補間した world 座標（1m = 1 タイル）。足元原点。
+- 3D 表示（2026-11-30）：rig.json に `model` があるユニット（6 種すべて）は `view/battle/unit3d/` で描く。UnitRig＝ユニット種ごとの共有データ（パーツを 1 枚にまとめたスキンメッシュ・Skin・骨・`unit_motions.gd` を 30fps でサンプリングしたモーション。IK と揺れものは焼き込み済み）、UnitModel＝Skeleton3D＋MeshInstance3D（1 体 1 描画）。シェーダーは `unit_toon`（アルファで輪郭を切る・2 段陰影・陣営色リム・白飛び・分解）。
+- 向きは移動・攻撃の方向へ体ごと回す（カメラ軸から ±0.7rad に制限）。カメラの俯角から縦の伸ばし（1/cos^0.7）と斜投影のずらし（0.75·tan）を求め、実寸の 1.35 倍で表示（`UnitModel.place`）。
+- 攻撃：`UnitView.attack_lead(unit, special)` Tick 前に attack モーションを始め、モーションの `impact` のコマが hit の Tick に来る。歩きは `foot`（足の速さ px/s）と移動の速さから再生速度を決めて足を滑らせない。被弾で hit モーション、死亡は倒れるモーションの後に短く分解。
+- rig.json が無いユニットは従来の Sprite3D＋シート（下の旧仕様）で描く。
+
+### 5.3 シェーダー（view/battle/shaders）
+| ファイル | 用途 |
 |---|---|
-| spawn・待機 | idle（loop） |
-| move | walk（アサシン run、スライム move。loop） |
-| atk | attack（ウィザードは cast、ヒーラーは heal、アーチャーは triple_shot、アサシンの奥義は special） |
-| tp_out / tp_in | tp_out / tp_in |
-| hit を受けた | `hit_flash.gdshader` で白 0.08s（モーションは変えない） |
-| die | death → 0.3s で消える |
-| 勝利側（end） | victory（loop） |
-
-### 5.3 シェーダー
-- `outline.gdshader`：アルファ境界に 2px の縁（自軍 #5FD3FF、敵 #FF3D5E、不透明度 0.85）。
-- `enemy_tint.gdshader`：RGB→HSV、h += 160°、s *= 1.5、v *= 0.92（敵タワーのみ）。
-- `water.gdshader`：water_noise を 2 方向スクロール（0.02, 0.013 /s）、色 #0F3550〜#1D6A8F、縁を明るく。
-- `hit_flash.gdshader`：`flash` uniform 0〜1 で白に寄せる。
+| `arena_ground` | 床（土のタイルを 2 スケールで重ねる、陣地の端を陣営色に、サドンデスで紅く沈む）。光を受ける |
+| `outer_ground` | 外周（離れるほど暗く、奥は透明） |
+| `water` | 川（水面テクスチャを 2 層逆向きに流し、明るい所を >1 にしてグロー） |
+| `tower_sprite` | 塔・可動部品・小物：Y ビルボード、結晶だけの敵色化、`glow`（チャージ）、`crack`（崩壊の亀裂光）、`clip_y`（沈み込み）、`flip`・`spin`、布の陣営色（旗） |
+| `vfx` / `vfx_dark` | 加算／通常合成のエフェクト。`energy`（>1 でグロー）、`core`（明るい所を白へ＝白熱した芯）。ビルボードは大きさを掛けてから回す |
+| `unit_sprite` / `blob_shadow` | 2D シート時代のユニット用（rig.json が無いときの予備）／足元の丸影 |
+| `unit_toon` | 3D ユニット：アトラスのアルファで輪郭を切る、2 段トゥーン陰影（主光源）、陣営色リム、`flash`・`dissolve`・`tint`（インスタンス値） |
+| `hp_bar` | HP バー |
 
 ### 5.4 HP バー
-ユニット：幅 = セル幅の 0.55、高さ 6px（画面上）、自軍 #5FD3FF／敵 #FF6B86、満タンのときは非表示。タワー：常時表示、幅 100px（メイン 150px）。
+ユニット：幅 = セル幅の 0.55、満タンのときは非表示。タワー：常時表示（サイド・中央 2.9m、メイン 4.3m）。色は自軍 #5FD3FF／敵 #FF6B86。数字より HP バーを主にする（DESIGN_REVIEW_CR「ダメージ表示」）。
 
-### 5.5 ダメージ数字（Label3D、Oswald Bold Italic、輪郭 6px #000）
+### 5.5 ダメージ数字（Label3D、Oswald Bold Italic、輪郭 9px #080A17）
 | 種類 | 色 | サイズ |
 |---|---|---|
-| 物理 | #FFFFFF | 48 |
-| 魔法 | #C9B6FF | 48 |
-| 回復 | #8BF0BE（"+" 付き） | 44 |
-| 奥義（shadow_strike） | #FFE08A | 72 |
-動き：0.08s で 1.3→1.0 に縮み、0.7s で 0.6m 上昇、最後 0.25s でフェード。スライムの同一 Tick・同一対象への複数ヒットは合算して 1 つ表示。
+| 物理（象牙） | #FFF4E0 | 46 |
+| 魔法 | #D3C2FF | 46 |
+| 塔への物理 | #FFF4E0 | 54 |
+| 回復（"+" 付き） | #8BF0BE | 44 |
+| 奥義（shadow_strike） | #FFD36E | 74 |
+| 大きな一撃（400 以上） | 金寄りに 55% 混ぜる | ×1.3 |
+- （2026-11-29 改定、BATTLE_REVIEW_CR_2）通常の単発ヒットは数字を出さず、HP バーの減少と局所の明滅で伝える。
+  出すのは 大きな一撃（1×・2× 250 以上、3× 300、4× 400）・回復・決定打（その Tick に倒れた／壊れた。金 #FFC861）・奥義。
+- 大きさ（画面高 800px）：通常 約 19–22px（font 36）、決定打 約 28–30px（font 46）、奥義 font 50。対象の右斜め上に出す。
+- 動き：0→1.55 倍（0.06s）→ 0.92 → 1.0（0.24s まで）、0.85s で 0.9m 弧を描いて上昇、最後 0.25s でフェード。大きな一撃は最初の 0.18s 小さく震える。
+- 合算：同じ対象・同じ種類は 120ms 以内なら 1 つにまとめる。サドンデスの定量ダメージは数字を出さない（塔の紅の明滅と HP バーのみ）。
+- HP バー（塔）：太さ 0.3m（800px で約 4.5px）、塔の最上部（可動部品を含む）の 0.35m 上、暗いトラック＋暗い枠。
 
-### 5.6 VFX とイベントの対応（テクスチャは `assets/vfx/`、色はシェーダー）
-演出と粒子は `view/battle/vfx_library.gd` のコードで定義する。
+### 5.6 VFX とイベントの対応（テクスチャは codex 生成の `assets/vfx/fx/`、色と明るさはシェーダー）
+演出は `view/battle/vfx_library.gd`。FF 風の 4 層（閃光 starburst/flare → 本体 → 粒子 → 残光）。**先読み**：atk と hit は同じ Tick に起きるので、BattleView は atk を 8 Tick 先読みして溜め・発射を前倒しにし、打撃・着弾を hit の Tick に合わせる（表示のみ。HP の変化は hit の Tick）。
 
-| VFX | 起点イベント | テクスチャ | 色 | SE |
+| VFX | 起点 | 主なテクスチャ | 色 | SE |
 |---|---|---|---|---|
-| spawn_circle | spawn（召喚組ごとに 1 回） | magic_circle_ground + light_pillar | Gold | ui_place |
-| slash_phys | ナイト・アサシン通常・スライムの atk→hit | slash_arc + spark | 白金 | sw_knight_attack / sw_slime_attack |
-| heal_pillar | heal | light_pillar + soft_particle | Heal | sw_heal |
-| wizard_cast | ウィザード atk | magic_circle_ground（術者足元 1m） | Magic | sw_wizard_cast |
-| wizard_impact | ウィザード hit | magic_circle_ground（半径 1.8m）+ shockwave_ring + flare | Magic | sw_wizard_impact |
-| assassin_tp | tp_out / tp_in | mist（暗色）+ spark | Enemy 寄りの紅 | sw_assassin_tp_out / _in |
-| assassin_special | 奥義 hit | slash_arc（大）+ flare + light_rays、カットイン | 金白＋紅 | sw_assassin_special + cutin_whoosh |
-| arrow | アーチャー atk（矢ごと 0.15s で飛ぶ） | arrow_trail | 白〜シアン | sw_arrow_shot / sw_arrow_hit |
-| slime_pop | スライム die | slime_splash | スライム色 | sw_slime_pop |
-| unit_die | その他 die | smoke + soft_particle | 白 | sw_unit_die |
-| tower_shot | タワー atk | spark（物理）／ soft_particle の弾（魔法） | 白／Magic | tw_shot_phys / tw_shot_magic |
-| tower_hit | タワーへの hit | spark + shard（小） | 白 | hit_tower |
-| tower_collapse | tower_down（レーン塔） | shard + smoke + flare | 白金 | tw_collapse |
-| main_collapse | tower_down（メイン） | flare（全画面）+ light_rays + shard（大） | 金白 | main_collapse |
-| sudden_death | sudden | 画面周辺のクリムゾンの縁取り + 「SUDDEN DEATH」 | Enemy | sudden_death（BGM に bgm_battle_sd を重ねる） |
+| spawn_circle | spawn（召喚組ごと） | faction_sigil（敵は 180° 回転）+ sigil_ring + sparkle | 陣営色 | ui_place |
+| spawn_land | 着地（drop_in の終わり） | shock_ring + dust_puff | 白 | — |
+| knight_slash | ナイトの hit | slash_heavy ×3（残像の弧）+ ground_crack + spark + starburst | 白金 | sw_knight_attack（atk） |
+| assassin_slash | アサシン通常の hit | slash_heavy + spark | 紅 | sw_knight_attack |
+| slime_hit | スライムの hit | splat + glow_dot | 水色 | sw_slime_attack |
+| wizard_cast | atk の 6 Tick 前 | magic_circle（足元）+ sigil_ring + glow_dot | Magic | sw_wizard_cast |
+| wizard_meteor | atk の 4 Tick 前 | arcane_orb（空から落ちる）+ 着弾範囲の予兆 magic_circle（直径 3.6m） | Magic | — |
+| wizard_impact | ウィザードの hit | magic_circle（直径 3.6m＝半径 1.8）+ shock_ring + ground_crack + light_column + glow_dot | Magic | sw_wizard_impact |
+| arrow | atk の 3 Tick 前から 3 本を少しずつずらす | arrow_bolt + sparkle | 白〜シアン | sw_arrow_shot |
+| arrow_hit | アーチャーの hit | starburst + spark | シアン | sw_arrow_hit |
+| heal_charge | atk の 3 Tick 前 | glow_dot（杖先）+ sigil_ring | Heal | — |
+| heal_pillar | heal | heal_arc（ヒーラー→対象）+ light_column + light_pool + glow_dot + feather | Heal | sw_heal |
+| assassin_tp | tp_out / tp_in（＋残像 2 枚） | mist（暗）+ mist（紅）+ spark | 紅 | sw_assassin_tp_out / _in |
+| assassin_special | 奥義 hit（ヒットストップ 0.06s・揺れ・カットイン） | cross_slash ×2 + starburst + light_rays + ground_crack + light_shard | 金白＋紅 | sw_assassin_special + cutin_whoosh |
+| unit_die | die | starburst + light_shard（陣営色）+ glow_dot + soul_wisp（昇る）+ dust_puff | 陣営色 | sw_unit_die |
+| slime_pop | スライムの die | splat + glow_dot + soul_wisp | 水色 | sw_slime_pop |
+| tower_charge | 塔の溜め（サイド・メイン） | glow_dot + sigil_ring（縮む） | 陣営色 | — |
+| tower_shot | サイド・中央の発射 | arrow_bolt + glow_dot + starburst | 陣営色 | tw_shot_phys / tw_shot_magic |
+| main_beam | メインの発射 | beam（炉心→標的）+ light_column（天から）+ magic_circle + light_shard | 金白 | tw_shot_magic |
+| tower_hit | 塔への hit | starburst + spark（200 以上の一撃は debris も） | 白 | hit_tower |
+| tower_collapse / main_collapse | tower_down（亀裂と揺れ 0.3s の後、沈み込みと同時に） | spark → starburst（白のピーク 約 100ms）+ shock_ring 1 本（台座径の 1.4 倍）+ 弱く短い light_column + ground_crack + debris + light_shard + smoke | 金白 | tw_collapse / main_collapse |
+| sudden_death | sudden（中央の告知 0.75s、床と川が 1s だけ紅く脈打つ、以後は細い赤枠と漂う火の粉） | shock_ring（30m）+ light_rays | 紅 | sudden_death |
+| sudden_strike | サドンデスの定量ダメージ（各塔へ） | 塔の紅の明滅 + 小さな spark | 紅 | — |
+- 画面の揺れ（設定「揺れ」で倍率 0 / 0.5 / 1）：着地 0.1、ナイトの塔打撃 0.07、ウィザード 0.12、奥義 0.3、サドンデス 0.3、レーン塔崩壊 0.5、メイン崩壊 1.0。
+- 結果へ進む前に、最後に崩れた塔の残骸と空いたレーンを 0.6s 見せる（崩壊の終わり＋スロー＋0.6s まで `finished` を待つ）。崩壊が始まるまで塔は崩れる前の絵のまま（HP 0 でも tower_down まで瓦礫にしない）。
+- ヒットストップ：塔崩壊 0.08s（メイン 0.12s）＋ 0.3s のスロー（メイン 0.39s）、奥義 0.06s、ナイトの塔打撃 0.035s（0.6s 以内の連発なし、4× では無し）。
 - 粒子の量は品質で倍率：高 1.0／標準 0.4／軽量 0.15。同時粒子の上限 1 万／4000／1500。
+- 動きの確認は静止画ではなく連番で行う：`tools/godot_run.ps1 -Window -EngineArgs "--fixed-fps 30" -Script res://tools/capture_screen.gd -UserArgs "--screen s07 --setup normal_match --out .cache/motion/x.png --wait 120 --frames 30 --every 2"` → `python -I tools/art/motion_sheet.py .cache/motion/x`（GIF とコンタクトシート）。
 
 ### 5.7 音（AudioBus）
 - バス：Master > BGM / SE / UI。初期音量：Master 80、BGM 70、SE 90（UI は SE と同じ値）。`linear_to_db(v / 100.0)`。

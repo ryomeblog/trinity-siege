@@ -4,7 +4,8 @@
 	"s05.mode_challenge": "週次チャレンジ　5ラウンドすべて実施",
 	"s05.rival_band": "%s 帯の編成",
 	"s05.champion_label": "今週の最強編成",
-	"s05.deck_note": "配置は各ラウンドの戦闘開始まで非公開",
+	"s05.enemy_deck": "敵の編成",
+	"s05.deck_note": "敵の配置は開戦まで非公開",
 	"s05.quit": "やめる",
 	"s05.reroll": "別の相手を探す",
 	"s05.hint_start": "開始"

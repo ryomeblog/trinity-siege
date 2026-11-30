@@ -3,45 +3,51 @@
 	"name": "千の群れ",
 	"band": "master",
 	"leaderId": "lumia",
-	"deck": ["guardian", "healer", "wizard", "assassin", "slime"],
-	"note": "スライムの物量と一点突破の読み合い。R3 は両サイドにスライム 20 体ずつ、R4 は右に重装・左にアサシン、R5 は中央に 50 体のスライムを流し込み、両サイドのウィザードで迎撃。lane 0=左 1=中央 2=右 / row 0=前 1=中 2=後",
+	"deck": [
+		"guardian",
+		"healer",
+		"wizard",
+		"assassin",
+		"slime"
+	],
+	"note": "スライムの物量と一点突破の読み合い。R3 は両サイドにスライム 20 体ずつ、R4 は右に重装・左にアサシン、R5 は中央に 50 体のスライムを流し込み、両サイドのウィザードで迎撃。 配置はマス番号（x = 列 0〜17、y = 行 0〜12、0 がメイン側）。",
 	"rounds": [
 		[
-			{"unit": "slime", "lane": 0, "row": 0},
-			{"unit": "assassin", "lane": 1, "row": 1},
-			{"unit": "slime", "lane": 2, "row": 0}
+			{"unit": "slime", "x": 2, "y": 10},
+			{"unit": "assassin", "x": 8, "y": 8},
+			{"unit": "slime", "x": 15, "y": 10}
 		],
 		[
-			{"unit": "slime", "lane": 0, "row": 1},
-			{"unit": "guardian", "lane": 1, "row": 0},
-			{"unit": "healer", "lane": 1, "row": 2},
-			{"unit": "assassin", "lane": 2, "row": 1}
+			{"unit": "slime", "x": 2, "y": 8},
+			{"unit": "guardian", "x": 8, "y": 10},
+			{"unit": "healer", "x": 8, "y": 6},
+			{"unit": "assassin", "x": 15, "y": 8}
 		],
 		[
-			{"unit": "slime", "lane": 0, "row": 0},
-			{"unit": "slime", "lane": 0, "row": 0},
-			{"unit": "healer", "lane": 1, "row": 1},
-			{"unit": "wizard", "lane": 1, "row": 2},
-			{"unit": "slime", "lane": 2, "row": 0},
-			{"unit": "slime", "lane": 2, "row": 0}
+			{"unit": "slime", "x": 2, "y": 10},
+			{"unit": "slime", "x": 3, "y": 10},
+			{"unit": "healer", "x": 8, "y": 8},
+			{"unit": "wizard", "x": 8, "y": 6},
+			{"unit": "slime", "x": 15, "y": 10},
+			{"unit": "slime", "x": 16, "y": 10}
 		],
 		[
-			{"unit": "assassin", "lane": 0, "row": 0},
-			{"unit": "assassin", "lane": 0, "row": 1},
-			{"unit": "assassin", "lane": 1, "row": 0},
-			{"unit": "guardian", "lane": 2, "row": 0},
-			{"unit": "wizard", "lane": 2, "row": 1},
-			{"unit": "healer", "lane": 2, "row": 2}
+			{"unit": "assassin", "x": 2, "y": 10},
+			{"unit": "assassin", "x": 2, "y": 8},
+			{"unit": "assassin", "x": 8, "y": 10},
+			{"unit": "guardian", "x": 15, "y": 10},
+			{"unit": "wizard", "x": 15, "y": 8},
+			{"unit": "healer", "x": 15, "y": 6}
 		],
 		[
-			{"unit": "guardian", "lane": 0, "row": 0},
-			{"unit": "wizard", "lane": 0, "row": 2},
-			{"unit": "slime", "lane": 1, "row": 0},
-			{"unit": "slime", "lane": 1, "row": 0},
-			{"unit": "slime", "lane": 1, "row": 1},
-			{"unit": "slime", "lane": 1, "row": 1},
-			{"unit": "slime", "lane": 1, "row": 2},
-			{"unit": "wizard", "lane": 2, "row": 2}
+			{"unit": "guardian", "x": 2, "y": 10},
+			{"unit": "wizard", "x": 2, "y": 6},
+			{"unit": "slime", "x": 8, "y": 10},
+			{"unit": "slime", "x": 9, "y": 10},
+			{"unit": "slime", "x": 8, "y": 8},
+			{"unit": "slime", "x": 9, "y": 8},
+			{"unit": "slime", "x": 8, "y": 6},
+			{"unit": "wizard", "x": 15, "y": 6}
 		]
 	]
 }

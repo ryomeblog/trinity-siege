@@ -22,32 +22,19 @@ func _build() -> void:
 	var challenge := flow.mode == &"challenge"
 	var d := U.data()
 
-	var bgc := VsBg.new()
-	add_child(bgc)
+	# 背景は codex の画像（左＝自陣の氷青、右＝敵陣の薔薇朱、境界の細い光）
+	var bgc := U.image(self, "res://assets/ui/bg/bg_vs.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	U.fill(bgc)
-	var gl := U.radial(self, Color(0.37, 0.83, 1.0, 0.42))
-	U.pos_mid(gl, 480 - 700, 54, 1400, 1400)
-	var gr := U.radial(self, Color(1.0, 0.24, 0.37, 0.45))
-	U.pos_mid(gr, 1498 - 700, -54, 1400, 1400)
 
 	# 立ち絵（下端アンカー）
 	var me_path := U.leader_asset(StringName(str(SaveData.d.get("leaderId", "lumia"))), "pose_vs")
 	var mw := U.aspect_w(me_path, 960)
-	var mglow := U.radial(self, Color(0.37, 0.83, 1.0, 0.35))
-	U.pos_bl(mglow, 40 + mw / 2.0 - 380, 60, 760, 900)
 	var me := U.image(self, me_path)
 	U.pos_bl(me, 40, 0, mw, 960)
-	var rglow := U.radial(self, Color(1.0, 0.24, 0.37, 0.5))
-	U.pos_br(rglow, 40 + mw / 2.0 - 380, 60, 760, 900)
 	rival_art = U.image(self, me_path)
 	U.pos_br(rival_art, 40, 0, mw, 960)
 	rival_art.flip_h = true
 	rival_art.modulate = Color(0.78, 0.7, 0.72)
-
-	# 中央の光の線（斜め）
-	var beam := Beam.new()
-	add_child(beam)
-	U.fill(beam)
 
 	var vs := U.label(self, "VS", U.en(), 300, TsColors.LIGHT)
 	U.glow(vs, Color(TsColors.GOLD, 0.6), 30)
@@ -61,9 +48,10 @@ func _build() -> void:
 	vs_shadow.pivot_offset = Vector2(210, 210)
 	vs_shadow.rotation_degrees = -8.0
 
-	var top := U.label(self, U.t("s05.mode_challenge") if challenge else U.t("s05.mode_normal"), U.spaced(TsFonts.body(), 5), 18, Color(TsColors.TEXT, 0.8))
+	var top := U.label(self, U.t("s05.mode_challenge") if challenge else U.t("s05.mode_normal"), TsFonts.body_bold(), 24, TsColors.LIGHT)
 	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	U.pos_tc(top, 0, 36, 800, 30)
+	U.glow(top, Color(0, 0, 0, 0.85), 10)
+	U.pos_tc(top, 0, 32, 800, 36)
 
 	# YOU
 	var you := U.vbox(self, 0)
@@ -89,15 +77,26 @@ func _build() -> void:
 	rival_badge = U.image(rr, "")
 	rival_badge.custom_minimum_size = Vector2(40, 40)
 
-	# 相手のデッキ（公開）
-	var rd := U.vbox(self, 12)
-	U.pos_br(rd, 72, 210, 780, 230)
-	var rh := U.hbox(rd, 14)
-	rh.alignment = BoxContainer.ALIGNMENT_END
-	U.label(rh, "RIVAL DECK", U.spaced(U.en(500), 5), 24, TsColors.ENEMY_SOFT)
-	U.label(rh, U.t("s05.deck_note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.8))
-	deck_row = U.hbox(rd, 12)
-	deck_row.custom_minimum_size = Vector2(780, 180)
+	# 敵の編成（公開）：独立した暗い帯
+	var band_pc := PanelContainer.new()
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.04, 0.03, 0.06, 0.88)
+	bsb.border_color = TsColors.ENEMY_SOFT
+	bsb.border_width_top = 3
+	bsb.content_margin_left = 24
+	bsb.content_margin_right = 24
+	bsb.content_margin_top = 14
+	bsb.content_margin_bottom = 16
+	band_pc.add_theme_stylebox_override("panel", bsb)
+	add_child(band_pc)
+	U.pos_br(band_pc, 0, 196, 900, 290)
+	var rd := U.vbox(band_pc, 10)
+	var rh := U.hbox(rd, 16)
+	U.label(rh, U.t("s05.enemy_deck"), TsFonts.body_bold(), 24, TsColors.ENEMY_SOFT)
+	var note := U.label(rh, U.t("s05.deck_note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.85))
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	deck_row = U.hbox(rd, 14)
+	deck_row.custom_minimum_size = Vector2(0, 200)
 
 	# ボタン
 	btn_quit = U.slab_row(self, &"dark", "", U.t("s05.quit"), 46, 20)
@@ -140,10 +139,9 @@ func _refresh() -> void:
 	for c in deck_row.get_children():
 		c.queue_free()
 	for uid: StringName in opp.deck:
-		var cv := CardView.new()
+		var cv := GameCard.new()
 		cv.compact = true
-		cv.custom_minimum_size = Vector2(146, 180)
-		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cv.custom_minimum_size = Vector2(151, 200)
 		deck_row.add_child(cv)
 		cv.bind(uid, &"normal")
 		cv.focus_mode = Control.FOCUS_NONE
@@ -175,42 +173,3 @@ func _cancel() -> void:
 	else:
 		App.match_state.erase("flow")
 		App.home()
-
-
-## 左右分割の背景（自分：青、相手：赤）＋斜めの細線。
-class VsBg extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		draw_rect(Rect2(Vector2.ZERO, size), TsColors.INK)
-		var a := Color("#0A2340")
-		var b := Color("#060C18")
-		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.62, 0), Vector2(w * 0.40, h), Vector2(0, h)]), PackedColorArray([a, a.lerp(b, 0.5), b, a.lerp(b, 0.5)]))
-		var c := Color("#2A0A16")
-		var e := Color("#0C0509")
-		draw_polygon(PackedVector2Array([Vector2(w * 0.62, 0), Vector2(w, 0), Vector2(w, h), Vector2(w * 0.40, h)]), PackedColorArray([c, c.lerp(e, 0.4), e, c.lerp(e, 0.6)]))
-		var x := -h
-		while x < w + h:
-			draw_line(Vector2(x, h), Vector2(x + h * 0.47, 0), Color(1, 1, 1, 0.035), 4.0)
-			x += 64
-
-
-## 中央の斜めの光の線。
-class Beam extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var top := Vector2(w * 0.565, 0)
-		var bot := Vector2(w * 0.43, h)
-		for i in range(6, 0, -1):
-			draw_line(top, bot, Color(0.91, 0.78, 0.48, 0.06), float(i * 8))
-		draw_line(top, bot, Color("#FFF1C9"), 10.0, true)
-		draw_line(top, bot, Color.WHITE, 4.0, true)

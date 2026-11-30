@@ -10,6 +10,7 @@ var btn_retry: SlabButton
 var rows: Array[Button] = []
 var rounds_box: VBoxContainer
 var score_box: VBoxContainer
+var end_box: VBoxContainer
 var status_label: Label
 var record: Dictionary = {}
 
@@ -22,75 +23,71 @@ func _build() -> void:
 	AudioBus.play_bgm(&"bgm_victory" if fr == 0 else &"bgm_defeat")
 	var challenge := flow != null and flow.mode == &"challenge"
 
-	var bgc := U.RaysBg.new()
-	bgc.center = Vector2(0.5, 0.4)
-	bgc.ray_deg = 4.0
-	bgc.period_deg = 14.0
-	bgc.ray_color = Color(1.0, 0.945, 0.79, 0.09 if fr == 0 else 0.05)
-	bgc.top_color = Color("#141A2C")
-	bgc.bottom_color = TsColors.INK
-	add_child(bgc)
+	# 背景は codex の画像（勝利＝金箔の斜面、敗北＝青灰の布、引分＝象牙と紺）
+	var bgc := U.image(self, "res://assets/ui/bg/bg_final_%s.jpg" % kind, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	U.fill(bgc)
-	var g1 := U.radial(self, Color(1.0, 0.886, 0.59, 0.45 if fr == 0 else 0.18))
-	U.pos_tc(g1, 0, 432 - 450, 800 * 1.6, 900 * 1.6)
-	g1.offset_top = 432 - 720
-	g1.offset_bottom = 432 + 720
-	var g2 := U.radial(self, Color(TsColors.GOLD, 0.25))
-	U.pos_bc(g2, 0, -250, 2800, 1000)
 
-	var mcirc := MagicCircle.new()
-	mcirc.tint = Color(1, 1, 1, 0.6)
-	add_child(mcirc)
-	U.pos_tc(mcirc, 0, -40, 800, 800)
-
+	# 立ち絵（中央やや右・下端）
 	var pose_path := U.leader_asset(mc.leader_id if mc else &"lumia", "pose_victory" if fr == 0 else "pose_vs")
-	var pw := U.aspect_w(pose_path, 720)
+	var pw := U.aspect_w(pose_path, 820)
 	var pose := U.image(self, pose_path)
-	U.pos_tc(pose, 600 + pw / 2.0 - 960, 40, pw, 720)
+	U.pos_bc(pose, 120, 0, pw, 820)
 	U.fade_bottom(pose, 0.7)
 	if fr != 0:
-		pose.modulate = Color(0.55, 0.55, 0.62)
+		pose.modulate = Color(0.6, 0.6, 0.68)
 
-	var title := U.label(self, U.t("s09.%s" % kind), U.spaced(U.serif(), 15), 190, Color("#FFF6DC") if fr == 0 else Color(0.8, 0.82, 0.9))
-	U.glow(title, Color(1.0, 0.886, 0.59, 0.7 if fr == 0 else 0.2), 30)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	U.pos_tc(title, 0, 630, 1920, 240)
-	var tjp := U.label(self, U.t("s09.%s_jp" % kind), U.spaced(TsFonts.jp_display(), 18), 30, Color("#FFE7A8"))
-	tjp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	U.pos_tc(tjp, 0, 846, 800, 44)
-
-	# スコア・RP（左上）
-	score_box = U.vbox(self, 0)
-	U.pos_tl(score_box, 96, 120, 700, 400)
+	# 左の列：勝敗 → スコアと RP → 終了理由（上から読む順）
+	var col := U.vbox(self, 6)
+	U.pos_tl(col, 96, 64, 820, 900)
+	var title := U.label(col, U.t("s09.%s" % kind), U.spaced(U.serif(), 12), 150, Color("#FFF6DC") if fr == 0 else Color(0.86, 0.88, 0.95))
+	U.glow(title, Color(0, 0, 0, 0.75), 18)
+	U.label(col, U.t("s09.%s_jp" % kind), U.spaced(TsFonts.jp_display(), 18), 30, Color("#FFE7A8") if fr == 0 else TsColors.TEXT)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 26)
+	col.add_child(gap)
+	score_box = U.vbox(col, 0)
 	U.lbl(score_box, "FINAL SCORE")
 	var sr := U.hbox(score_box, 0)
-	U.label(sr, str(mc.wins[0] if mc else 0), U.en(), 150, TsColors.ALLY)
-	var dash := U.label(sr, " — ", U.en(), 90, Color(TsColors.TEXT, 0.4))
+	U.label(sr, str(mc.wins[0] if mc else 0), U.en(), 120, TsColors.ALLY)
+	var dash := U.label(sr, " — ", U.en(), 72, Color(TsColors.TEXT, 0.4))
 	dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	U.label(sr, str(mc.wins[1] if mc else 0), U.en(), 150, TsColors.ENEMY_SOFT)
-	U.label(score_box, U.t("s09.vs", [mc.opponent_name if mc else ""]), TsFonts.body(), 20)
+	U.label(sr, str(mc.wins[1] if mc else 0), U.en(), 120, TsColors.ENEMY_SOFT)
+	var vsl := U.label(sr, "   " + U.t("s09.vs", [mc.opponent_name if mc else ""]), TsFonts.body_bold(), 22)
+	vsl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# RP の行は finish() 後に score_box へ足す
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(0, 10)
+	col.add_child(gap2)
+	end_box = U.vbox(col, 2)
+	U.lbl(end_box, "END")
+	var er := U.label(end_box, _end_reason(mc, challenge), TsFonts.body_bold(), 24)
+	er.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	er.custom_minimum_size = Vector2(700, 0)
 
-	# ROUNDS（右上）
-	rounds_box = U.vbox(self, 8)
-	U.pos_tr(rounds_box, 96, 120, 560, 420)
+	# 右：ラウンド別（実施したラウンドだけ行にする。未実施はまとめて 1 行の注記）
+	var rp := TsKit.frame_panel(40)
+	add_child(rp)
+	U.pos_tr(rp, 72, 64, 640, 520)
+	rounds_box = VBoxContainer.new()
+	rounds_box.add_theme_constant_override("separation", 8)
+	rp.add_child(rounds_box)
 	U.lbl(rounds_box, "ROUNDS")
-	for i in 5:
+	var played := mc.rounds.size() if mc else 0
+	for i in played:
 		var b := RoundRow.new()
-		b.custom_minimum_size = Vector2(560, 60)
+		b.custom_minimum_size = Vector2(540, 60)
 		rounds_box.add_child(b)
 		b.index = i + 1
-		if mc and i < mc.rounds.size():
-			var rd: Dictionary = mc.rounds[i]
-			b.result = str(rd["result"])
-			b.reason = _reason_text(rd)
-			b.replay_text = U.t("s08.replay")
-			b.pressed.connect(_replay.bind(i + 1))
-			rows.append(b)
-		else:
-			b.result = ""
-			b.reason = U.t("s09.not_played_challenge") if challenge else U.t("s09.not_played")
-			b.focus_mode = Control.FOCUS_NONE
-			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rd: Dictionary = mc.rounds[i]
+		b.result = str(rd["result"])
+		b.reason = _reason_text(rd)
+		b.replay_text = U.t("s08.replay")
+		b.pressed.connect(_replay.bind(i + 1))
+		rows.append(b)
+	if played < 5:
+		var np := U.label(rounds_box, U.t("s09.not_played_range", [played + 1, 5]) if played < 4 else U.t("s09.not_played_one", [5]), TsFonts.body(), 18, Color(TsColors.TEXT, 0.6))
+		np.custom_minimum_size = Vector2(0, 40)
+		np.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 	# 送信状態（チャレンジ）・注記（左下）
 	status_label = U.label(self, "", TsFonts.body(), 18, Color(TsColors.TEXT, 0.75))
@@ -103,10 +100,10 @@ func _build() -> void:
 
 	# ボタン（下端・中央）
 	btn_home = U.slab_row(self, &"dark", "", U.t("s09.home"), 46, 20)
-	U.pos_bc(btn_home, -230, 56, 280, 96)
+	U.pos_br(btn_home, 72 + 440 + 18, 56, 280, 96)
 	btn_home.pressed.connect(func() -> void: App.home())
 	btn_next = U.slab_row(self, &"gold", "CHALLENGE" if challenge else "NEXT BATTLE", "", 42, 20)
-	U.pos_bc(btn_next, 150, 56, 440, 96)
+	U.pos_br(btn_next, 72, 56, 440, 96)
 	btn_next.pressed.connect(_next)
 
 	U.chain_h([btn_retry, btn_home, btn_next])
@@ -177,6 +174,26 @@ func _retry_submit() -> void:
 	btn_retry.disabled = false
 	record["challengeSubmit"] = sres
 	_show_submit(sres)
+
+
+## 試合の終了理由（試合データから。通常の 3 勝先取・5 ラウンド終了・降参・チャレンジ）。
+func _end_reason(mc: MatchController, challenge: bool) -> String:
+	if mc == null:
+		return ""
+	var played := mc.rounds.size()
+	if challenge:
+		return U.t("s09.end.challenge", [mc.wins[0], mc.wins[1]])
+	var loses := 0
+	for rd: Dictionary in mc.rounds:
+		if str(rd.get("result", "")) == "lose":
+			loses += 1
+	if mc.wins[1] > loses:
+		return U.t("s09.end.surrender", [played])
+	if mc.wins[0] >= 3 or mc.wins[1] >= 3:
+		return U.t("s09.end.three_wins", [played, U.t("s09.end.you") if mc.wins[0] >= 3 else U.t("s09.end.rival")])
+	if mc.wins[0] == mc.wins[1]:
+		return U.t("s09.end.five_draw")
+	return U.t("s09.end.five")
 
 
 func _reason_text(rd: Dictionary) -> String:
