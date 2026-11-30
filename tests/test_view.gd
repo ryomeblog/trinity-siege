@@ -98,6 +98,22 @@ func test_view_smoke() -> void:
 				bad2 += 1
 	t.check(bad2 == 0, "seek(%d) hp matches ReplayModel (mismatch %d)" % [half, bad2])
 	t.check(view.current_tick() == half, "seek sets tick")
+	# 最後の攻撃役が塔に倒され、サドンデスに切り替わるケース。
+	var lone := BattleInput.make(17, 1, [Placement.make(&"archer", 1, 10)], [])
+	var sim := BattleSimulator.new(data)
+	sim.setup(lone)
+	var last := sim.run()
+	view.play(last, lone)
+	var sudden_tick := sim.sudden_start
+	t.check(sudden_tick > 0, "last attacker falls before sudden death")
+	if sudden_tick > 0:
+		view.seek(sudden_tick - 1)
+		var archer: UnitView = view._units["A1"]
+		t.check(archer.visible and archer.alive, "last attacker visible before tower hit")
+		view.advance(0.051)
+		t.check(view.is_sudden() and not archer.visible and not archer.alive, "last attacker gone at sudden death")
+		view.seek(sudden_tick + BattleSimulator.SD_INTERVAL)
+		t.check(not archer.visible, "last attacker hidden during tower HP drain in replay")
 	# 配置マスの当たり判定：マスの中心を投影した点はそのマスを返す（ツリー内のときだけ。カメラの投影が要る）
 	if not view.is_inside_tree():
 		view.free()

@@ -426,6 +426,8 @@ func seek(tick: int) -> void:
 		_cursor += 1
 	_pre_cursor = _cursor
 	_pre_done.clear()
+	if _sudden:
+		_hide_units_for_sudden()
 	overlay.reset()
 	overlay.set_sudden(_sudden, false)
 	arena.set_sudden(_sudden, true)
@@ -886,6 +888,7 @@ func _apply(e: BattleEvent, silent: bool) -> void:
 						_slow = SLOW_TIME
 		&"sudden":
 			_sudden = true
+			_hide_units_for_sudden()
 			overlay.set_sudden(true, not silent)
 			arena.set_sudden(true, silent)
 			sudden_started.emit()
@@ -924,6 +927,15 @@ func _on_atk(e: BattleEvent, silent: bool) -> void:
 	var u: UnitView = _units[e.s]
 	if u.unit_id in [&"guardian", &"assassin", &"slime"] and e.sk != 1:
 		_se(VfxLibrary.MELEE_SE.get(u.unit_id, &"sw_knight_attack"))
+
+
+func _hide_units_for_sudden() -> void:
+	# 時間切れで攻撃役が生存している場合は、停止時の戦場を表示する。
+	for unit: UnitView in _units.values():
+		if unit.alive and unit.def.can_attack():
+			return
+	for unit: UnitView in _units.values():
+		unit.hide()
 
 
 func _on_hit(e: BattleEvent, silent: bool) -> void:
