@@ -12,7 +12,7 @@ const TABS: Array[StringName] = [&"normal", &"challenge", &"challenger", &"title
 const BOARD_W := 1180.0
 const BOARD_H := 660.0
 const MARKER := preload("res://assets/ui/icons/marker_destroyed.png")
-const STAT_KEYS := ["hand_1", "hand_2", "hand_3", "hand_4"]
+const STAT_KEYS := ["hand_1", "hand_2", "hand_3", "hand_4", "hand_5"]
 
 var live: LiveStats
 var _stats_tab: LiveStatsPanel.TabStrip
@@ -297,9 +297,9 @@ func _build_right() -> void:
 	frame.add_child(_log_panel)
 	_log = TsKit.label("", TsFonts.body(), 18)
 	_log_panel.add_child(_log)
-	# ライブ集計（盤面の左右。S07 と同じ部品の細い版）。タブはクリックか 1〜4 キー
+	# ライブ集計（盤面の左右。S07 と同じ部品の細い版）。タブはクリックか 1〜5 キー
 	_stats_tab = LiveStatsPanel.TabStrip.new()
-	_stats_tab.btn_w = 64.0
+	_stats_tab.btn_w = 51.0
 	_stats_tab.position = Vector2(BOARD_W - 290, 10)
 	frame.add_child(_stats_tab)
 	_stats_tab.tab_changed.connect(func(tb: String) -> void:

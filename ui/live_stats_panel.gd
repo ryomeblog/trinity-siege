@@ -5,12 +5,12 @@ extends Control
 ## 全滅した組は灰色にして、顔に骸骨（codex 製 assets/ui/icons/state_dead_skull.png）と退場時刻（戦闘の経過時間）。
 ## 行は値の降順（同値は配置順）。並び替えと値の変化は控えめに動かす。
 
-const TABS := ["dps", "taken", "kills", "heal"]
+const TABS := ["hp", "dps", "taken", "kills", "heal"]
 const SKULL_PATH := "res://assets/ui/icons/state_dead_skull.png"
 
 var side: int = 0
 var live: LiveStats
-var tab: String = "dps"
+var tab: String = TABS[0]
 var row_h: float = 50.0
 var compact: bool = false        # S12 の盤面内（細い）
 var _rows: Dictionary = {}       # group -> Row
@@ -37,6 +37,8 @@ static func tab_text(t: String) -> String:
 
 
 static func value_text(r: Dictionary, t: String) -> String:
+	if t == "hp":
+		return "%d/%d" % [r["hp"], r["max_hp"]]
 	if t == "dps":
 		return "%.1f" % float(r["dps"])
 	var v := int(r[t])
@@ -52,14 +54,15 @@ func refresh(delta: float = 0.0) -> void:
 	if live == null:
 		return
 	_title.text = BattleView.txt("s07.stats_title_%d" % side, [tab_text(tab)])
-	var rows: Array = live.rows(side)
-	var order := rows.duplicate()
-	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var va := float(a[tab])
-		var vb := float(b[tab])
-		if va != vb:
-			return va > vb
-		return int(a["group"]) < int(b["group"]))
+	var order := live.rows(side)
+	# HPは配置順を保ち、被弾や回復のたびに追っている行が移動するのを防ぐ。
+	if tab != "hp":
+		order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var va := float(a[tab])
+			var vb := float(b[tab])
+			if va != vb:
+				return va > vb
+			return int(a["group"]) < int(b["group"]))
 	var y := 0.0
 	for r: Dictionary in order:
 		var g: int = r["group"]
@@ -96,7 +99,7 @@ class Row extends Control:
 	var name_text := ""
 	var target_y := 0.0
 	var _r: Dictionary = {}
-	var _tab := "dps"
+	var _tab: String = LiveStatsPanel.TABS[0]
 	var _val := ""
 	var _pulse := 0.0
 	var _hp_shown := -1.0
@@ -151,7 +154,10 @@ class Row extends Control:
 		var f := TsFonts.body_bold()
 		var fe := TsFonts.en()
 		var nx := fr.end.x + 10.0
-		var vw := 64.0 if compact else 84.0
+		var vs := 20 if compact else 24
+		var vsz := int(vs * (1.0 + 0.18 * _pulse))
+		var tw := fe.get_string_size(_val, HORIZONTAL_ALIGNMENT_LEFT, -1, vsz).x
+		var vw := maxf(64.0 if compact else 84.0, tw + 8.0)
 		var nm := name_text + (("×%d" % int(_r["count"])) if int(_r["count"]) > 1 else "")
 		var ns := 16 if compact else 18
 		draw_string(f, Vector2(nx, h * 0.46), nm, HORIZONTAL_ALIGNMENT_LEFT, w - nx - vw - 40, ns, Color(TsColors.TEXT, a))
@@ -167,10 +173,6 @@ class Row extends Control:
 			var hc := TsColors.HEAL if _hp_shown > 0.5 else (TsColors.GOLD if _hp_shown > 0.25 else TsColors.ENEMY)
 			draw_rect(Rect2(nx, by, bw * clampf(_hp_shown, 0.0, 1.0), 7), hc)
 		# 値（右）／全滅なら退場時刻
-		var vs := 20 if compact else 24
-		var sc := 1.0 + 0.18 * _pulse
-		var vsz := int(vs * sc)
-		var tw := fe.get_string_size(_val, HORIZONTAL_ALIGNMENT_LEFT, -1, vsz).x
 		draw_string(fe, Vector2(w - 8 - tw, h * 0.5 + vsz * 0.36 - (6.0 if dead else 0.0)), _val, HORIZONTAL_ALIGNMENT_LEFT, -1, vsz, Color(TsColors.LIGHT if _pulse > 0.05 else TsColors.TEXT, a))
 		if dead:
 			var et := BattleView.txt("s07.exit_at", [LiveStatsPanel.clock(int(_r["death"]))])
@@ -222,17 +224,17 @@ class ExitFeed extends Control:
 			draw_string(f, Vector2(42, y + lh * 0.5 + 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(col, a))
 
 
-## タブ（DPS／被ダメージ／撃破／回復）。クリックで切替。
+## タブ（HP／DPS／被ダメージ／撃破／回復）。クリックで切替。
 class TabStrip extends HBoxContainer:
 	signal tab_changed(t: String)
-	var current := "dps"
-	var btn_w := 96.0
+	var current: String = LiveStatsPanel.TABS[0]
+	var btn_w := 78.0
 	var _btns: Dictionary = {}
 
 	func _ready() -> void:
 		add_theme_constant_override("separation", 6)
 		for t: String in LiveStatsPanel.TABS:
-			var b := TsKit.sq_button(LiveStatsPanel.tab_text(t), btn_w, 40 if btn_w >= 90 else 34, 18 if btn_w >= 90 else 16)
+			var b := TsKit.sq_button(LiveStatsPanel.tab_text(t), btn_w, 40 if btn_w >= 75 else 34, 18 if btn_w >= 75 else 16)
 			b.focus_mode = Control.FOCUS_NONE
 			b.pressed.connect(func() -> void: select(t, true))
 			add_child(b)
