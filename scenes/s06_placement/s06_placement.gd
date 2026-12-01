@@ -461,8 +461,9 @@ func _build_cost() -> void:
 	crow.add_child(_cost_of)
 	cbox.add_child(crow)
 	_gems = Control.new()
-	_gems.custom_minimum_size = Vector2(300, 30)
+	_gems.custom_minimum_size = Vector2(0, 30)
 	_gems.draw.connect(_draw_gems)
+	_gems.resized.connect(_gems.queue_redraw)
 	cbox.add_child(_gems)
 	_cost_box = pc
 	pc.visible = not _training()   # トレーニングはコスト制限なし
@@ -499,8 +500,10 @@ func _draw_gems() -> void:
 	var budget := controller.budget()
 	var used := data.placement_cost(placements)
 	var per_row := 15
-	var gw := 20.0
 	var gap := 3.0
+	# 枠の内側の幅に収まる大きさにして、左右の余白が同じになるよう中央に置く
+	var gw := minf(20.0, floorf((_gems.size.x - gap * (per_row - 1)) / per_row))
+	var x0 := floorf((_gems.size.x - (per_row * gw + (per_row - 1) * gap)) / 2.0)
 	var gh := gw * float(GameCard.GEM.get_height()) / GameCard.GEM.get_width()
 	var rows := int(ceil(budget / float(per_row)))
 	_gems.custom_minimum_size.y = rows * (gh + gap)
@@ -510,7 +513,7 @@ func _draw_gems() -> void:
 		pending = u.cost if u else 0
 	var rem := budget - used
 	for i in budget:
-		var r := Rect2((i % per_row) * (gw + gap), (i / per_row) * (gh + gap), gw, gh)
+		var r := Rect2(x0 + (i % per_row) * (gw + gap), (i / per_row) * (gh + gap), gw, gh)
 		if i < rem - pending:
 			_gems.draw_texture_rect(GameCard.GEM, r, false)
 		elif i < rem:
