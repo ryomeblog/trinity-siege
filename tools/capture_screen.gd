@@ -46,6 +46,17 @@ func _initialize() -> void:
 	var save: Node = root.get_node("SaveData")
 	save.path = "user://capture_screen.json"
 	var app: Node = root.get_node("App")
+	if setup == "normal_round2":
+		# 1 ラウンド目を済ませた状態（S06 の LAST ROUND 確認用。相手は全ユニットを並べる）
+		var flow2: MatchFlow = MatchFlow.start_normal()
+		var opp: Array = []
+		var ids := ["guardian", "healer", "wizard", "archer", "assassin", "slime"]
+		for k in ids.size():
+			opp.append({"unit": ids[k], "x": 1 + (k % 3) * 6, "y": 7 + (k / 3) * 3})
+		flow2.controller.set_opponent_round(1, opp)
+		var mine: Array = []
+		var res2: BattleResult = flow2.compute_round(mine)
+		await flow2.commit(mine, res2)
 	if setup == "normal_match":
 		var flow: MatchFlow = MatchFlow.start_normal()
 		if screen in ["s07", "s08", "s09"]:

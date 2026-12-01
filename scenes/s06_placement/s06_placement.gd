@@ -1295,6 +1295,30 @@ class GridOverlay extends Control:
 class MiniMap extends Control:
 	var screen: Node
 	var placements: Array = []
+	var _faces: Array[Control] = []
+
+	func _ready() -> void:
+		# 顔は丸い顔アイコン（TsKit.face）を子として重ねる（_draw でテクスチャを描くと白く抜ける）
+		for p: Placement in placements:
+			var f := TsKit.face(p.unit_id, 20)
+			add_child(f)
+			_faces.append(f)
+		resized.connect(_place_faces)
+		_place_faces()
+
+	func _place_faces() -> void:
+		var cs := minf(size.x / BattleGeometry.CELL_COLS, size.y / BattleGeometry.CELL_ROWS)
+		var off := Vector2((size.x - cs * BattleGeometry.CELL_COLS) / 2.0, 0)
+		for i in _faces.size():
+			var p: Placement = placements[i]
+			var u := GameDataProvider.data.unit(p.unit_id)
+			var fw: int = u.footprint_w if u else 1
+			var fh: int = u.footprint_h if u else 1
+			var c := off + Vector2((p.cx + fw * 0.5) * cs, (p.cy + fh * 0.5) * cs)
+			var d := cs * 1.5
+			_faces[i].custom_minimum_size = Vector2(d, d)
+			_faces[i].position = c - Vector2(d, d) / 2.0
+			_faces[i].size = Vector2(d, d)
 
 	func _draw() -> void:
 		var cols := BattleGeometry.CELL_COLS
@@ -1317,8 +1341,4 @@ class MiniMap extends Control:
 			var fh: int = u.footprint_h if u else 1
 			draw_rect(Rect2(off + Vector2(p.cx * cs, p.cy * cs), Vector2(fw * cs, fh * cs)).grow(-1), Color(TsColors.ENEMY, 0.45))
 			var c := off + Vector2((p.cx + fw * 0.5) * cs, (p.cy + fh * 0.5) * cs)
-			var face: Texture2D = load(TsKit.face_path(p.unit_id)) if ResourceLoader.exists(TsKit.face_path(p.unit_id)) else null
-			var fr := Rect2(c - Vector2(cs, cs) * 0.8, Vector2(cs, cs) * 1.6)
 			draw_circle(c, cs * 0.85, TsColors.ENEMY)
-			if face:
-				draw_texture_rect(face, fr, false)
