@@ -74,7 +74,7 @@ func _build() -> void:
 	var yb := U.image(yr, U.rank_tex_path(band))
 	yb.custom_minimum_size = Vector2(40, 40)
 	yb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ylab := U.label(yr, "%s %s RP" % [String(band).to_upper(), U.num(SaveData.rp())], U.en(500), 22)
+	var ylab := U.label(yr, "%s　%s RP" % [U.t("rank.%s" % band), U.num(SaveData.rp())], TsFonts.body_bold(), 22)
 	ylab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	yrb.custom_minimum_size = Vector2(yr.get_combined_minimum_size().x, 44)
 	yrb.pressed.connect(func() -> void:
@@ -90,7 +90,7 @@ func _build() -> void:
 	rival_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var rr := U.hbox(rv, 10)
 	rr.alignment = BoxContainer.ALIGNMENT_END
-	rival_band = U.label(rr, "", U.en(500), 22)
+	rival_band = U.label(rr, "", TsFonts.body_bold(), 22)
 	rival_badge = U.image(rr, "")
 	rival_badge.custom_minimum_size = Vector2(40, 40)
 
@@ -130,7 +130,7 @@ func _refresh() -> void:
 		rival_band.text = U.t("s05.champion_label")
 		rival_badge.visible = false
 	else:
-		rival_band.text = U.t("s05.rival_band", [String(opp.band).to_upper()])
+		rival_band.text = U.t("s05.rival_band", [U.t("rank.%s" % opp.band)])
 		rival_badge.texture = U.tex(U.rank_tex_path(opp.band))
 		rival_badge.visible = true
 	_enemy_cards = _fill_row(deck_row, opp.deck, true)

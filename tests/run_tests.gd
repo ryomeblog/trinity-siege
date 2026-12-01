@@ -8,6 +8,7 @@ const TESTS: Array[String] = [
 	"test_csv_valid",
 	"test_data_in_sync",
 	"test_lineups_valid",
+	"test_no_raw_id_labels",
 ]
 
 var _failures: int = 0
@@ -79,6 +80,28 @@ func _load_json(path: String) -> Dictionary:
 
 
 ## 同梱の防衛編成がルール（デッキ5種・使用可能ユニット・各Rのコスト上限・座標の値域）を満たすこと。
+## 画面に内部 ID（beginner など）を大文字にして出していないか。和名は texts の rank.* / unit.* などから引く（CLAUDE.md「表記の統一」）。
+func test_no_raw_id_labels() -> void:
+	var re := RegEx.create_from_string("String[(][^)]*[)][.]to_upper[(][)]")
+	var bad: Array[String] = []
+	for dir in ["res://scenes", "res://ui", "res://view", "res://autoload"]:
+		_scan_raw_ids(dir, re, bad)
+	check(bad.is_empty(), "raw ids shown in upper case (use the Japanese text): %s" % ", ".join(bad))
+
+
+func _scan_raw_ids(dir: String, re: RegEx, bad: Array[String]) -> void:
+	for sub in DirAccess.get_directories_at(dir):
+		_scan_raw_ids(dir + "/" + sub, re, bad)
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".gd"):
+			continue
+		var lines := FileAccess.get_file_as_string(dir + "/" + f).split("
+")
+		for i in lines.size():
+			if re.search(lines[i]) != null:
+				bad.append("%s/%s:%d" % [dir, f, i + 1])
+
+
 func test_lineups_valid() -> void:
 	var costs: Dictionary = {}
 	for u: Dictionary in _load_json("res://data/units.json").get("units", []):

@@ -67,7 +67,7 @@ func _build() -> void:
 	pcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	pcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	U.label(pcol, U.player_name(), TsFonts.body_bold(), 22)
-	U.label(pcol, "%s　%s RP" % [String(band).to_upper(), U.num(SaveData.rp())], U.en(500), 18, TsColors.GOLD)
+	U.label(pcol, "%s　%s RP" % [U.t("rank.%s" % band), U.num(SaveData.rp())], TsFonts.body_bold(), 18, TsColors.GOLD)
 	btn_settings.pressed.connect(func() -> void:
 		AudioBus.play_se(&"ui_confirm")
 		RankLadder.open_modal(self))

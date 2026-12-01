@@ -25,6 +25,7 @@ Godot 4.7 / GDScript / Mobile レンダラー / Jolt Physics。Windows PC 先行
 - シグナルで疎結合に。UI とゲームロジックを分離（ロジックは UI 非依存でテスト可能に）。
 - 戦闘以外の乱数（相手の抽選など）はシード付き `RandomNumberGenerator` を経由。戦闘演算の乱数は `core/fixed` の PRNG のみ。
 - 日本語 UI テキストは直書きせずデータ側に置く。
+- 表記の統一：同じものは全画面で同じ言葉で出す。ランク・ユニット・リーダー・タワーなど和名があるものは内部 ID や英字（`String(id).to_upper()` 等）で出さず、texts の和名（`rank.*`・`unit.*` など）を使う。英字は BATTLE・VS などの装飾見出しだけ。新しい表示を足したら、同じ物を出しているほかの画面（モーダル・S01・S05・S09 など）と表記が合っているか確かめる。`run_tests.gd` の `test_no_raw_id_labels` が ID の大文字表示を検出する。
 
 ## テスト
 ```
