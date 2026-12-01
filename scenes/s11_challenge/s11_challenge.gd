@@ -8,6 +8,8 @@ const PINK := Color("#FFD0D8")
 const PINK_SOFT := Color("#FF8FA2")
 const ROW_H := 58.0
 
+const OFFICIAL_CHAMPION_NAME := "Trinity Siege"   # server/src/validate/rules.ts の INITIAL_CHAMPION_NAME
+
 var data: GameData
 var api: ChallengeApi
 var verifier: ChallengeVerifier
@@ -101,6 +103,7 @@ func _build() -> void:
 	_build_champion()
 	_build_ranking()
 	_build_bottom()
+	_build_my_deck()
 
 	var hb := HintBar.new()
 	add_child(hb)
@@ -158,15 +161,11 @@ func _build_header() -> void:
 	_place(title, 0, 0, 0, 0, 178, 30, 1100, 110)
 	_subtitle = _label(self, _t("s11.subtitle", [""]), _spaced(TsFonts.jp_display(), 7), 18, PINK_SOFT)
 	_place(_subtitle, 0, 0, 0, 0, 182, 112, 1100, 140)
-	# ルールと接続状態を最初に読ませる
-	var rules := _label(self, _t("s11.rules"), TsFonts.body_bold(), 20, TsColors.TEXT)
-	rules.add_theme_constant_override("outline_size", 6)
-	rules.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	_place(rules, 0, 0, 0, 0, 182, 146, 1000, 178)
+	# 接続状態
 	_conn = _label(self, _t("s11.conn.loading"), TsFonts.body_bold(), 20, TsColors.GOLD)
 	_conn.add_theme_constant_override("outline_size", 6)
 	_conn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	_place(_conn, 0, 0, 0, 0, 182, 180, 1000, 212)
+	_place(_conn, 0, 0, 0, 0, 182, 150, 1000, 182)
 
 
 func _build_champion() -> void:
@@ -194,9 +193,6 @@ func _build_champion() -> void:
 	_deck_row = HBoxContainer.new()
 	_deck_row.add_theme_constant_override("separation", 8)
 	_champ_box.add_child(_deck_row)
-	var note := _label(_champ_box, _t("s11.deck_note"), TsFonts.body(), 18, TsColors.TEXT_DIM)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = 440
 	_champ_me = _label(_champ_box, _t("s11.champion_me"), TsFonts.body_bold(), 20, TsColors.SPECIAL)
 	_champ_me.visible = false
 
@@ -224,16 +220,38 @@ func _build_ranking() -> void:
 	v.add_child(head)
 	var ht := _label(head, _t("s11.ranking_title"), _spaced(TsFonts.en(), 7), 26, PINK)
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hs := _label(head, _t("s11.ranking_sub"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.75))
-	hs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_panel_body = VBoxContainer.new()
 	_panel_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_body.add_theme_constant_override("separation", 8)
 	v.add_child(_panel_body)
-	var note := _label(v, _t("s11.ranking_note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.65))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = 820
 	_show_panel_message(_t("s11.loading"), "")
+
+
+## 左下：自分のリーダーとデッキ（この編成で挑む）。
+func _build_my_deck() -> void:
+	var save: Node = _n("SaveData")
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	_place(box, 0, 1, 0, 1, 72, -190, 640, -56)
+	box.alignment = BoxContainer.ALIGNMENT_END
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	box.add_child(head)
+	var hl := _label(head, _t("s11.my_deck"), _spaced(TsFonts.body_bold(), 4), 18, TsColors.ALLY)
+	hl.add_theme_constant_override("outline_size", 6)
+	hl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	var lid := StringName(str(save.d.get("leaderId", "lumia")))
+	var ld := data.leader(lid)
+	var ll := _label(head, _t("s11.leader", [ld.name if ld else String(lid)]), TsFonts.body_bold(), 18)
+	ll.add_theme_constant_override("outline_size", 6)
+	ll.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	for u in save.d.get("deck", []):
+		row.add_child(_face(str(u)))
 
 
 func _build_bottom() -> void:
@@ -292,10 +310,6 @@ func _build_bottom() -> void:
 	_resend_btn.visible = false
 	st.add_child(_resend_btn)
 	_resend_btn.pressed.connect(_on_resend)
-
-	var note := _label(self, _t("s11.note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.6))
-	_place(note, 0, 1, 0, 1, 72, -132, 640, -64)
-	note.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 
 
 func _set_portrait(leader_id: String) -> void:
@@ -405,7 +419,9 @@ func _apply_current(c: Dictionary) -> void:
 	save.save()
 	var champ: Dictionary = c.get("champion", {}) if c.get("champion") is Dictionary else {}
 	_champ_box.visible = true
+	# 初週の公式チャンピオン（サーバーの INITIAL_CHAMPION_NAME）は名前を出さない。プレイヤーのチャンピオンは名前を出す
 	_champ_name.text = str(champ.get("name", ""))
+	_champ_name.visible = _champ_name.text != OFFICIAL_CHAMPION_NAME
 	var lid := str(champ.get("leaderId", "lumia"))
 	var ld := data.leader(StringName(lid))
 	_champ_leader.text = _t("s11.leader", [ld.name if ld else lid])
@@ -850,6 +866,7 @@ func _show_offline(no_url: bool) -> void:
 	_conn.text = _t("s11.conn.offline")
 	_conn.add_theme_color_override("font_color", PINK_SOFT)
 	_champ_name.text = _t("s11.offline")
+	_champ_name.visible = true
 	_champ_leader.text = ""
 	_challengers.text = "—"
 	_defeated.text = "—"

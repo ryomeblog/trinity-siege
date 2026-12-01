@@ -3,14 +3,13 @@ extends RefCounted
 ## 決定論の戦闘シミュレーター（DESIGN §4、IMPLEMENTATION_PLAN §3）。Node・描画に依存しない。
 ## 2026-11-29 改定：マス目の自由配置・橋を渡る自由移動・最寄りの建物を目標（レーンの制限なし）。
 
-const RULES_CODE_VERSION := 4   # 4：交戦中は止まって押されない・射程内の対象を続ける（2026-12-01）
+const RULES_CODE_VERSION := 5   # 5：味方も敵と同じく、止まっている相手を横へよけさせて押して抜ける（2026-12-01）
 const NORMAL_TICKS := 1800
 const SD_INTERVAL := 20
 const SD_DAMAGE := 100
 const MAX_TICKS := 2800
 const MOVE_EVERY := 10
 const HEAL_FOLLOW := 1500
-const ENGAGED_WEIGHT := 4         # 交戦中のユニットの押し合いでの重さ（速度に掛ける）
 const REACH_PAD := 1200          # 半径の最大＋余裕
 
 var data: GameData
@@ -137,8 +136,9 @@ func step() -> bool:
 		for u: UnitState in units:
 			if u.alive:
 				_act_unit(u)
-		# 押し合いは 2 回解く（橋の上など 3 体以上が詰まる場所で、めり込みを半径の和の半分未満に保つ）
-		_separate()
+		# 押し合い。めり込みが半径の和の半分を超える詰まり（橋の上の群れなど）があった Tick だけもう 1 回解く
+		if _separate() > 50:
+			_separate()
 		if not demo or demo_towers:
 			for t: TowerState in towers:
 				if t.alive:
@@ -420,7 +420,6 @@ func _separate() -> int:
 	var ys := PackedInt64Array()
 	var rs := PackedInt64Array()
 	var ws := PackedInt64Array()
-	var eg := PackedByteArray()
 	var vx := PackedInt64Array()   # この Tick の移動（押し合いの前）
 	var vy := PackedInt64Array()
 	var sd := PackedInt64Array()
@@ -429,7 +428,6 @@ func _separate() -> int:
 	ys.resize(n)
 	rs.resize(n)
 	ws.resize(n)
-	eg.resize(n)
 	vx.resize(n)
 	vy.resize(n)
 	sd.resize(n)
@@ -440,7 +438,6 @@ func _separate() -> int:
 		ys[i] = u.y
 		rs[i] = u.def.radius
 		ws[i] = maxi(1, u.def.speed)
-		eg[i] = 1 if u.engaged else 0
 		vx[i] = u.x - u.sx
 		vy[i] = u.y - u.sy
 		sd[i] = u.side
@@ -485,13 +482,6 @@ func _separate() -> int:
 				d = 1000
 			var sa: int = ws[i]
 			var sb: int = ws[j]
-			# 交戦中（攻撃・回復中）のユニットは味方に押されにくい（ENGAGED_WEIGHT 倍の重さ。後ろの味方に前へ押し出されない）。
-			# 敵とは通常の速度の比で押し合う（ナイトは立ちはだかる敵を押して進む）
-			if sd[i] == sd[j]:
-				if eg[i] == 1:
-					sa *= ENGAGED_WEIGHT
-				if eg[j] == 1:
-					sb *= ENGAGED_WEIGHT
 			# 1 回で詰まりを解ききれるよう 25% 多めに押す（過緩和）
 			var push: int = overlap * 5 / 4
 			var pa: int = push * sb / (sa + sb)
@@ -500,36 +490,39 @@ func _separate() -> int:
 			var ay2: int = dy * pa / d
 			var bx2: int = -dx * pb / d
 			var by2: int = -dy * pb / d
-			if sd[i] != sd[j]:
-				# 敵どうし（ルール 4）：正面からぶつかり合うときだけ速度の比で押し合う。
-				# 片方だけが動いている（相手は攻撃中などで止まっている）なら、動いている側は押し戻されず、
-				# 進む向きの横へ互いによけて（半分ずつ）抜ける。両方動いていて向きが違うなら、互いに後ろへは押さない
-				var ma := vx[i] != 0 or vy[i] != 0
-				var mb := vx[j] != 0 or vy[j] != 0
-				if ma != mb:
-					var m: int = i if ma else j
-					var o: int = j if ma else i
-					var lat := _side_push(vx[m], vy[m], xs[o] - xs[m], ys[o] - ys[m], xs[o], push)
-					# 横へのよけは半分ずつ（止まっている側だけを押すと、群れが橋の縁に押し込まれて詰まる）
-					var hx: int = lat.x / 2
-					var hy: int = lat.y / 2
-					if ma:
-						ax2 = -hx
-						ay2 = -hy
-						bx2 = lat.x - hx
-						by2 = lat.y - hy
-					else:
-						bx2 = -hx
-						by2 = -hy
-						ax2 = lat.x - hx
-						ay2 = lat.y - hy
-				elif ma and not _head_on(vx[i], vy[i], vx[j], vy[j]):
-					var na := _no_back(ax2, ay2, vx[i], vy[i])
-					var nb := _no_back(bx2, by2, vx[j], vy[j])
-					ax2 = na.x
-					ay2 = na.y
-					bx2 = nb.x
-					by2 = nb.y
+			# 片方だけが動いている（相手は攻撃中などで止まっている）なら、敵・味方とも（ルール 5）動いている側は押し戻されず、
+			# 進む向きの横へ互いによけて（半分ずつ）抜ける（攻撃中の味方も押して通れる。前へは押し出さない）。
+			# 敵どうしで両方動いているときは、正面からぶつかり合うときだけ速度の比で押し合い、向きが違うなら互いに後ろへは押さない。
+			# 味方どうしで両方動いているときは速度の比で押し合う
+			var ma := vx[i] != 0 or vy[i] != 0
+			var mb := vx[j] != 0 or vy[j] != 0
+			if sd[i] == sd[j]:
+				# 味方（ルール 5）：攻撃中で止まっていても重くしない。速度の比で押し合う（遅い重いユニットが攻撃中の味方を押しのけて進む）
+				pass
+			elif ma != mb:
+				var m: int = i if ma else j
+				var o: int = j if ma else i
+				var lat := _side_push(vx[m], vy[m], xs[o] - xs[m], ys[o] - ys[m], xs[o], push)
+				# 横へのよけは半分ずつ（止まっている側だけを押すと、群れが橋の縁に押し込まれて詰まる）
+				var hx: int = lat.x / 2
+				var hy: int = lat.y / 2
+				if ma:
+					ax2 = -hx
+					ay2 = -hy
+					bx2 = lat.x - hx
+					by2 = lat.y - hy
+				else:
+					bx2 = -hx
+					by2 = -hy
+					ax2 = lat.x - hx
+					ay2 = lat.y - hy
+			elif ma and sd[i] != sd[j] and not _head_on(vx[i], vy[i], vx[j], vy[j]):
+				var na := _no_back(ax2, ay2, vx[i], vy[i])
+				var nb := _no_back(bx2, by2, vx[j], vy[j])
+				ax2 = na.x
+				ay2 = na.y
+				bx2 = nb.x
+				by2 = nb.y
 			disp[i * 2] += ax2
 			disp[i * 2 + 1] += ay2
 			disp[j * 2] += bx2

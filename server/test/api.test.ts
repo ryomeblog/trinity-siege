@@ -65,7 +65,7 @@ describe("attempts (§4.3–§4.5)", () => {
     const c = await api("/v1/challenge/current", { token: p.token });
     expect(c.status).toBe(200);
     expect(c.json.weekId).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(c.json.rulesVersion).toMatch(/^4-[0-9a-f]{16}$/);
+    expect(c.json.rulesVersion).toMatch(/^5-[0-9a-f]{16}$/);
     expect(c.json.champion.name).toBe("Trinity Siege");
     expect(c.json.champion.deck).toEqual(["guardian", "healer", "wizard", "assassin", "slime"]);
     expect(c.json.champion.isMe).toBe(false);

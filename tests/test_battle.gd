@@ -94,7 +94,7 @@ func test_battle_push() -> void:
 					if d < lim:
 						worst = maxi(worst, (lim - d) * 100 / lim)
 	# 1 Tick に 1 回の押し離しなので完全には離れない。橋の縁や岸で押し返せない詰まりでも、半径の和の 75% 以上はめり込まない
-	# （ルール 4 から交戦中のユニットは味方に押されにくく、止まった敵は横へよけて抜けるため、橋の上の群れが少し詰まる。最悪 70%）
+	# （ルール 4 から交戦中は止まり、止まった相手は横へよけて抜けるため、橋の上の群れが少し詰まる）
 	t.check(worst < 75, "T-BATTLE-2 units never sink more than 75%% into each other (worst %d%%)" % worst)
 	# 速さの違う 2 体を同じ点に置く → 遅い方が大きく動く
 	var sim2 := BattleSimulator.new(data)
@@ -107,14 +107,6 @@ func test_battle_push() -> void:
 	asn.sx = 100
 	sim2._separate()
 	t.check(absi(kn.x) > absi(asn.x - 100), "T-BATTLE-2 the faster unit pushes the slower one more (knight moved %d, assassin %d)" % [absi(kn.x), absi(asn.x - 100)])
-	# 交戦中（攻撃・回復中）のユニットは押されにくい：同じ配置で騎士を交戦中にすると、動くのはアサシン側
-	for u: UnitState in [kn, asn]:
-		u.x = 0; u.y = 9000; u.sx = 0; u.sy = 9000
-	asn.x = 100
-	asn.sx = 100
-	kn.engaged = true
-	sim2._separate()
-	t.check(absi(kn.x) < absi(asn.x - 100), "T-BATTLE-2 an engaged unit is pushed less (knight moved %d, assassin %d)" % [absi(kn.x), absi(asn.x - 100)])
 
 
 ## 攻撃中で止まっている敵には、動いている側が横へよけて押し抜ける（ナイトが立ちはだかるアーチャーを抜ける）。
@@ -129,6 +121,19 @@ func test_battle_push_through() -> void:
 		if passed < 0 and kn.y > ar.y:
 			passed = sim.tick
 	t.check(passed > 0, "T-BATTLE-4 the knight pushes past an archer that stands and shoots (passed at t%d)" % passed)
+	# 味方も同じ（ルール 5）：前で攻撃して止まっている味方のアーチャーを、後ろのナイトが押して抜ける
+	var sim3 := BattleSimulator.new(data)
+	sim3.demo = true
+	sim3.setup(BattleInput.make(7, 1, [Placement.make(&"archer", 8, 11), Placement.make(&"guardian", 8, 8)], [Placement.make(&"guardian", 8, 9)]))
+	var ally: UnitState = sim3.units[0]
+	var kn3: UnitState = sim3.units[1]
+	var passed3 := -1
+	var shot := false
+	while sim3.tick < 600 and sim3.step():
+		shot = shot or ally.engaged
+		if passed3 < 0 and ally.alive and kn3.y > ally.y + 500:
+			passed3 = sim3.tick
+	t.check(shot and passed3 > 0, "T-BATTLE-4 the knight pushes past an ally archer that stands and shoots (engaged %s, passed at t%d)" % [shot, passed3])
 	# 正面から動いてぶつかる 2 体は押し合う（向きが逆でなす角 ±30°）
 	t.check(BattleSimulator._head_on(0, 50, 0, -40) and not BattleSimulator._head_on(0, 50, 50, 0) and not BattleSimulator._head_on(0, 50, 0, 40),
 		"T-BATTLE-4 only opposite movement within 30 degrees is a head-on clash")

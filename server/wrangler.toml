@@ -13,7 +13,7 @@ migrations_dir = "migrations"
 crons = ["0 15 * * SUN"]  # Cloudflare は曜日を 1〜7 または英字で書く（日曜 15:00 UTC = 月曜 0:00 JST）
 
 [vars]
-RULES_CODE_VERSION = "4"
+RULES_CODE_VERSION = "5"
 MIN_CLIENT_VERSION = "1.0.0"
 ATTEMPTS_PER_WEEK = "5"
 RANKING_LIMIT = "50"
