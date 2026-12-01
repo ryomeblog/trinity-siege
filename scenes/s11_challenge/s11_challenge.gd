@@ -27,10 +27,8 @@ var _start_after_name := false
 var _portrait: TextureRect
 var _champ_box: VBoxContainer
 var _champ_name: Label
-var _champ_leader: Label
 var _challengers: Label
 var _defeated: Label
-var _deck_row: HBoxContainer
 var _champ_me: Label
 var _panel_body: VBoxContainer
 var _list: VBoxContainer
@@ -97,7 +95,8 @@ func _build() -> void:
 	add_child(_portrait)
 	# 立ち絵は下端アンカー（16:10 でも足元が切れない）
 	_place(_portrait, 0.0, 1.0, 0.0, 1.0, 300, -930, 860, 0)
-	_set_portrait("lumia")
+	# 立ち絵は自分のリーダー（チャンピオンのリーダー・デッキは出さない）
+	_set_portrait(str(_n("SaveData").d.get("leaderId", "lumia")))
 
 	_build_header()
 	_build_champion()
@@ -172,15 +171,27 @@ func _build_champion() -> void:
 	_champ_box = VBoxContainer.new()
 	_champ_box.add_theme_constant_override("separation", 6)
 	_champ_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_champ_box)
-	_place(_champ_box, 0, 0, 0, 0, 72, 250, 520, 760)
+	# 背景の上でも読めるよう、暗い板（上辺にチャレンジの薔薇色の線）に載せる。高さは中身に合わせる
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.03, 0.07, 0.86)
+	sb.border_color = PINK
+	sb.border_width_top = 3
+	sb.content_margin_left = 24
+	sb.content_margin_right = 24
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(panel)
+	_place(panel, 0, 0, 0, 0, 48, 236, 450, 236)
+	panel.add_child(_champ_box)
 	_label(_champ_box, _t("s11.champion_label"), _spaced(TsFonts.en(), 6), 20, TsColors.GOLD)
 	_champ_name = _label(_champ_box, "", TsFonts.jp_display(), 52)
 	_champ_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_champ_name.custom_minimum_size.x = 440
+	_champ_name.custom_minimum_size.x = 354
 	_champ_name.add_theme_constant_override("outline_size", 8)
 	_champ_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	_champ_leader = _label(_champ_box, "", TsFonts.body_bold(), 20)
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 10
 	_champ_box.add_child(sp)
@@ -189,10 +200,6 @@ func _build_champion() -> void:
 	var sp2 := Control.new()
 	sp2.custom_minimum_size.y = 10
 	_champ_box.add_child(sp2)
-	_label(_champ_box, _t("s11.deck"), _spaced(TsFonts.body_bold(), 4), 18, PINK_SOFT)
-	_deck_row = HBoxContainer.new()
-	_deck_row.add_theme_constant_override("separation", 8)
-	_champ_box.add_child(_deck_row)
 	_champ_me = _label(_champ_box, _t("s11.champion_me"), TsFonts.body_bold(), 20, TsColors.SPECIAL)
 	_champ_me.visible = false
 
@@ -227,31 +234,59 @@ func _build_ranking() -> void:
 	_show_panel_message(_t("s11.loading"), "")
 
 
-## 左下：自分のリーダーとデッキ（この編成で挑む）。
+## 左下：自分のデッキの帯（S05 VS と同じ形：暗い板＋上辺の自陣色の線・見出し・GameCard 5 枚）。押すとデッキ編成（S03）へ。
+## チャンピオンのデッキは出さない。
 func _build_my_deck() -> void:
 	var save: Node = _n("SaveData")
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(box)
-	_place(box, 0, 1, 0, 1, 72, -190, 640, -56)
-	box.alignment = BoxContainer.ALIGNMENT_END
+	var band := PanelContainer.new()
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.03, 0.05, 0.09, 0.88)
+	bsb.border_color = TsColors.ALLY
+	bsb.border_width_top = 3
+	bsb.content_margin_left = 24
+	bsb.content_margin_right = 24
+	bsb.content_margin_top = 12
+	bsb.content_margin_bottom = 14
+	band.add_theme_stylebox_override("panel", bsb)
+	band.mouse_filter = Control.MOUSE_FILTER_STOP
+	band.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	band.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_edit_deck())
+	add_child(band)
+	_place(band, 0, 1, 0, 1, 0, -290, 760, -40)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.add_child(v)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
-	box.add_child(head)
-	var hl := _label(head, _t("s11.my_deck"), _spaced(TsFonts.body_bold(), 4), 18, TsColors.ALLY)
-	hl.add_theme_constant_override("outline_size", 6)
-	hl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	_label(head, _t("s11.my_deck"), TsFonts.body_bold(), 24, TsColors.ALLY)
 	var lid := StringName(str(save.d.get("leaderId", "lumia")))
 	var ld := data.leader(lid)
 	var ll := _label(head, _t("s11.leader", [ld.name if ld else String(lid)]), TsFonts.body_bold(), 18)
-	ll.add_theme_constant_override("outline_size", 6)
-	ll.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	ll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var hint := _label(head, _t("s11.deck_hint"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.75))
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	box.add_child(row)
+	row.add_theme_constant_override("separation", 12)
+	row.custom_minimum_size = Vector2(0, 167)
+	v.add_child(row)
 	for u in save.d.get("deck", []):
-		row.add_child(_face(str(u)))
+		var cv := GameCard.new()
+		cv.compact = true
+		cv.custom_minimum_size = Vector2(126, 167)
+		cv.focus_mode = Control.FOCUS_NONE
+		row.add_child(cv)
+		cv.bind(StringName(str(u)), &"normal")
+		cv.pressed.connect(_edit_deck)
+
+
+func _edit_deck() -> void:
+	_n("AudioBus").play_se(&"ui_confirm")
+	_n("App").goto(&"s03")
 
 
 func _build_bottom() -> void:
@@ -422,17 +457,8 @@ func _apply_current(c: Dictionary) -> void:
 	# 初週の公式チャンピオン（サーバーの INITIAL_CHAMPION_NAME）は名前を出さない。プレイヤーのチャンピオンは名前を出す
 	_champ_name.text = str(champ.get("name", ""))
 	_champ_name.visible = _champ_name.text != OFFICIAL_CHAMPION_NAME
-	var lid := str(champ.get("leaderId", "lumia"))
-	var ld := data.leader(StringName(lid))
-	_champ_leader.text = _t("s11.leader", [ld.name if ld else lid])
-	_set_portrait(lid)
-	_portrait.modulate = Color.WHITE
 	_challengers.text = str(int(champ.get("challengers", 0)))
 	_defeated.text = str(int(champ.get("defeatedBy", 0)))
-	for ch_node in _deck_row.get_children():
-		ch_node.queue_free()
-	for u in champ.get("deck", []):
-		_deck_row.add_child(_face(str(u)))
 	_champ_me.visible = bool(champ.get("isMe", false))
 	if bool(champ.get("isMe", false)):
 		_n("Achievements").on_challenge_champion()
@@ -453,47 +479,6 @@ func _week_range(starts: int, ends: int) -> String:
 	var a := Time.get_datetime_dict_from_unix_time(int(starts / 1000) + 9 * 3600)
 	var b := Time.get_datetime_dict_from_unix_time(int(ends / 1000) + 9 * 3600 - 86400)
 	return _t("s11.week_range", [a["month"], a["day"], b["month"], b["day"]])
-
-
-func _face(unit_id: String) -> Control:
-	var tr := TextureRect.new()
-	var path := "res://assets/characters/%s/%s_face.png" % [unit_id, unit_id]
-	if ResourceLoader.exists(path):
-		tr.texture = load(path)
-	tr.custom_minimum_size = Vector2(62, 62)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var u := data.unit(StringName(unit_id))
-	var card: Dictionary = data.cards.get(StringName(unit_id), {})
-	tr.tooltip_text = str(card.get("name", u.id if u else unit_id))
-	var sm := ShaderMaterial.new()
-	sm.shader = _face_shader()
-	tr.material = sm
-	return tr
-
-
-static var _face_sh: Shader
-
-
-func _face_shader() -> Shader:
-	if _face_sh == null:
-		_face_sh = Shader.new()
-		_face_sh.code = """
-shader_type canvas_item;
-uniform vec4 ring : source_color = vec4(1.0, 0.56, 0.64, 0.6);
-uniform vec4 bg : source_color = vec4(0.165, 0.063, 0.125, 1.0);
-void fragment() {
-	float d = distance(UV, vec2(0.5));
-	vec4 c = texture(TEXTURE, UV);
-	vec4 base = vec4(mix(bg.rgb, c.rgb, c.a), 1.0);
-	float aa = fwidth(d);
-	float inside = 1.0 - smoothstep(0.5 - aa, 0.5, d);
-	float ringm = smoothstep(0.465 - aa, 0.465, d);
-	vec4 col = mix(base, vec4(ring.rgb, 1.0), ringm * ring.a);
-	COLOR = vec4(col.rgb, inside);
-}
-"""
-	return _face_sh
 
 
 func _load_ranking() -> void:
@@ -867,13 +852,9 @@ func _show_offline(no_url: bool) -> void:
 	_conn.add_theme_color_override("font_color", PINK_SOFT)
 	_champ_name.text = _t("s11.offline")
 	_champ_name.visible = true
-	_champ_leader.text = ""
 	_challengers.text = "—"
 	_defeated.text = "—"
 	_champ_me.visible = false
-	for c in _deck_row.get_children():
-		c.queue_free()
-	_portrait.modulate = Color(0.55, 0.5, 0.55, 0.8)
 	_subtitle.text = _t("s11.subtitle", [_t("s11.offline")])
 	_tris.filled = 0
 	_tris.queue_redraw()
