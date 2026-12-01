@@ -5,8 +5,10 @@
 	"common.cancel": "キャンセル",
 	"common.yes": "はい",
 	"common.no": "いいえ",
+	"common.close": "閉じる",
 	"common.offline": "オフライン",
 	"toast.title_unlocked": "称号獲得：%s",
+	"toast.title_head": "称号獲得",
 	"hint.accept": "決定",
 	"hint.back": "戻る",
 	"rank.beginner": "ビギナー",
@@ -24,8 +26,8 @@
 	"result.win": "WIN",
 	"result.lose": "LOSE",
 	"result.draw": "DRAW",
-	"reason.main": "メイン破壊",
-	"reason.towers": "破壊数",
+	"reason.main": "メインタワー破壊",
+	"reason.towers": "タワー破壊数",
 	"reason.sudden": "サドンデス",
 	"reason.draw": "引き分け"
 }

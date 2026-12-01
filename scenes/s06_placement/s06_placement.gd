@@ -275,7 +275,7 @@ func _summary(opp: Array) -> String:
 
 func _short(id: StringName) -> String:
 	var c: Dictionary = data.cards.get(id, {})
-	return str(c.get("short", data.unit(id).name if data.unit(id) else String(id)))
+	return data.unit(id).name if data.unit(id) else str(c.get("name", String(id)))
 
 
 func _build_right() -> void:
@@ -477,8 +477,14 @@ func _affordable(i: int) -> bool:
 	return u != null and u.cost <= remaining()
 
 
-func _select(i: int) -> void:
+## toggle：選択中のカードをもう一度押したら選択を外す（クリック・数字キー）。
+func _select(i: int, toggle: bool = false) -> void:
 	if i < 0 or i >= controller.deck.size():
+		return
+	if toggle and i == selected:
+		selected = -1
+		get_node("/root/AudioBus").play_se(&"ui_cancel")
+		_refresh()
 		return
 	show_unit_info(controller.deck[i])
 	var f0 := fp(controller.deck[i])
@@ -751,7 +757,7 @@ func _input(event: InputEvent) -> void:
 			var d := drag
 			drag = {}
 			if d["kind"] == &"hand":
-				_select(int(d["index"]))
+				_select(int(d["index"]), true)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and drag["active"]:
 		get_viewport().set_input_as_handled()
 		_cancel_drag()
@@ -906,7 +912,7 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 	for i in 5:
 		if event.is_action_pressed("hand_%d" % (i + 1)):
-			_select(i)
+			_select(i, true)
 			return true
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I) \
 			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK):

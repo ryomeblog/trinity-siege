@@ -3,13 +3,14 @@ extends RefCounted
 ## 決定論の戦闘シミュレーター（DESIGN §4、IMPLEMENTATION_PLAN §3）。Node・描画に依存しない。
 ## 2026-11-29 改定：マス目の自由配置・橋を渡る自由移動・最寄りの建物を目標（レーンの制限なし）。
 
-const RULES_CODE_VERSION := 3   # 3：占有マスと押し合い（2026-11-30）
+const RULES_CODE_VERSION := 4   # 4：交戦中は止まって押されない・射程内の対象を続ける（2026-12-01）
 const NORMAL_TICKS := 1800
 const SD_INTERVAL := 20
 const SD_DAMAGE := 100
 const MAX_TICKS := 2800
 const MOVE_EVERY := 10
 const HEAL_FOLLOW := 1500
+const ENGAGED_WEIGHT := 4         # 交戦中のユニットの押し合いでの重さ（速度に掛ける）
 const REACH_PAD := 1200          # 半径の最大＋余裕
 
 var data: GameData
@@ -24,6 +25,9 @@ var stats: Dictionary = {}
 var sudden_start: int = -1
 var finished: bool = false
 var result: BattleResult
+## カード詳細の使い方リプレイ専用（ui/unit_demo.gd）。タワーは撃たず、勝敗・サドンデスも判定しない。
+## 通常の対戦では常に false（ルールには影響しない）。
+var demo: bool = false
 var _res: Array = []           # 予約（攻撃・回復）
 var _ymin: Array = [0, 0]      # [side] -> 生存ユニットの y の最小（スナップショット）
 var _ymax: Array = [0, 0]
@@ -133,9 +137,10 @@ func step() -> bool:
 				_act_unit(u)
 		# 押し合いは 2 回解く（橋の上など 3 体以上が詰まる場所で、めり込みを半径の和の半分未満に保つ）
 		_separate()
-		for t: TowerState in towers:
-			if t.alive:
-				_act_tower(t)
+		if not demo:
+			for t: TowerState in towers:
+				if t.alive:
+					_act_tower(t)
 	elif (tick - sudden_start) % SD_INTERVAL == 0:
 		for t: TowerState in towers:
 			if t.alive:
@@ -143,7 +148,8 @@ func step() -> bool:
 	# 5〜6. 適用・死亡
 	var lost := _apply()
 	# 7. 勝敗
-	_check_end(lost)
+	if not demo:
+		_check_end(lost)
 	# 8. 移動の記録
 	if tick % MOVE_EVERY == 0 or finished:
 		for u: UnitState in units:
@@ -208,6 +214,7 @@ func _in_range(u: UnitState, tgt: Object, rng: int) -> bool:
 
 
 func _act_unit(u: UnitState) -> void:
+	u.engaged = false
 	if u.snap_tp > 0 or u.tp_left > 0:
 		return
 	if u.tp_done:
@@ -218,7 +225,9 @@ func _act_unit(u: UnitState) -> void:
 		return
 	var es := _enemy_side(u.side)
 	var t: Object = u.target
-	var keep: bool = t is UnitState and t.targetable() and _in_sight(u, t)
+	# 射程内で攻撃している対象は、射程の外へ出るか倒れるまで続ける（建物も同じ）。ユニットは視界の内なら追う
+	var keep: bool = (t is UnitState and t.targetable() and _in_sight(u, t)) \
+		or (t is TowerState and t.alive and _in_range(u, t, u.def.range))
 	if not keep:
 		var e: UnitState = null
 		if u.def.sight > 0 and _near_side(es, u.sy, u.def.sight + u.def.radius + REACH_PAD):
@@ -238,8 +247,10 @@ func _act_unit(u: UnitState) -> void:
 			_move_toward(u, t.x, t.y)
 		else:
 			_move_toward(u, t.sx, t.sy)
-	if u.cd == 0 and _in_range(u, t, u.def.range):
-		_reserve_attack(u, t)
+	if _in_range(u, t, u.def.range):
+		u.engaged = true
+		if u.cd == 0:
+			_reserve_attack(u, t)
 
 
 func _in_sight(u: UnitState, t: UnitState) -> bool:
@@ -262,14 +273,21 @@ func _act_healer(u: UnitState) -> void:
 			best = a
 			best_ratio = ratio
 			best_d = d2
+	# 回復していた相手が射程内にいて、ほかに負傷者がいなければ、その場で止まって見守る（前へ出ない）
+	var cur: UnitState = u.target as UnitState if u.target is UnitState else null
+	if best == null and cur != null and cur != u and cur.targetable() and _in_range(u, cur, u.def.range):
+		u.engaged = true
+		return
 	u.target = best
 	if best != null:
 		if not _in_range(u, best, u.def.range):
 			_move_toward(u, best.sx, best.sy, false)
-		if u.cd == 0 and _in_range(u, best, u.def.range):
-			_add_res(u, best, u.def.heal, true, 0, 0, false)
-			u.cd = u.def.interval_ticks
-			events.append(BattleEvent.make(tick, &"atk", u.uid, [best.uid]))
+		else:
+			u.engaged = true
+			if u.cd == 0:
+				_add_res(u, best, u.def.heal, true, 0, 0, false)
+				u.cd = u.def.interval_ticks
+				events.append(BattleEvent.make(tick, &"atk", u.uid, [best.uid]))
 		return
 	# 対象なし：最も前にいる味方（ヒーラー以外を優先）の 1.5 タイル後方へ
 	var front: UnitState = null
@@ -395,28 +413,51 @@ func _separate() -> int:
 	if n < 2:
 		return 0
 	var worst := 0
+	# 位置・半径・重さを配列に写してから調べる（プロパティ参照を減らす。結果は同じ）
+	var xs := PackedInt64Array()
+	var ys := PackedInt64Array()
+	var rs := PackedInt64Array()
+	var ws := PackedInt64Array()
+	var sd := PackedInt64Array()
+	var nm := PackedInt64Array()
+	xs.resize(n)
+	ys.resize(n)
+	rs.resize(n)
+	ws.resize(n)
+	sd.resize(n)
+	nm.resize(n)
+	for i in n:
+		var u: UnitState = list[i]
+		xs[i] = u.x
+		ys[i] = u.y
+		rs[i] = u.def.radius
+		# 交戦中（攻撃・回復中）のユニットは押されにくい（ENGAGED_WEIGHT 倍の重さ）。動いている側がよける
+		ws[i] = maxi(1, u.def.speed) * (ENGAGED_WEIGHT if u.engaged else 1)
+		sd[i] = u.side
+		nm[i] = u.num
 	# x で並べ、x の差が「半径の和の最大」未満の組だけを調べる（並べ替えは組の判定に影響しない）
 	var order := PackedInt64Array()
 	order.resize(n)
 	for i in n:
-		order[i] = (int(list[i].x) + SEP_ORIGIN) * 1024 + i
+		order[i] = (xs[i] + SEP_ORIGIN) * 1024 + i
 	order.sort()
 	var span: int = max_r * 2
 	var disp := PackedInt64Array()
 	disp.resize(n * 2)
 	for oi in n:
 		var i: int = order[oi] % 1024
-		var a: UnitState = list[i]
+		var ax: int = xs[i]
+		var ay: int = ys[i]
+		var ar: int = rs[i]
 		for oj in range(oi + 1, n):
 			var j: int = order[oj] % 1024
-			var b: UnitState = list[j]
-			if b.x - a.x >= span:
+			var dx: int = ax - xs[j]
+			if -dx >= span:
 				break
-			var lim: int = a.def.radius + b.def.radius
-			var dy: int = a.y - b.y
+			var lim: int = ar + rs[j]
+			var dy: int = ay - ys[j]
 			if dy >= lim or -dy >= lim:
 				continue
-			var dx: int = a.x - b.x
 			var d2: int = dx * dx + dy * dy
 			if d2 >= lim * lim:
 				continue
@@ -425,15 +466,15 @@ func _separate() -> int:
 			worst = maxi(worst, overlap * 100 / lim)
 			if d == 0:
 				# 中心が一致：別陣営は各自の自陣側へ、同陣営は番号の小さい方を -x 側へ
-				if a.side != b.side:
+				if sd[i] != sd[j]:
 					dx = 0
-					dy = -1000 if a.side == 0 else 1000
+					dy = -1000 if sd[i] == 0 else 1000
 				else:
-					dx = -1000 if a.num < b.num else 1000
+					dx = -1000 if nm[i] < nm[j] else 1000
 					dy = 0
 				d = 1000
-			var sa: int = maxi(1, a.def.speed)
-			var sb: int = maxi(1, b.def.speed)
+			var sa: int = ws[i]
+			var sb: int = ws[j]
 			# 1 回で詰まりを解ききれるよう 25% 多めに押す（過緩和）
 			var push: int = overlap * 5 / 4
 			var pa: int = push * sb / (sa + sb)

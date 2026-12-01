@@ -142,17 +142,21 @@ func _fill_panel(pv: VBoxContainer, lid: StringName) -> void:
 	U.lbl(uh, "UNITS", 18)
 	U.label(uh, U.t("s02.units_count", [ld.allowed_unit_ids.size()]), U.en(500), 18, Color(TsColors.TEXT, 0.7))
 	var ug := GridContainer.new()
-	ug.columns = 3
+	ug.columns = 2
 	ug.add_theme_constant_override("h_separation", 10)
 	ug.add_theme_constant_override("v_separation", 10)
 	uv.add_child(ug)
 	for uid: StringName in ld.allowed_unit_ids:
 		var cell := U.hbox(ug, 8)
-		cell.custom_minimum_size = Vector2(140, 0)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var f := U.image(cell, U.face_path(uid))
-		f.custom_minimum_size = Vector2(60, 60)
+		f.custom_minimum_size = Vector2(52, 52)
 		f.material = _circle_mat()
-		U.label(cell, str(d.cards.get(uid, {}).get("short", uid)), TsFonts.body(), 18).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		# 正式名。幅に収まらなければ略称の手前で 2 行に分ける（GameCard と同じ規則）
+		var nm := d.unit(uid).name if d.unit(uid) else str(uid)
+		var lines := GameCard.name_lines(nm, str(d.cards.get(uid, {}).get("short", "")), TsFonts.body(), 18, 150.0, 18)
+		var nl := U.label(cell, "\n".join(lines), TsFonts.body(), 18)
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 func _tower_spec(td: TowerDef, kind: String) -> String:

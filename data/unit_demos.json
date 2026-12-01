@@ -1,0 +1,11 @@
+{
+	"_note": "カード詳細の「使い方リプレイ」（ui/unit_demo.gd）。ally＝自陣（side 0）、enemy＝敵陣（side 1、敵側の座標）の配置。from〜to 秒を speed 倍で繰り返し再生し、カメラは自陣ユニットの中心を追う（view_m＝画面の縦に収める距離の目安 m）。",
+	"demos": {
+		"guardian": {"ally": [{"unit": "guardian", "x": 8, "y": 11}], "enemy": [{"unit": "wizard", "x": 8, "y": 11}], "from": 6.0, "to": 27.0, "speed": 2, "view_m": 34},
+		"healer": {"ally": [{"unit": "guardian", "x": 8, "y": 11}, {"unit": "healer", "x": 8, "y": 9}], "enemy": [{"unit": "archer", "x": 8, "y": 11}], "from": 0.0, "to": 12.0, "speed": 1, "view_m": 34},
+		"wizard": {"ally": [{"unit": "wizard", "x": 8, "y": 11}], "enemy": [{"unit": "slime", "x": 7, "y": 11}], "from": 0.0, "to": 6.5, "speed": 1, "view_m": 34},
+		"assassin": {"ally": [{"unit": "assassin", "x": 8, "y": 12}], "enemy": [{"unit": "guardian", "x": 2, "y": 11}, {"unit": "archer", "x": 8, "y": 11}], "from": 0.0, "to": 5.0, "speed": 1, "view_m": 34},
+		"archer": {"ally": [{"unit": "archer", "x": 8, "y": 9}], "enemy": [{"unit": "guardian", "x": 5, "y": 11}, {"unit": "guardian", "x": 10, "y": 11}, {"unit": "healer", "x": 7, "y": 8}], "from": 0.0, "to": 12.0, "speed": 1, "view_m": 34},
+		"slime": {"ally": [{"unit": "slime", "x": 7, "y": 11}], "enemy": [{"unit": "archer", "x": 8, "y": 11}], "from": 0.0, "to": 9.5, "speed": 1, "view_m": 34}
+	}
+}

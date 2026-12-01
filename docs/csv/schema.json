@@ -66,6 +66,7 @@
         {"key": "strong_against", "label": "得意", "type": {"kind": "text"}},
         {"key": "weak_against", "label": "苦手", "type": {"kind": "text"}},
         {"key": "combo_hint", "label": "相性の良い組み合わせ", "type": {"kind": "text"}},
+        {"key": "synergy_units", "label": "相性の良いユニット", "type": {"kind": "refMulti", "csv": "characters", "sep": "/"}, "hint": "カード詳細にミニカードで表示（2〜3 体）"},
         {"key": "card_art", "label": "カード絵", "type": {"kind": "assetPath", "assetKind": "image"}, "hint": "assets/cards/<card_id>.png（縦長の胸像）"},
         {"key": "icon", "label": "アイコン", "type": {"kind": "assetPath", "assetKind": "image"}},
         {"key": "sort_order", "label": "並び順", "type": {"kind": "int", "min": 0,"max": 9999}},

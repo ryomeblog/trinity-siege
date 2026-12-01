@@ -20,12 +20,20 @@ static func better(d2a: int, a: Object, d2b: int, b: Object) -> bool:
 static func nearest(from: UnitState, cands: Array, lim: int) -> UnitState:
 	var best: UnitState = null
 	var best_d := 0
+	var fx: int = from.sx
+	var fy: int = from.sy
+	var base: int = lim + from.def.radius
 	for c: UnitState in cands:
-		if not c.targetable():
+		# 先に矩形で外す（結果は同じ。大量のスライム戦での負荷対策）
+		var l: int = base + c.def.radius
+		var dx: int = c.sx - fx
+		if dx > l or -dx > l:
 			continue
-		var l: int = lim + from.def.radius + c.def.radius
-		var d2 := Fx.dist2(from.sx, from.sy, c.sx, c.sy)
-		if d2 > l * l:
+		var dy: int = c.sy - fy
+		if dy > l or -dy > l:
+			continue
+		var d2: int = dx * dx + dy * dy
+		if d2 > l * l or not c.targetable():
 			continue
 		if best == null or better(d2, c, best_d, best):
 			best = c

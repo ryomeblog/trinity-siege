@@ -1,12 +1,12 @@
-card_id,char_id,card_type,name,short_name,cost,role,description,strong_against,weak_against,combo_hint,card_art,icon,sort_order,enabled,release,notes
-card_guardian,guardian,unit,ガーディアンナイト,ナイト,5,前衛・建物狙い,建物だけを狙う重装騎士。魔法に強く、敵に阻まれても押し進む。,魔法攻撃・タワー,アサシン・集中射撃・スライム,ナイト＋ウィザード（10）／ナイト＋ヒーラー（8）,assets/cards/card_guardian.png,assets/characters/guardian/guardian_face.png,1,true,1.0,
-card_healer,healer,unit,エンシェントヒーラー,ヒーラー,3,回復,1.2秒ごとに、近くで最もHP割合の低い味方を180回復する。自分と建物は回復できない。,持久戦,アサシン・範囲魔法,ナイト＋ヒーラー（8）,assets/cards/card_healer.png,assets/characters/healer/healer_face.png,2,true,1.0,
-card_wizard,wizard,unit,ハイウィザード,ウィザード,5,範囲魔法,半径1.8の範囲魔法。対象数は無制限で、スライムを一撃で倒す。,スライム・密集した敵,アサシン,ナイト＋ウィザード（10）,assets/cards/card_wizard.png,assets/characters/wizard/wizard_face.png,3,true,1.0,
-card_assassin,assassin,unit,ダークアサシン,アサシン,4,転移奇襲,5.5以内の敵の背後へ転移して900の奥義。再使用8秒、転移中は攻撃を受けない。,単体の後衛（ウィザード・アーチャー）,集団・スライム・タワー,アサシン＋アーチャー（8）,assets/cards/card_assassin.png,assets/characters/assassin/assassin_face.png,4,true,1.0,
-card_archer,archer,unit,トライデントアーチャー,アーチャー,4,三連射,近い3体へ1本ずつ矢を放つ。敵が少ないほど矢が集中する。,ナイト,スライム,アサシン＋アーチャー（8）,assets/cards/card_archer.png,assets/characters/archer/archer_face.png,5,true,1.0,
-card_slime,slime,unit,レギオンスライム,スライム,3,群体,10体で1組。単体攻撃に強く、範囲攻撃に弱い。,単体攻撃・ナイト,ウィザード,スライム3組（9）,assets/cards/card_slime.png,assets/characters/slime/slime_face.png,6,true,1.0,
-card_lumia,lumia,leader,ルミア,ルミア,,リーダー,気高く少しつれない光の令嬢。サイドは標準、中央は速射、メインは射程内のどの敵も撃つ魔法のタワーを持つ。,,,,assets/cards/card_lumia.png,assets/leaders/lumia/face.png,101,true,1.0,
-card_ancient_wizard,ancient_wizard,leader,エンシェント・ウィザード,エンシェント・ウィザード,,リーダー,,,,,,,102,false,,COMING SOON
-card_shadow_lord,shadow_lord,leader,シャドウ・ロード,シャドウ・ロード,,リーダー,,,,,,,103,false,,COMING SOON
-card_beast_king,beast_king,leader,ビースト・キング,ビースト・キング,,リーダー,,,,,,,104,false,,COMING SOON
-card_iron_emperor,iron_emperor,leader,アイアン・エンペラー,アイアン・エンペラー,,リーダー,,,,,,,105,false,,COMING SOON
+card_id,char_id,card_type,name,short_name,cost,role,description,strong_against,weak_against,combo_hint,synergy_units,card_art,icon,sort_order,enabled,release,notes
+card_guardian,guardian,unit,ガーディアンナイト,ナイト,5,前衛・建物狙い,建物だけを狙う重装騎士。魔法に強く、敵に阻まれても押し進む。,魔法攻撃・タワー,アサシン・集中射撃・スライム,ナイト＋ウィザード（10）／ナイト＋ヒーラー（8）,wizard/healer,assets/cards/card_guardian.png,assets/characters/guardian/guardian_face.png,1,true,1.0,
+card_healer,healer,unit,エンシェントヒーラー,ヒーラー,3,回復,1.2秒ごとに、近くで最もHP割合の低い味方を180回復する。自分と建物は回復できない。,持久戦,アサシン・範囲魔法,ナイト＋ヒーラー（8）,guardian/wizard,assets/cards/card_healer.png,assets/characters/healer/healer_face.png,2,true,1.0,
+card_wizard,wizard,unit,ハイウィザード,ウィザード,5,範囲魔法,半径1.8の範囲魔法。対象数は無制限で、スライムを一撃で倒す。,スライム・密集した敵,アサシン,ナイト＋ウィザード（10）,guardian/healer,assets/cards/card_wizard.png,assets/characters/wizard/wizard_face.png,3,true,1.0,
+card_assassin,assassin,unit,ダークアサシン,アサシン,4,転移奇襲,5.5以内の敵の背後へ転移して900の奥義。再使用8秒、転移中は攻撃を受けない。,単体の後衛（ウィザード・アーチャー）,集団・スライム・タワー,アサシン＋アーチャー（8）,archer/slime,assets/cards/card_assassin.png,assets/characters/assassin/assassin_face.png,4,true,1.0,
+card_archer,archer,unit,トライデントアーチャー,アーチャー,4,三連射,近い3体へ1本ずつ矢を放つ。敵が少ないほど矢が集中する。,ナイト,スライム,アサシン＋アーチャー（8）,assassin/guardian,assets/cards/card_archer.png,assets/characters/archer/archer_face.png,5,true,1.0,
+card_slime,slime,unit,レギオンスライム,スライム,3,群体,10体で1組。単体攻撃に強く、範囲攻撃に弱い。,単体攻撃・ナイト,ウィザード,スライム3組（9）,guardian/archer,assets/cards/card_slime.png,assets/characters/slime/slime_face.png,6,true,1.0,
+card_lumia,lumia,leader,ルミア,ルミア,,リーダー,気高く少しつれない光の令嬢。サイドは標準、中央は速射、メインは射程内のどの敵も撃つ魔法のタワーを持つ。,,,,,assets/cards/card_lumia.png,assets/leaders/lumia/face.png,101,true,1.0,
+card_ancient_wizard,ancient_wizard,leader,エンシェント・ウィザード,エンシェント・ウィザード,,リーダー,,,,,,,,102,false,,COMING SOON
+card_shadow_lord,shadow_lord,leader,シャドウ・ロード,シャドウ・ロード,,リーダー,,,,,,,,103,false,,COMING SOON
+card_beast_king,beast_king,leader,ビースト・キング,ビースト・キング,,リーダー,,,,,,,,104,false,,COMING SOON
+card_iron_emperor,iron_emperor,leader,アイアン・エンペラー,アイアン・エンペラー,,リーダー,,,,,,,,105,false,,COMING SOON

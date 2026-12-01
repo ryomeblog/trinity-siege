@@ -168,7 +168,7 @@ func _set_save_label(s: String) -> void:
 func _short(uid: StringName) -> String:
 	var d := U.data()
 	var u := d.unit(uid)
-	return str(d.cards.get(uid, {}).get("short", u.name if u else String(uid)))
+	return u.name if u else str(d.cards.get(uid, {}).get("name", String(uid)))
 
 
 ## 採用（満枠なら入れ替え待ちに入る）。

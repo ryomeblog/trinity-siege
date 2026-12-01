@@ -4,7 +4,7 @@
 	"s08.lose_jp": "ラウンド敗北",
 	"s08.draw_jp": "引き分け",
 	"s08.reason_label": "決着理由",
-	"s08.reason.main": "メイン破壊 %s・タワー破壊数",
+	"s08.reason.main": "メインタワー破壊 %s・タワー破壊数",
 	"s08.reason.towers": "90秒経過・タワー破壊数",
 	"s08.reason.sudden": "サドンデスで決着・タワー破壊数",
 	"s08.reason.draw": "引き分け・タワー破壊数",

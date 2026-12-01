@@ -328,7 +328,7 @@ func _set_rank_tab(i: int, sound: bool = true) -> void:
 		row.enemy = int(r["side"]) == 1
 		var uid: StringName = r["unit"]
 		var ud := d.unit(uid)
-		var short := str(d.cards.get(uid, {}).get("short", ud.name if ud else String(uid)))
+		var short := ud.name if ud else str(d.cards.get(uid, {}).get("name", String(uid)))
 		row.name_text = short + (("×%d" % int(r["count"])) if int(r["count"]) > 1 else "")
 		row.value_text = ("%.1f" % float(r[tab])) if tab == "dps" else U.num(int(r[tab]))
 		row.ratio = float(r[tab]) / mx if mx > 0.0 else 0.0

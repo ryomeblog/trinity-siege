@@ -25,17 +25,16 @@ const ROLE_ICON := {
 	set(v):
 		unit_id = v
 		_load()
-@export var compact: bool = false     # 名前を短い名前（short）にする
+@export var compact: bool = false     # 小さいカード（名札は正式名だけ）
 var state: StringName = &"normal"
 var empty: bool = false               # 空き枠（slot_empty の板だけ）
 var frame_tint: Color = FRAME_TINT
 var lift: float = 0.0                 # 選択中に上へ浮かせる量（px、描画のみ）
 var adopted: bool = false             # 採用済み（右上にチェック）
-var show_role: bool = true            # 帯に役割（compact は役割アイコン、通常は役割の文字）
+var show_role: bool = true            # 帯に役割の文字（通常サイズのみ。compact は名前だけ）
 var _tex: Texture2D
 var _u: UnitDef
 var _card: Dictionary = {}
-var _role_tex: Texture2D
 
 
 func _ready() -> void:
@@ -63,7 +62,6 @@ func bind(id: StringName, st: StringName = &"normal") -> void:
 func _load() -> void:
 	var path := "res://assets/cards/card_%s.png" % unit_id
 	_tex = load(path) if unit_id != &"" and ResourceLoader.exists(path) else null
-	_role_tex = load(role_icon_path(unit_id)) if unit_id != &"" else null
 	_u = null
 	_card = {}
 	if not Engine.is_editor_hint() and is_inside_tree() and has_node("/root/GameDataProvider"):
@@ -89,6 +87,18 @@ static func draw_footprint(canvas: CanvasItem, unit: UnitDef, corner: Vector2, c
 		for x in unit.footprint_w:
 			var tile := Rect2(origin + Vector2(x, y) * cell, Vector2.ONE * cell).grow(-maxf(0.75, cell * 0.06))
 			canvas.draw_rect(tile, TsColors.GOLD * tint)
+
+
+## 名札の行：1 行で fs から min_fs 以上を保てれば 1 行。保てず、正式名が略称で終わるなら「前半／略称」の 2 行。
+static func name_lines(nm: String, short: String, f: Font, fs: int, max_w: float, min_fs: int = 12) -> Array[String]:
+	var one := fs
+	while one > min_fs and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, one).x > max_w:
+		one -= 1
+	if f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, one).x <= max_w:
+		return [nm]
+	if short != "" and short.length() < nm.length() and nm.ends_with(short):
+		return [nm.substr(0, nm.length() - short.length()), short]
+	return [nm]
 
 
 ## 枠を描く矩形（アスペクトを保って下寄せ・中央）。
@@ -127,26 +137,41 @@ func _draw() -> void:
 	# 下部の帯：日本語名（＋役割）
 	var plate_top := r.position.y + (WINDOW.position.y + WINDOW.size.y) * r.size.y
 	var plate_bot := r.position.y + PLATE_BOTTOM * r.size.y
-	var nm: String = str(_card.get("short", _u.name if _u else String(unit_id))) if compact else (_u.name if _u else String(unit_id))
+	# 名前は常に正式名（同じ略称の別ユニットが増えても区別できるように）。収まらなければ縮める
+	var nm: String = _u.name if _u else str(_card.get("name", String(unit_id)))
 	var role: String = str(_card.get("role", ""))
 	var f := TsFonts.jp_display()
 	var two_lines := show_role and not compact and role != ""
 	var fs := int(clampf(r.size.x * (0.125 if compact else 0.085), 14.0, 34.0))
-	var icon_w := 0.0
-	if show_role and compact:
-		icon_w = (plate_bot - plate_top) * 0.55
-	var max_w := r.size.x * 0.8 - icon_w
-	while fs > 12 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
-		fs -= 1
-	var tw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var mid := (plate_top + plate_bot) / 2.0 - (r.size.y * 0.022 if two_lines else 0.0)
-	var base := mid - f.get_height(fs) / 2.0 + f.get_ascent(fs)
-	var x0 := r.position.x + (r.size.x - tw - icon_w) / 2.0 + icon_w
+	# 小さいカードの名札は正式名だけ（役割アイコンは詳細欄の役割名の横に出す。codex の検討で、名札では枠と重なり読めないため）
+	# 1 行で 12px 未満になる長い名前は、略称の手前で 2 行に分ける（ガーディアン／ナイト）
+	var max_w := r.size.x * 0.84
 	var name_col := TsColors.TEXT if not dim else Color(TsColors.TEXT, 0.6)
-	if icon_w > 0.0 and _role_tex:
-		draw_texture_rect(_role_tex, Rect2(x0 - icon_w - 4.0, mid - icon_w / 2.0, icon_w, icon_w), false, Color(1, 1, 1, 0.9) * tint)
-	draw_string_outline(f, Vector2(x0, base), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, fs / 6), Color(0, 0, 0, 0.7))
-	draw_string(f, Vector2(x0, base), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, name_col)
+	var lines := name_lines(nm, str(_card.get("short", "")), f, fs, max_w)
+	var plate_h := plate_bot - plate_top
+	var lfs := fs
+	if lines.size() == 2:
+		# 2 行：帯の高さに 2 行収まる大きさ、かつ長い方の行が幅に収まる大きさ
+		lfs = fs
+		while lfs > 6 and (f.get_ascent(lfs) * 2.0 + 2.0 > plate_h * 0.95 or maxf(f.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x, f.get_string_size(lines[1], HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x) > max_w):
+			lfs -= 1
+	else:
+		while lfs > 6 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x > max_w:
+			lfs -= 1
+	var mid := (plate_top + plate_bot) / 2.0 - (r.size.y * 0.022 if two_lines else 0.0)
+	# 行送りは字の高さ（ascent）＋ 2px。ベースラインを帯の中央に対して上下に並べる
+	var lh := f.get_ascent(lfs) + 2.0
+	var base := 0.0
+	for k in lines.size():
+		var ln: String = lines[k]
+		var tw := f.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
+		if lines.size() == 1:
+			base = mid - f.get_height(lfs) / 2.0 + f.get_ascent(lfs)
+		else:
+			base = mid - 1.0 + lh * k   # 1 行目は中央のすぐ上、2 行目はその下
+		var pos := Vector2(r.position.x + (r.size.x - tw) / 2.0, base)
+		draw_string_outline(f, pos, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, maxi(2, lfs / 6), Color(0, 0, 0, 0.7))
+		draw_string(f, pos, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, name_col)
 	if two_lines:
 		var rf := TsFonts.body_bold()
 		var rs := int(clampf(r.size.x * 0.058, 12.0, 20.0))

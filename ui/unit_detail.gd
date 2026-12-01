@@ -1,12 +1,14 @@
 class_name UnitDetail
 extends RefCounted
 ## S03・S06 共通のユニット詳細欄（DESIGN_REVIEW_CR §3「ユニット詳細欄」）。
-## 上から：カード（大）＋名前・コスト・役割 → 説明 → 対象・射程・範囲の図 → ステータスのタイル（アイコン＋項目＋値）→ 得意・苦手・相性。
+## 上から：カード（大）＋名前・コスト・役割 → 説明 → 使い方リプレイ（UnitDemo）→ ステータスのタイル（アイコン＋項目＋値、最後は占有マス）
+## → 相性の良いユニット（ミニカード、cards.csv の synergy_units）。
 ## 値は UnitDef の整数を表示単位に戻す（距離 1/1000 タイル、時間 20 Tick/秒）。ヒーラーは回復を先頭、スライムは 1 体あたりと出現数を分ける。
 
 const U = preload("res://scenes/s01_home/ui_build.gd")
 const ICON_DIR := "res://assets/ui/icons/"
 const PANEL_LEFT := -760.0
+const DEMO_H := 230.0
 
 
 static func right_panel(parent: Control) -> PanelContainer:
@@ -45,7 +47,7 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 	gc.focus_mode = Control.FOCUS_NONE
 	gc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gc.show_role = false
-	gc.custom_minimum_size = Vector2(132, 175)
+	gc.custom_minimum_size = Vector2(110, 146)
 	head.add_child(gc)
 	gc.bind(uid, &"normal")
 	var names := U.vbox(head, 2)
@@ -59,48 +61,68 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 	ri.custom_minimum_size = Vector2(30, 30)
 	var rl := U.label(rrow, str(card.get("role", "")), TsFonts.body_bold(), 22, TsColors.GOLD)
 	rl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var desc := U.label(names, str(card.get("description", "")), TsFonts.body(), 18, Color(TsColors.TEXT, 0.9))
+	# 説明は RichTextLabel（Label の折り返しは最小幅が本文の幅になり、パネルを押し広げて枠が欠けるため）
+	var desc := RichTextLabel.new()
+	desc.text = str(card.get("description", ""))
+	desc.fit_content = true
+	desc.scroll_active = false
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc.add_theme_font_override("normal_font", TsFonts.body())
+	desc.add_theme_font_size_override("normal_font_size", 18)
+	desc.add_theme_color_override("default_color", Color(TsColors.TEXT, 0.9))
+	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_child(desc)
 
-	# 対象・射程・範囲（図＋文字）
-	var trow := U.hbox(parent, 18)
-	var dg := Diagram.new()
-	dg.unit = u
-	dg.custom_minimum_size = Vector2(250, 104)
-	trow.add_child(dg)
-	var tcol := U.vbox(trow, 4)
-	tcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_kv(tcol, U.t("s03.stat.target"), U.t("s03.target.%s" % u.target_mode))
-	_kv(tcol, U.t("s03.stat.range"), U.t("s03.tiles", ["%.1f" % (float(u.range) / Fx.ONE)]))
-	_kv(tcol, U.t("s03.stat.area"), _area(u))
+	# 使い方リプレイ（開いたら自動で再生・繰り返し）
+	if UnitDemo.has_demo(uid):
+		var demo := UnitDemo.new()
+		demo.unit_id = uid
+		demo.custom_minimum_size = Vector2(0, DEMO_H)
+		demo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		parent.add_child(demo)
 
-	# ステータスのタイル（3 列）
+	# ステータスのタイル（3 列。列幅はパネルに合わせて伸縮し、はみ出さない）
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(grid)
 	for t: Array in tiles(u):
 		grid.add_child(_tile(t[0], t[1], t[2]))
+	var footprint_tile := _stat_panel()
+	var fr := HBoxContainer.new()
+	fr.add_theme_constant_override("separation", 6)
+	footprint_tile.add_child(fr)
 	var footprint := Footprint.new()
 	footprint.unit = u
-	var footprint_tile := _stat_panel()
-	footprint_tile.add_child(footprint)
+	footprint.custom_minimum_size = Vector2(0, 52)
+	footprint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fr.add_child(footprint)
+	if u.count > 1:
+		var cn := U.label(fr, U.t("s03.bodies", [u.count]), TsFonts.body_bold(), 22)
+		cn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	grid.add_child(footprint_tile)
 
-	# 得意・苦手・相性
-	var sw := HBoxContainer.new()
-	sw.add_theme_constant_override("separation", 10)
-	parent.add_child(sw)
-	_note(sw, U.t("s03.strong"), str(card.get("strong", "—")), TsColors.ALLY)
-	_note(sw, U.t("s03.weak"), str(card.get("weak", "—")), TsColors.ENEMY_SOFT)
-	var combo := U.hbox(parent, 10)
-	var ct := U.label(combo, U.t("s03.combo"), TsFonts.body_bold(), 18, TsColors.GOLD)
-	ct.custom_minimum_size = Vector2(70, 0)
-	var cl := U.label(combo, str(card.get("combo", "—")), TsFonts.body(), 18)
-	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 相性の良いユニット（ミニカード）
+	var syn: Array = card.get("synergy", [])
+	if not syn.is_empty():
+		var srow := U.hbox(parent, 12)
+		var sl := U.label(srow, U.t("s03.synergy"), TsFonts.body_bold(), 18, TsColors.GOLD)
+		sl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sl.custom_minimum_size = Vector2(110, 0)
+		sl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		for sid: Variant in syn:
+			if d.unit(StringName(str(sid))) == null:
+				continue
+			var mc := GameCard.new()
+			mc.compact = true
+			mc.focus_mode = Control.FOCUS_NONE
+			mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mc.custom_minimum_size = Vector2(86, 114)
+			srow.add_child(mc)
+			mc.bind(StringName(str(sid)), &"normal")
 
 
 ## タイル：[アイコン名, 項目, 値]。ヒーラーは回復を先頭、スライムは 1 体あたりの値と出現数を別に。
@@ -120,7 +142,7 @@ static func tiles(u: UnitDef) -> Array:
 	out.append(["stat_range", U.t("s03.stat.range"), "%.1f" % (float(u.range) / Fx.ONE)])
 	var tgt_icon := "stat_target_building" if u.target_mode == &"buildings" else ("stat_target_ally" if u.target_mode == &"allies" else "stat_target_ground")
 	out.append([tgt_icon, U.t("s03.stat.target"), U.t("s03.target_short.%s" % u.target_mode)])
-	out.append(["stat_count", U.t("s03.stat.count"), U.t("s03.bodies", [u.count])])
+	out.append(["stat_area", U.t("s03.stat.area"), _area(u)])
 	out.append(["stat_resist", U.t("s03.stat.resist"), U.t("s03.resist_val", [u.phys_resist, u.magic_resist])])
 	return out
 
@@ -131,15 +153,6 @@ static func _area(u: UnitDef) -> String:
 	if u.arrows > 1:
 		return U.t("s03.area_multi", [u.arrows])
 	return U.t("s03.area_single")
-
-
-static func _kv(parent: Node, k: String, v: String) -> void:
-	var r := U.hbox(parent, 12)
-	var kl := U.label(r, k, TsFonts.body(), 18, Color(TsColors.TEXT, 0.65))
-	kl.custom_minimum_size = Vector2(80, 0)
-	var vl := U.label(r, v, TsFonts.body_bold(), 18)
-	vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 static func _stat_panel() -> PanelContainer:
@@ -153,7 +166,7 @@ static func _stat_panel() -> PanelContainer:
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 6
 	pc.add_theme_stylebox_override("panel", sb)
-	pc.custom_minimum_size = Vector2(196, 0)
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return pc
 
 
@@ -162,35 +175,18 @@ static func _tile(icon: String, k: String, v: String) -> Control:
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 8)
 	pc.add_child(r)
-	var ic := U.image(r, ICON_DIR + icon + ".png")
+	var ip := ICON_DIR + icon + ".png"
+	var ic := U.image(r, ip if ResourceLoader.exists(ip) else ICON_DIR + "role_area.png")
 	ic.custom_minimum_size = Vector2(40, 40)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var col := U.vbox(r, -4)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	U.label(col, k, TsFonts.body(), 18, Color(TsColors.TEXT, 0.65))
+	var kl := U.label(col, k, TsFonts.body(), 18, Color(TsColors.TEXT, 0.65))
+	kl.clip_text = true
 	var vl := U.label(col, v, U.en(), 22)
 	vl.add_theme_font_override("font", TsFonts.body_bold())
 	vl.clip_text = true
 	return pc
-
-
-static func _note(parent: Node, title: String, body: String, edge: Color) -> void:
-	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(edge.r, edge.g, edge.b, 0.1)
-	sb.border_color = edge
-	sb.border_width_left = 3
-	sb.content_margin_left = 12
-	sb.content_margin_right = 8
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	pc.add_theme_stylebox_override("panel", sb)
-	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(pc)
-	var v := U.vbox(pc, 0)
-	U.label(v, title, TsFonts.body_bold(), 18, edge)
-	var l := U.label(v, body, TsFonts.body(), 18)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 class Footprint extends Control:
@@ -202,49 +198,43 @@ class Footprint extends Control:
 		GameCard.draw_footprint(self, unit, (size + dimensions * cell) / 2.0, cell)
 
 
-## 対象・射程・範囲の簡単な図（情報図。左にユニット、右へ射程の線、先に対象、範囲攻撃は円、複数対象は点）。
-class Diagram extends Control:
-	var unit: UnitDef
-
-	func _draw() -> void:
-		if unit == null:
-			return
-		var w := size.x
-		var h := size.y
-		draw_rect(Rect2(0, 0, w, h), Color(0.05, 0.08, 0.15, 0.85))
-		draw_rect(Rect2(0, 0, w, h), Color(TsColors.GOLD, 0.25), false, 1.0)
-		# 縮尺：最大 7 タイル = 幅の 75%
-		var px := (w * 0.75) / 7.0
-		var y := h * 0.55
-		var x0 := 28.0
-		var col := TsColors.HEAL if unit.target_mode == &"allies" else TsColors.ALLY
-		draw_line(Vector2(12, y), Vector2(w - 12, y), Color(1, 1, 1, 0.08), 18.0)
-		var rng := maxf(float(unit.range) / Fx.ONE, 0.6) * px
-		var tx := x0 + rng + 14.0
-		# 射程
-		draw_dashed_line(Vector2(x0, y - 22), Vector2(tx - 12, y - 22), Color(col, 0.8), 2.0, 6.0)
-		draw_line(Vector2(tx - 12, y - 28), Vector2(tx - 12, y - 16), Color(col, 0.8), 2.0)
-		# ユニット
-		draw_circle(Vector2(x0, y), 11.0, col)
-		var ic: Texture2D = load(GameCard.role_icon_path(unit.id))
-		if ic:
-			draw_texture_rect(ic, Rect2(x0 - 9, y - 9, 18, 18), false, TsColors.NAVY)
-		# 対象
-		var tcol := TsColors.HEAL if unit.target_mode == &"allies" else TsColors.ENEMY_SOFT
-		if unit.splash_radius > 0:
-			var sr := float(unit.splash_radius) / Fx.ONE * px
-			draw_circle(Vector2(tx + 10, y), sr, Color(TsColors.MAGIC, 0.22))
-			draw_arc(Vector2(tx + 10, y), sr, 0, TAU, 40, Color(TsColors.MAGIC, 0.8), 1.5, true)
-			for k in 3:
-				draw_circle(Vector2(tx + 10 + (k - 1) * sr * 0.55, y + (k % 2) * 8.0 - 4.0), 6.0, tcol)
-		elif unit.arrows > 1:
-			for k in 3:
-				draw_circle(Vector2(tx + k * 16.0, y + (k - 1) * 14.0), 6.0, tcol)
-		elif unit.target_mode == &"buildings":
-			var tex: Texture2D = load(ICON_DIR + "stat_target_building.png")
-			draw_texture_rect(tex, Rect2(tx - 6, y - 18, 36, 36), false)
-		else:
-			draw_circle(Vector2(tx, y), 8.0, tcol)
-		if unit.count > 1:
-			for k in mini(unit.count, 6):
-				draw_circle(Vector2(x0 - 14 + (k % 3) * 7.0, y + 18 + (k / 3) * 7.0), 3.0, col)
+## キャラ情報のモーダル（S05 VS のデッキのカードから）。B・Esc・閉じる・外側クリックで閉じる。
+static func open_modal(root: Control, uid: StringName, heading: String, heading_col: Color) -> Control:
+	var prev := root.get_viewport().gui_get_focus_owner()
+	var layer := U.ConfirmLayer.new()
+	root.add_child(layer)
+	U.fill(layer)
+	var dim := U.rect(layer, Color(0.01, 0.02, 0.05, 0.72))
+	U.fill(dim)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	var panel := TsKit.frame_panel(44)
+	layer.add_child(panel)
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -350
+	panel.offset_right = 350
+	panel.offset_top = -440
+	panel.offset_bottom = 440
+	var outer := U.vbox(panel, 10)
+	var hrow := U.hbox(outer, 12)
+	var hl := U.label(hrow, heading, TsFonts.body_bold(), 20, heading_col)
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var close_btn := U.slab_row(hrow, &"dark", "", U.t("common.close"), 30, 20)
+	close_btn.custom_minimum_size = Vector2(160, 56)
+	U.nb(close_btn, close_btn, close_btn, close_btn, close_btn)
+	var box := scroll_box(outer)
+	build(box, uid)
+	var close := func() -> void:
+		layer.queue_free()
+		if is_instance_valid(prev):
+			prev.grab_focus()
+	close_btn.pressed.connect(close)
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed:
+			close.call())
+	layer.on_cancel = close
+	close_btn.grab_focus()
+	return layer

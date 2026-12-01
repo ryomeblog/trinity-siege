@@ -260,6 +260,7 @@ func _build_right() -> void:
 	head.add_child(TsKit.lbl(BattleView.txt("s12.replay")))
 	_head = TsKit.label("", TsFonts.body(), 20)
 	_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_head.clip_text = true   # 長い相手名でも見出しの行を押し広げない
 	head.add_child(_head)
 	_rules = TsKit.label("", TsFonts.body(), 18, Color(TsColors.TEXT, 0.55))
 	head.add_child(_rules)
@@ -746,28 +747,29 @@ func _build_titles() -> void:
 		row.add_theme_constant_override("separation", 18)
 		card.add_child(row)
 		var icon := TextureRect.new()
-		var ip := "res://" + str(dd.get("icon", "assets/ui/title_badge.png")) if unlocked else "res://assets/ui/title_badge_locked.png"
-		icon.texture = load(ip) if ResourceLoader.exists(ip) else null
+		var ip := "res://" + str(dd.get("icon", "assets/ui/title_badge.png"))
+		icon.texture = load(ip) if ResourceLoader.exists(ip) else load("res://assets/ui/title_badge_locked.png")
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(110, 110)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if not unlocked:
+			icon.modulate = Color(0.28, 0.3, 0.36, 0.85)   # 未獲得は同じ紋章を暗く
 		row.add_child(icon)
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 6)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(v)
-		if unlocked:
-			v.add_child(TsKit.label(str(dd.get("name", id)), TsFonts.jp_display(), 24, TsColors.LIGHT))
-			var ds := TsKit.label(str(dd.get("desc", "")), TsFonts.body(), 18, TsColors.TEXT)
-			ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			ds.custom_minimum_size = Vector2(240, 0)
-			v.add_child(ds)
-			v.add_child(TsKit.label(BattleView.txt("s12.unlocked_at", [_date(str(got[id])).substr(0, 10)]), TsFonts.body(), 18, TsColors.GOLD))
-		else:
-			v.add_child(TsKit.label(BattleView.txt("s12.locked"), TsFonts.jp_display(), 40, Color(TsColors.TEXT, 0.35)))
-			v.add_child(TsKit.label(BattleView.txt("s12.locked_desc"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.4)))
+		# 名前・獲得条件は未獲得でも見せる（どうすれば取れるか分かるように）。獲得日は出さない
+		var st := TsKit.label(BattleView.txt("s12.got") if unlocked else BattleView.txt("s12.locked"), TsFonts.body_bold(), 16,
+			TsColors.GOLD if unlocked else Color(TsColors.TEXT, 0.5))
+		v.add_child(st)
+		v.add_child(TsKit.label(str(dd.get("name", id)), TsFonts.jp_display(), 24, TsColors.LIGHT if unlocked else Color(TsColors.TEXT, 0.7)))
+		var ds := TsKit.label(BattleView.txt("s12.how", [str(dd.get("desc", ""))]), TsFonts.body(), 18, TsColors.TEXT if unlocked else Color(TsColors.TEXT, 0.75))
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.custom_minimum_size = Vector2(240, 0)
+		v.add_child(ds)
 		grid.add_child(card)
 
 

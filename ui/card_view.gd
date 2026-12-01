@@ -66,7 +66,7 @@ func _draw() -> void:
 	var name_en: String = _u.name_en if _u else ""
 	var cost: int = _u.cost if _u else 0
 	if compact:
-		draw_string(TsFonts.body_bold(), Vector2(12, h - 12), str(_card.get("short", name_jp)), HORIZONTAL_ALIGNMENT_LEFT, w - 50, 18, TsColors.TEXT)
+		draw_string(TsFonts.body_bold(), Vector2(12, h - 12), name_jp, HORIZONTAL_ALIGNMENT_LEFT, w - 50, 18, TsColors.TEXT)
 		draw_string(TsFonts.en(), Vector2(w - 34, h - 10), str(cost), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TsColors.GOLD)
 	else:
 		# コスト菱形

@@ -29,6 +29,8 @@ var speed: int = 1
 var paused: bool = false
 ## S07：SE とサドンデスの BGM レイヤーを鳴らす。S12：SE のみ（bgm_layers=false）。
 var play_sound: bool = true
+## false ならカットインを出さない（カード詳細の小さな再生枠）。
+var allow_cutin: bool = true
 var bgm_layers: bool = false
 var flipped: bool = false
 
@@ -165,6 +167,18 @@ func _read_settings() -> void:
 
 
 # ---------------------------------------------------------------- field / S06
+
+## side の生存ユニットの中心（world）。いなければ null。
+func side_center(side: int) -> Variant:
+	var sum := Vector3.ZERO
+	var n := 0
+	for uid in _units:
+		var u: UnitView = _units[uid]
+		if u.visible and u.alive and u.side == side:
+			sum += u.position
+			n += 1
+	return sum / n if n > 0 else null
+
 
 ## タワーだけを満タンで並べる（S06 の配置画面・再生前）。
 func show_field(leader_ids: Array) -> void:
@@ -998,7 +1012,7 @@ func _on_hit(e: BattleEvent, silent: bool) -> void:
 		return
 	if e.sk == 1:
 		_se(&"sw_assassin_special")
-		if _cutin_on:
+		if _cutin_on and allow_cutin:
 			_se(&"cutin_whoosh")
 			var side := 0 if e.s.begins_with("A") else 1
 			overlay.cutin(side)

@@ -12,6 +12,10 @@
 			"strong": "魔法攻撃・タワー",
 			"weak": "アサシン・集中射撃・スライム",
 			"combo": "ナイト＋ウィザード（10）／ナイト＋ヒーラー（8）",
+			"synergy": [
+				"wizard",
+				"healer"
+			],
 			"art": "assets/cards/card_guardian.png",
 			"icon": "assets/characters/guardian/guardian_face.png",
 			"enabled": true
@@ -27,6 +31,10 @@
 			"strong": "持久戦",
 			"weak": "アサシン・範囲魔法",
 			"combo": "ナイト＋ヒーラー（8）",
+			"synergy": [
+				"guardian",
+				"wizard"
+			],
 			"art": "assets/cards/card_healer.png",
 			"icon": "assets/characters/healer/healer_face.png",
 			"enabled": true
@@ -42,6 +50,10 @@
 			"strong": "スライム・密集した敵",
 			"weak": "アサシン",
 			"combo": "ナイト＋ウィザード（10）",
+			"synergy": [
+				"guardian",
+				"healer"
+			],
 			"art": "assets/cards/card_wizard.png",
 			"icon": "assets/characters/wizard/wizard_face.png",
 			"enabled": true
@@ -57,6 +69,10 @@
 			"strong": "単体の後衛（ウィザード・アーチャー）",
 			"weak": "集団・スライム・タワー",
 			"combo": "アサシン＋アーチャー（8）",
+			"synergy": [
+				"archer",
+				"slime"
+			],
 			"art": "assets/cards/card_assassin.png",
 			"icon": "assets/characters/assassin/assassin_face.png",
 			"enabled": true
@@ -72,6 +88,10 @@
 			"strong": "ナイト",
 			"weak": "スライム",
 			"combo": "アサシン＋アーチャー（8）",
+			"synergy": [
+				"assassin",
+				"guardian"
+			],
 			"art": "assets/cards/card_archer.png",
 			"icon": "assets/characters/archer/archer_face.png",
 			"enabled": true
@@ -87,6 +107,10 @@
 			"strong": "単体攻撃・ナイト",
 			"weak": "ウィザード",
 			"combo": "スライム3組（9）",
+			"synergy": [
+				"guardian",
+				"archer"
+			],
 			"art": "assets/cards/card_slime.png",
 			"icon": "assets/characters/slime/slime_face.png",
 			"enabled": true
@@ -102,6 +126,7 @@
 			"strong": "",
 			"weak": "",
 			"combo": "",
+			"synergy": [],
 			"art": "assets/cards/card_lumia.png",
 			"icon": "assets/leaders/lumia/face.png",
 			"enabled": true
@@ -117,6 +142,7 @@
 			"strong": "",
 			"weak": "",
 			"combo": "",
+			"synergy": [],
 			"art": "",
 			"icon": "",
 			"enabled": false
@@ -132,6 +158,7 @@
 			"strong": "",
 			"weak": "",
 			"combo": "",
+			"synergy": [],
 			"art": "",
 			"icon": "",
 			"enabled": false
@@ -147,6 +174,7 @@
 			"strong": "",
 			"weak": "",
 			"combo": "",
+			"synergy": [],
 			"art": "",
 			"icon": "",
 			"enabled": false
@@ -162,6 +190,7 @@
 			"strong": "",
 			"weak": "",
 			"combo": "",
+			"synergy": [],
 			"art": "",
 			"icon": "",
 			"enabled": false

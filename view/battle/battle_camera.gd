@@ -21,6 +21,9 @@ var flipped: bool = false
 ## 画面上でフィールドをずらす量（m）。既定 0（HUD は盤面の外に置く）。
 var shift: Vector2 = Vector2.ZERO
 var pitch: float = PITCH
+## 寄りの表示（カード詳細の使い方リプレイ）。focus_dist > 0 なら fit() を使わず focus を注視点にする。
+var focus_dist: float = 0.0
+var focus: Vector3 = Vector3.ZERO
 var _target: Vector3 = Vector3.ZERO
 var _dist: float = 90.0
 var _shake_t: float = 0.0
@@ -72,7 +75,11 @@ func fit() -> void:
 
 
 func apply() -> void:
-	fit()
+	if focus_dist > 0.0:
+		_target = focus
+		_dist = focus_dist
+	else:
+		fit()
 	var th := deg_to_rad(pitch)
 	var off := Vector3(0, sin(th), cos(th)) * _dist
 	if flipped:

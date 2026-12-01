@@ -9,9 +9,7 @@
 	"s03.swap_pick": "「%s」と入れ替える枠を選んでください（B で取り消し）",
 	"s03.move_pick": "移動先の枠を選んでください（B で取り消し）",
 	"s03.x_to_remove": "外すときは X（右クリック）",
-	"s03.strong": "得意",
-	"s03.weak": "苦手",
-	"s03.combo": "相性",
+	"s03.synergy": "相性の良い\nユニット",
 	"s03.stat.hp": "HP",
 	"s03.stat.atk": "攻撃力",
 	"s03.stat.heal": "回復量",
@@ -36,7 +34,7 @@
 	"s03.target_short.allies": "味方",
 	"s03.area_single": "単体",
 	"s03.area_multi": "最大 %d 体",
-	"s03.area_splash": "半径 %s タイル",
+	"s03.area_splash": "半径 %s",
 	"s03.hint_pick": "採用",
 	"s03.hint_remove": "外す"
 }

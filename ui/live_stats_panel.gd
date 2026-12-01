@@ -87,7 +87,7 @@ func _short(id: StringName) -> String:
 	if not _shorts.has(id):
 		var d: GameData = GameDataProvider.data
 		var u := d.unit(id)
-		_shorts[id] = str(d.cards.get(id, {}).get("short", u.name if u else String(id)))
+		_shorts[id] = u.name if u else str(d.cards.get(id, {}).get("name", String(id)))
 	return _shorts[id]
 
 
@@ -160,7 +160,10 @@ class Row extends Control:
 		var vw := maxf(64.0 if compact else 84.0, tw + 8.0)
 		var nm := name_text + (("×%d" % int(_r["count"])) if int(_r["count"]) > 1 else "")
 		var ns := 16 if compact else 18
-		draw_string(f, Vector2(nx, h * 0.46), nm, HORIZONTAL_ALIGNMENT_LEFT, w - nx - vw - 40, ns, Color(TsColors.TEXT, a))
+		var nmax := w - nx - vw - 40.0
+		while ns > 11 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x > nmax:
+			ns -= 1   # 正式名が長いときは縮めて全部見せる
+		draw_string(f, Vector2(nx, h * 0.46), nm, HORIZONTAL_ALIGNMENT_LEFT, nmax, ns, Color(TsColors.TEXT, a))
 		if int(_r["count"]) > 1 and not dead:
 			var al := "%d/%d" % [int(_r["alive"]), int(_r["count"])]
 			var aw := fe.get_string_size(al, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
@@ -214,7 +217,7 @@ class ExitFeed extends Control:
 			var col := TsColors.ALLY if int(ex["side"]) == 0 else TsColors.ENEMY_SOFT
 			var d: GameData = GameDataProvider.data
 			var u := d.unit(StringName(ex["unit"]))
-			var nm := str(d.cards.get(StringName(ex["unit"]), {}).get("short", u.name if u else str(ex["unit"])))
+			var nm := u.name if u else str(d.cards.get(StringName(ex["unit"]), {}).get("name", str(ex["unit"])))
 			var txt := BattleView.txt("s07.exit_line", [nm, LiveStatsPanel.clock(int(ex["t"]))])
 			var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			draw_rect(Rect2(0, y + 2, tw + 52, lh - 4), Color(0.03, 0.05, 0.1, 0.75 * a))

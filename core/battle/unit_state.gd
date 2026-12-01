@@ -23,6 +23,7 @@ var spawn_index: int = 0  # 召喚組の中での番号（スライム 0..9）
 var group: int = 0        # 配置番号
 var waypoint: int = 0
 var alive: bool = true
+var engaged: bool = false   # この Tick、射程内の対象を攻撃・回復している（進まない・押されない）
 var last_ex: int = 0      # 最後に move を記録した位置
 var last_ey: int = 0
 var path: Array[Vector2i] = []

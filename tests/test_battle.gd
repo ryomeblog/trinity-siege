@@ -11,7 +11,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["battle_grid", "battle_footprint", "battle_push", "battle_river", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
+	return ["battle_grid", "battle_footprint", "battle_push", "battle_engaged_hold", "battle_river", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
 		"battle_teleport", "battle_splash_boundary", "battle_main_draw", "battle_sudden",
 		"det_repeat", "det_mirror", "perf_worst"]
 
@@ -93,8 +93,9 @@ func test_battle_push() -> void:
 					var d := Fx.isqrt(Fx.dist2(a.x, a.y, b.x, b.y))
 					if d < lim:
 						worst = maxi(worst, (lim - d) * 100 / lim)
-	# 1 Tick に 1 回の押し離しなので完全には離れない。橋の縁や岸で押し返せない詰まりでも、半径の和の 60% 以上はめり込まない
-	t.check(worst < 60, "T-BATTLE-2 units never sink more than 60%% into each other (worst %d%%)" % worst)
+	# 1 Tick に 1 回の押し離しなので完全には離れない。橋の縁や岸で押し返せない詰まりでも、半径の和の 70% 以上はめり込まない
+	# （ルール 4 から交戦中のユニットは押されにくいため、橋の出口で止まった味方の後ろに並ぶ群れが少し詰まる。最悪 66%）
+	t.check(worst < 70, "T-BATTLE-2 units never sink more than 70%% into each other (worst %d%%)" % worst)
 	# 速さの違う 2 体を同じ点に置く → 遅い方が大きく動く
 	var sim2 := BattleSimulator.new(data)
 	sim2.setup(BattleInput.make(1, 1, [Placement.make(&"guardian", 4, 7), Placement.make(&"assassin", 8, 7)], []))
@@ -106,6 +107,44 @@ func test_battle_push() -> void:
 	asn.sx = 100
 	sim2._separate()
 	t.check(absi(kn.x) > absi(asn.x - 100), "T-BATTLE-2 the faster unit pushes the slower one more (knight moved %d, assassin %d)" % [absi(kn.x), absi(asn.x - 100)])
+	# 交戦中（攻撃・回復中）のユニットは押されにくい：同じ配置で騎士を交戦中にすると、動くのはアサシン側
+	for u: UnitState in [kn, asn]:
+		u.x = 0; u.y = 9000; u.sx = 0; u.sy = 9000
+	asn.x = 100
+	asn.sx = 100
+	kn.engaged = true
+	sim2._separate()
+	t.check(absi(kn.x) < absi(asn.x - 100), "T-BATTLE-2 an engaged unit is pushed less (knight moved %d, assassin %d)" % [absi(kn.x), absi(asn.x - 100)])
+
+
+## 射程内の対象を攻撃・回復しているあいだは進まない（ヒーラーは回復を始めたら前へ出ない）。
+func test_battle_engaged_hold() -> void:
+	var sim := BattleSimulator.new(data)
+	sim.setup(BattleInput.make(3, 1, [Placement.make(&"archer", 8, 11), Placement.make(&"healer", 8, 8)], [Placement.make(&"archer", 8, 11)]))
+	var healer: UnitState = sim.units[1]
+	var archer: UnitState = sim.units[0]
+	var first_heal := -1
+	var hx := 0
+	var hy := 0
+	var ax := 0
+	var ay := 0
+	var moved := 0
+	var amoved := 0
+	while sim.step() and sim.tick < 900:
+		if first_heal < 0:
+			for e: BattleEvent in sim.events.slice(maxi(0, sim.events.size() - 8)):
+				if e.k == &"atk" and e.s == healer.uid and e.t == sim.tick:
+					first_heal = sim.tick
+					hx = healer.x
+					hy = healer.y
+					ax = archer.x
+					ay = archer.y
+		elif sim.tick < first_heal + 100 and healer.alive and archer.alive and (sim.units[2] as UnitState).alive:
+			moved = maxi(moved, Fx.isqrt(Fx.dist2(healer.x, healer.y, hx, hy)))
+			amoved = maxi(amoved, Fx.isqrt(Fx.dist2(archer.x, archer.y, ax, ay)))
+	t.check(first_heal >= 0, "T-BATTLE-4 the healer heals the fighting archer (first heal t%d, enemy alive until then)" % first_heal)
+	t.check(moved < 300, "T-BATTLE-4 the healer holds position after it starts healing (moved %d)" % moved)
+	t.check(amoved < 300, "T-BATTLE-4 the archer holds position while shooting a target in range (moved %d)" % amoved)
 
 
 ## ユニットは水に入らず、戦場の端の内側にいて、川は橋で渡る。
