@@ -39,6 +39,13 @@ static func compute(data: GameData, demo: Dictionary) -> BattleResult:
 	sim.demo = true
 	sim.demo_towers = bool(demo.get("towers", false))
 	sim.setup(inp)
+	# broken：最初から壊れている自陣のタワー（メインタワーの紹介で、手前のタワーを省く）
+	for i: Variant in demo.get("broken", []):
+		for t: TowerState in sim.towers:
+			if t.side == 0 and t.index == int(i):
+				t.alive = false
+				t.hp = 0
+				sim.events.append(BattleEvent.make(0, &"tower_down", t.uid))
 	var end_t := int(float(demo.get("to", 8.0)) * TPS)
 	while sim.tick < end_t and sim.step():
 		pass
@@ -127,10 +134,11 @@ func _process(delta: float) -> void:
 	# 繰り返し（演出は seek で切る）
 	if v.current_tick() >= mini(_to, v.total_ticks()) - 1:
 		v.seek(_from)
-	# 自陣ユニットの中心を少し敵側に寄せて追う
-	var c: Variant = v.side_center(0)
+	# 自陣ユニットの中心を少し敵側に寄せて追う（follow: 1 なら敵ユニットを、少し自陣側に寄せて追う。タワーの紹介）
+	var fs := int(_demo.get("follow", 0))
+	var c: Variant = v.side_center(fs)
 	if c is Vector3:
-		var goal: Vector3 = (c as Vector3) + Vector3(0, 0, -3.0)
+		var goal: Vector3 = (c as Vector3) + Vector3(0, 0, -3.0 if fs == 0 else 3.0)
 		_cam = goal if _cam == Vector3.INF else _cam.lerp(goal, clampf(delta * 3.0, 0.0, 1.0))
 		v.camera.focus = _cam
 		v.camera.apply()

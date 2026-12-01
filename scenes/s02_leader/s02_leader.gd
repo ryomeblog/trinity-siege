@@ -132,6 +132,10 @@ func _fill_panel(pv: VBoxContainer, lid: StringName) -> void:
 		sb.content_margin_bottom = 10
 		box.add_theme_stylebox_override("panel", sb)
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# 押すとタワーの使い方リプレイと性能（ユニットの詳細と同じ形のモーダル）
+		box.mouse_filter = Control.MOUSE_FILTER_STOP
+		box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		box.gui_input.connect(_on_tower_input.bind(td, String(k[1])))
 		grid.add_child(box)
 		var bv := U.vbox(box, 2)
 		# 役割は黒い（象牙の）シルエットで読ませる
@@ -143,18 +147,41 @@ func _fill_panel(pv: VBoxContainer, lid: StringName) -> void:
 			var l := U.label(bv, line[0], line[1], line[3], line[2])
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+	# UNITS：パネルの残りの高さで縦にスクロールする（ユニットが増えても枠からはみ出さない）
 	var uv := U.vbox(pv, 10)
-	var uh := U.hbox(uv, 14)
-	U.lbl(uh, "UNITS", 18)
-	U.label(uh, U.t("s02.units_count", [ld.allowed_unit_ids.size()]), U.en(500), 18, Color(TsColors.TEXT, 0.7))
+	uv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	U.lbl(uv, "UNITS", 18)
+	var us := ScrollContainer.new()
+	us.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	us.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	uv.add_child(us)
+	var um := MarginContainer.new()
+	um.add_theme_constant_override("margin_right", UnitDetail.SCROLL_GAP)
+	um.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	us.add_child(um)
 	var ug := GridContainer.new()
 	ug.columns = 2
 	ug.add_theme_constant_override("h_separation", 10)
 	ug.add_theme_constant_override("v_separation", 10)
-	uv.add_child(ug)
+	ug.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	um.add_child(ug)
 	for uid: StringName in ld.allowed_unit_ids:
-		var cell := U.hbox(ug, 8)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# 押すとユニットの詳細（モーダル）
+		var hit := Button.new()
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st in ["normal", "pressed", "focus", "disabled"]:
+			hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		var hv := StyleBoxFlat.new()
+		hv.bg_color = Color(TsColors.GOLD, 0.12)
+		hit.add_theme_stylebox_override("hover", hv)
+		hit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hit.pressed.connect(_open_unit.bind(uid))
+		ug.add_child(hit)
+		var cell := U.hbox(hit, 8)
+		U.fill(cell)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var f := U.image(cell, U.face_path(uid))
 		f.custom_minimum_size = Vector2(52, 52)
 		f.material = _circle_mat()
@@ -163,6 +190,20 @@ func _fill_panel(pv: VBoxContainer, lid: StringName) -> void:
 		var lines := GameCard.name_lines(nm, str(d.cards.get(uid, {}).get("short", "")), TsFonts.body(), 18, 150.0, 18)
 		var nl := U.label(cell, "\n".join(lines), TsFonts.body(), 18)
 		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hit.custom_minimum_size = Vector2(0, maxf(56.0, cell.get_combined_minimum_size().y))
+
+
+func _on_tower_input(ev: InputEvent, td: TowerDef, kind: String) -> void:
+	if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		AudioBus.play_se(&"ui_card_select")
+		UnitDetail.open_tower_modal(self, td, kind, U.t("s02.tower_heading"))
+
+
+func _open_unit(uid: StringName) -> void:
+	AudioBus.play_se(&"ui_card_select")
+	UnitDetail.open_modal(self, uid, U.t("s02.unit_heading"), TsColors.ALLY)
 
 
 func _tower_spec(td: TowerDef, kind: String) -> String:

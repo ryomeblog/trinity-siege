@@ -363,7 +363,7 @@ func _build_right() -> void:
 	outer.add_child(box)
 	_panel_last = box
 	_info_box = UnitDetail.scroll_box(outer)
-	_panel_info = _info_box.get_parent() as ScrollContainer
+	_panel_info = _info_box.get_parent().get_parent() as ScrollContainer
 	_set_panel_tab(0)
 	var content := UnitDetail.scroll_box(box)
 	content.add_child(TsKit.label(BattleView.txt(_other_deck_key()), TsFonts.body_bold(), 22, TsColors.ENEMY_SOFT))

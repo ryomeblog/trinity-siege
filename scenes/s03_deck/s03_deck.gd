@@ -69,7 +69,6 @@ func _build() -> void:
 	U.pos_tl(dh, 6, 0, 1050, 40)
 	U.lbl(dh, "DECK")
 	count_label = U.label(dh, "", U.en(), 30)
-	U.label(dh, U.t("s03.hand_order"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.75)).size_flags_vertical = Control.SIZE_SHRINK_END
 	for i in DECK_SIZE:
 		var sl := GameCard.new()
 		_bar.add_child(sl)
@@ -456,6 +455,6 @@ func _show_detail(uid: StringName) -> void:
 		detail_box.remove_child(c)
 		c.queue_free()
 	UnitDetail.build(detail_box, uid)
-	(detail_box.get_parent() as ScrollContainer).scroll_vertical = 0
+	(detail_box.get_parent().get_parent() as ScrollContainer).scroll_vertical = 0
 	if is_inside_tree():
 		_refresh()

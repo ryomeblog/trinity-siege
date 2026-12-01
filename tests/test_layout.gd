@@ -80,6 +80,11 @@ func _unit_detail() -> void:
 			var box := UnitDetail.scroll_box(UnitDetail.right_panel(host))
 			UnitDetail.build(box, uid)
 			_report("unit detail %s %dx%d" % [uid, sz.x, sz.y], host)
+			# スクロールバーと内容のあいだに隙間がある（バーがタイルの枠に重ならない）
+			var sc := box.get_parent().get_parent() as ScrollContainer
+			var bar := sc.get_v_scroll_bar()
+			var gap := sc.get_global_rect().end.x - bar.get_combined_minimum_size().x - box.get_global_rect().end.x
+			_check(gap >= UnitDetail.SCROLL_GAP - 1, "LAYOUT unit detail %s %dx%d: gap between content and scrollbar %.0f px" % [uid, sz.x, sz.y, gap])
 			host.free()
 
 
@@ -93,6 +98,12 @@ func _unit_modal() -> void:
 		UnitDetail.open_modal(host, &"slime", "敵のデッキ", TsColors.ENEMY_SOFT)
 		_report("unit modal %dx%d" % [sz.x, sz.y], host)
 		host.free()
+		var ld := data.leader(&"lumia")
+		for k: Array in [[ld.side_tower_id, "side"], [ld.center_tower_id, "center"], [ld.main_tower_id, "main"]]:
+			var host2 := _host(sz)
+			UnitDetail.open_tower_modal(host2, data.tower(k[0]), String(k[1]), "タワー")
+			_report("tower modal %s %dx%d" % [k[1], sz.x, sz.y], host2)
+			host2.free()
 
 
 func test_layout_rank_modal() -> void:

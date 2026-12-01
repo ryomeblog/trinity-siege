@@ -24,12 +24,24 @@ static func right_panel(parent: Control) -> PanelContainer:
 	return panel
 
 
+const SCROLL_GAP := 20        # 内容とスクロールバーの間（バーがタイルの枠に重ならない）
+const SCROLL_SHIFT := 16      # 枠のパネルに直接入れるとき、スクロールバーを枠の右寄りへずらす量
+
+
 static func scroll_box(parent: Container) -> VBoxContainer:
+	if parent is PanelContainer:
+		var sb := (parent as PanelContainer).get_theme_stylebox("panel").duplicate() as StyleBox
+		sb.content_margin_right = maxf(16.0, sb.content_margin_right - SCROLL_SHIFT)
+		parent.add_theme_stylebox_override("panel", sb)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.add_child(scroll)
-	var box := U.vbox(scroll, 12)
+	var mc := MarginContainer.new()
+	mc.add_theme_constant_override("margin_right", SCROLL_GAP)
+	mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(mc)
+	var box := U.vbox(mc, 12)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return box
 
@@ -128,6 +140,63 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 			mc.bind(StringName(str(sid)), &"normal")
 
 
+## タワーの詳細：見出し（タワーの絵・種類・役割・説明）→ 使い方リプレイ（data/unit_demos.json の tower_<kind>）→ ステータスのタイル。
+static func build_tower(parent: VBoxContainer, td: TowerDef, kind: String) -> void:
+	if td == null:
+		return
+	var head := U.hbox(parent, 20)
+	var img := U.image(head, ICON_DIR + "tower_%s.png" % kind)
+	img.custom_minimum_size = Vector2(110, 110)
+	img.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var names := U.vbox(head, 2)
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	U.label(names, U.t("s02.tower.%s" % kind), TsFonts.jp_display(), 34)
+	U.label(names, U.t("s02.tower_role.%s" % kind), TsFonts.body_bold(), 22, TsColors.GOLD)
+	var desc := RichTextLabel.new()
+	desc.text = U.t("s02.tower_desc.%s" % kind)
+	desc.fit_content = true
+	desc.scroll_active = false
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desc.add_theme_font_override("normal_font", TsFonts.body())
+	desc.add_theme_font_size_override("normal_font_size", 18)
+	desc.add_theme_color_override("default_color", Color(TsColors.TEXT, 0.9))
+	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_child(desc)
+	var demo_id := StringName("tower_%s" % kind)
+	if UnitDemo.has_demo(demo_id):
+		var demo := UnitDemo.new()
+		demo.unit_id = demo_id
+		demo.custom_minimum_size = Vector2(0, DEMO_H)
+		demo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		parent.add_child(demo)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(grid)
+	for t: Array in tower_tiles(td):
+		grid.add_child(_tile(t[0], t[1], t[2]))
+
+
+static func tower_tiles(td: TowerDef) -> Array:
+	var area := U.t("s03.area_single")
+	if td.splash_radius > 0:
+		area = U.t("s03.area_splash", ["%.1f" % (float(td.splash_radius) / Fx.ONE)])
+	elif td.target_count > 1:
+		area = U.t("s03.area_multi", [td.target_count])
+	return [
+		["stat_hp", U.t("s03.stat.hp"), "%d" % td.hp],
+		["stat_atk_magic" if td.damage_type == &"magic" else "stat_atk_phys", U.t("s03.stat.atk"), "%d %s" % [td.atk, U.t("dmg.%s" % td.damage_type)]],
+		["stat_interval", U.t("s03.stat.interval"), U.t("s03.sec", ["%.1f" % (float(td.interval_ticks) / Fx.TPS)])],
+		["stat_range", U.t("s03.stat.range"), "%.1f" % (float(td.range) / Fx.ONE)],
+		["stat_target_ground", U.t("s03.stat.target"), U.t("s02.tower_target")],
+		["stat_area", U.t("s03.stat.area"), area],
+	]
+
+
 ## タイル：[アイコン名, 項目, 値]。ヒーラーは回復を先頭、スライムは 1 体あたりの値と出現数を別に。
 static func tiles(u: UnitDef) -> Array:
 	var out: Array = []
@@ -201,8 +270,18 @@ class Footprint extends Control:
 		GameCard.draw_footprint(self, unit, (size + dimensions * cell) / 2.0, cell)
 
 
-## キャラ情報のモーダル（S05 VS のデッキのカードから）。B・Esc・閉じる・外側クリックで閉じる。
+## キャラ情報のモーダル（S05 VS のデッキのカード・S02 のユニットから）。B・Esc・閉じる・外側クリックで閉じる。
 static func open_modal(root: Control, uid: StringName, heading: String, heading_col: Color) -> Control:
+	return open_modal_with(root, heading, heading_col, func(box: VBoxContainer) -> void: build(box, uid))
+
+
+## タワーの情報のモーダル（S02 のタワーから）。
+static func open_tower_modal(root: Control, td: TowerDef, kind: String, heading: String) -> Control:
+	return open_modal_with(root, heading, TsColors.GOLD, func(box: VBoxContainer) -> void: build_tower(box, td, kind))
+
+
+## モーダルの枠（見出し・閉じる・スクロール欄）。中身は fill(box) で作る。
+static func open_modal_with(root: Control, heading: String, heading_col: Color, fill: Callable) -> Control:
 	var prev := root.get_viewport().gui_get_focus_owner()
 	var layer := U.ConfirmLayer.new()
 	root.add_child(layer)
@@ -229,7 +308,7 @@ static func open_modal(root: Control, uid: StringName, heading: String, heading_
 	close_btn.custom_minimum_size = Vector2(160, 56)
 	U.nb(close_btn, close_btn, close_btn, close_btn, close_btn)
 	var box := scroll_box(outer)
-	build(box, uid)
+	fill.call(box)
 	var close := func() -> void:
 		layer.queue_free()
 		if is_instance_valid(prev):

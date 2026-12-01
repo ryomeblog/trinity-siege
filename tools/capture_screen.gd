@@ -12,7 +12,7 @@ var _every: int = 1
 var _saved: int = 0
 
 
-var _modal: String = ""   # --modal rank：途中でランク帯のモーダルを開いてから撮る
+var _modal: String = ""   # --modal rank / tower:<side|center|main> / unit:<id>：途中でモーダルを開いてから撮る
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
@@ -74,8 +74,17 @@ func _initialize() -> void:
 
 func _tick() -> void:
 	_frames += 1
-	if _modal == "rank" and _frames == maxi(1, _wait / 2):
-		load("res://ui/rank_ladder.gd").call("open_modal", current_scene as Control)
+	if _modal != "" and _frames == maxi(1, _wait / 4):
+		if _modal == "rank":
+			load("res://ui/rank_ladder.gd").call("open_modal", current_scene as Control)
+		elif _modal.begins_with("tower:"):
+			var kind := _modal.substr(6)
+			var gd: Object = root.get_node("GameDataProvider").get("data")
+			var ld: Object = gd.call("leader", &"lumia")
+			var td: Object = gd.call("tower", ld.get("%s_tower_id" % kind))
+			load("res://ui/unit_detail.gd").call("open_tower_modal", current_scene as Control, td, kind, "タワー")
+		elif _modal.begins_with("unit:"):
+			load("res://ui/unit_detail.gd").call("open_modal", current_scene as Control, StringName(_modal.substr(5)), "ユニット", Color.WHITE)
 	if _frames_n > 1:
 		# 連番：--wait のコマから --every コマごとに --frames 枚（out の .png を _000.png … に置き換える）
 		if _frames >= _wait and (_frames - _wait) % _every == 0:
