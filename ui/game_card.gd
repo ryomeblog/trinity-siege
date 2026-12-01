@@ -28,6 +28,7 @@ const ROLE_ICON := {
 @export var compact: bool = false     # 名前を短い名前（short）にする
 var state: StringName = &"normal"
 var empty: bool = false               # 空き枠（slot_empty の板だけ）
+var frame_tint: Color = FRAME_TINT
 var lift: float = 0.0                 # 選択中に上へ浮かせる量（px、描画のみ）
 var adopted: bool = false             # 採用済み（右上にチェック）
 var show_role: bool = true            # 帯に役割（compact は役割アイコン、通常は役割の文字）
@@ -122,7 +123,7 @@ func _draw() -> void:
 		var sh := wr.size.y / sc
 		var src := Rect2((ts.x - sw) / 2.0, (ts.y - sh) * 0.2, sw, sh)
 		draw_texture_rect_region(_tex, wr, src, tint)
-	draw_texture_rect(FRAME, r, false, FRAME_TINT * tint)
+	draw_texture_rect(FRAME, r, false, frame_tint * tint)
 	# 下部の帯：日本語名（＋役割）
 	var plate_top := r.position.y + (WINDOW.position.y + WINDOW.size.y) * r.size.y
 	var plate_bot := r.position.y + PLATE_BOTTOM * r.size.y

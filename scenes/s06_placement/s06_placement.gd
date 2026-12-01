@@ -29,7 +29,8 @@ var _bv: BattleViewport
 var _grid: GridOverlay
 var _hand: Control
 var _cards: Array[GameCard] = []
-var _deployed: VBoxContainer
+var _enemy_cards: Array[GameCard] = []
+var _info_enemy: bool = false
 var _cost_num: Label
 var _cost_of: Label
 var _gems: Control
@@ -220,7 +221,8 @@ func _build_last_round() -> Control:
 		l.custom_minimum_size = Vector2(260, 0)
 		box.add_child(l)
 		return box
-	box.add_child(TsKit.label(BattleView.txt("s06.last_round_sub", [r]), TsFonts.body_bold(), 20, TsColors.ENEMY_SOFT))
+	var outcome := BattleView.txt("s08.%s_jp" % controller.rounds[r - 1]["result"])
+	box.add_child(TsKit.label(BattleView.txt("s06.last_round_sub", [r, outcome]), TsFonts.body_bold(), 20, TsColors.ENEMY_SOFT))
 	var opp: Array = controller.opponent_placements(r)
 	var mm := MiniMap.new()
 	mm.screen = self
@@ -279,7 +281,7 @@ func _short(id: StringName) -> String:
 func _build_right() -> void:
 	var panel := UnitDetail.right_panel(self)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	# タブ：LAST ROUND（前ラウンド・配置一覧）／キャラ情報（S03 共通）
+	# タブ：LAST ROUND（敵デッキ・前ラウンド）／キャラ情報（S03 共通）
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
 	panel.add_child(outer)
@@ -300,16 +302,29 @@ func _build_right() -> void:
 	_info_box = UnitDetail.scroll_box(outer)
 	_panel_info = _info_box.get_parent() as ScrollContainer
 	_set_panel_tab(0)
-	box.add_child(_build_last_round())
-	box.add_child(TsKit.lbl(BattleView.txt("s06.deployed")))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	_deployed = VBoxContainer.new()
-	_deployed.add_theme_constant_override("separation", 8)
-	_deployed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_deployed)
+	var content := UnitDetail.scroll_box(box)
+	content.add_child(TsKit.label(BattleView.txt("s06.enemy_deck"), TsFonts.body_bold(), 22, TsColors.ENEMY_SOFT))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	content.add_child(row)
+	for unit: StringName in controller.lineup.deck:
+		var card := GameCard.new()
+		card.compact = true
+		card.show_role = false
+		card.frame_tint = TsColors.ENEMY
+		card.custom_minimum_size = HAND_CARD
+		row.add_child(card)
+		card.bind(unit)
+		card.pressed.connect(show_unit_info.bind(unit, true))
+		_enemy_cards.append(card)
+	for k in _enemy_cards.size():
+		var card := _enemy_cards[k]
+		card.focus_neighbor_left = card.get_path_to(_enemy_cards[k - 1] if k > 0 else _grid)
+		card.focus_neighbor_right = card.get_path_to(_enemy_cards[k + 1] if k + 1 < _enemy_cards.size() else _grid)
+	if not _enemy_cards.is_empty():
+		_grid.focus_neighbor_right = _grid.get_path_to(_enemy_cards[0])
+	content.add_child(_build_last_round())
 	var help := TsKit.label(BattleView.txt("s06.help"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.75))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size = Vector2(260, 0)
@@ -328,6 +343,8 @@ func _build_right() -> void:
 func _set_panel_tab(i: int) -> void:
 	for k in _panel_tabs.size():
 		_panel_tabs[k].active = k == i
+	if i == 1 and get_viewport().gui_get_focus_owner() is GameCard:
+		_grid.grab_focus()
 	_panel_last.visible = i == 0
 	_panel_info.visible = i == 1
 	if i == 1 and _info_unit == &"" and not controller.deck.is_empty():
@@ -335,12 +352,15 @@ func _set_panel_tab(i: int) -> void:
 
 
 ## キャラ情報タブに unit の詳細を出して、タブを切り替える。
-func show_unit_info(unit: StringName) -> void:
-	if unit != _info_unit:
+func show_unit_info(unit: StringName, enemy: bool = false) -> void:
+	if unit != _info_unit or enemy != _info_enemy:
+		_info_enemy = enemy
 		_info_unit = unit
 		for c in _info_box.get_children():
 			_info_box.remove_child(c)
 			c.queue_free()
+		if enemy:
+			_info_box.add_child(TsKit.label(BattleView.txt("s06.enemy_deck"), TsFonts.body_bold(), 18, TsColors.ENEMY_SOFT))
 		UnitDetail.build(_info_box, unit)
 		_panel_info.scroll_vertical = 0
 	if not _panel_info.visible:
@@ -640,7 +660,6 @@ func _refresh() -> void:
 		c.lift = CARD_LIFT if i == selected else 0.0
 		c.modulate.a = 0.35 if dragging_this else 1.0
 		c.queue_redraw()
-	_rebuild_deployed()
 	_update_preview()
 	_grid.queue_redraw()
 
@@ -651,49 +670,6 @@ func _update_preview() -> void:
 		shown = placements.duplicate()
 		shown.remove_at(int(drag["index"]))
 	_bv.view.show_preview(shown)
-
-
-func _rebuild_deployed() -> void:
-	for c in _deployed.get_children():
-		c.queue_free()
-	if placements.is_empty():
-		_deployed.add_child(TsKit.label(BattleView.txt("s06.deployed_empty"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.5)))
-		return
-	for i in placements.size():
-		var p: Placement = placements[i]
-		var u := data.unit(p.unit_id)
-		var item := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(TsColors.GOLD, 0.1)
-		sb.content_margin_left = 12
-		sb.content_margin_right = 8
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-		item.add_theme_stylebox_override("panel", sb)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		item.add_child(row)
-		row.add_child(TsKit.face(p.unit_id, 46))
-		var nm := TsKit.label((u.name if u else String(p.unit_id)) + ("×%d" % u.count if u and u.count > 1 else ""), TsFonts.body_bold(), 18)
-		nm.clip_text = true
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(nm)
-		var cost := TsKit.en(str(u.cost if u else 0), 24, TsColors.GOLD)
-		cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(cost)
-		var x := TextureButton.new()
-		x.texture_normal = load("res://assets/ui/icons/close.svg")
-		x.ignore_texture_size = true
-		x.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		x.custom_minimum_size = Vector2(28, 28)
-		x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		x.modulate = Color(1, 1, 1, 0.7)
-		x.focus_mode = Control.FOCUS_NONE
-		x.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		x.pressed.connect(_remove_index.bind(i))
-		row.add_child(x)
-		_deployed.add_child(item)
 
 
 # ---------------------------------------------------------------- battle
@@ -935,6 +911,10 @@ func handle_input(event: InputEvent) -> bool:
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I) \
 			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK):
 		_set_panel_tab(0 if _panel_info.visible else 1)
+		if _panel_last.visible and not _enemy_cards.is_empty():
+			_enemy_cards[0].grab_focus()
+	elif event.is_action_pressed("ui_cancel") and get_viewport().gui_get_focus_owner() is GameCard:
+		_grid.grab_focus()
 	elif event.is_action_pressed("tab_prev"):
 		_cycle(-1)
 	elif event.is_action_pressed("tab_next"):
@@ -942,7 +922,11 @@ func handle_input(event: InputEvent) -> bool:
 	elif event.is_action_pressed("ui_left", true):
 		_move_cursor(Vector2i(-1, 0))
 	elif event.is_action_pressed("ui_right", true):
-		_move_cursor(Vector2i(1, 0))
+		var width := fp(controller.deck[selected]).x if selected >= 0 else 1
+		if cursor_visible and cursor.x == BattleGeometry.CELL_COLS - width and _panel_last.visible and not _enemy_cards.is_empty():
+			_enemy_cards[0].grab_focus()
+		else:
+			_move_cursor(Vector2i(1, 0))
 	elif event.is_action_pressed("ui_up", true):
 		_move_cursor(Vector2i(0, 1))
 	elif event.is_action_pressed("ui_down", true):
@@ -957,6 +941,8 @@ func handle_input(event: InputEvent) -> bool:
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
 		_on_battle()
 	elif event.is_action_pressed("ui_accept"):
+		if get_viewport().gui_get_focus_owner() is GameCard:
+			return false
 		cursor_visible = true
 		try_place(cursor)
 	elif event.is_action_pressed("ui_cancel") and cursor_visible:
