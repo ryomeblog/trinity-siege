@@ -33,6 +33,8 @@ func current_round() -> int:
 
 
 func budget() -> int:
+	if mode == &"training":
+		return 999   # トレーニングはコスト制限なし
 	return data.round_cost(current_round())
 
 

@@ -115,9 +115,9 @@ func _vs() -> void:
 		_report("vs %dx%d" % [sz.x, sz.y], host)
 		host.free()
 	# 戦闘 → S08（NEXT はトレーニングへ）→ S12 の今の試合のリプレイ
-	var fl2 := MatchFlow.start_training({"leaders": ["lumia", "lumia"], "decks": [["guardian", "healer", "wizard", "assassin", "archer"], ["slime", "archer", "wizard", "healer", "guardian"]], "round": 2})
+	var fl2 := MatchFlow.start_training({"leaders": ["lumia", "lumia"], "decks": [["guardian", "healer", "wizard", "assassin", "archer"], ["slime", "archer", "wizard", "healer", "guardian"]], })
 	var mine := [Placement.make(&"guardian", 8, 11)]
-	fl2.controller.set_opponent_round(2, Placement.list_to([Placement.make(&"archer", 8, 10)]))
+	fl2.controller.set_opponent_round(1, Placement.list_to([Placement.make(&"archer", 8, 10)]))
 	var res := fl2.compute_round(mine)
 	await fl2.commit(mine, res)
 	_check(fl2.controller.rounds.size() == 1 and not fl2.is_over() and fl2.last_input.placements[1].size() == 1, "TRAIN battle uses both placements and the match never ends")
@@ -190,14 +190,36 @@ func _training_s06() -> void:
 	var app: Node = _root().get_node_or_null("App")
 	var saved: Dictionary = app.match_state
 	var packed: PackedScene = load(app.SCREENS[&"s06"])
-	for phase in 2:
-		var fl := MatchFlow.start_training({"leaders": ["lumia", "lumia"], "decks": [["guardian", "healer", "wizard", "assassin", "archer"], ["slime", "archer", "wizard", "healer", "guardian"]], "round": 3})
-		fl.train_phase = phase
-		fl.train_placements = [[Placement.make(&"guardian", 8, 11)], [Placement.make(&"slime", 4, 11)]]
-		var host := _host(Vector2(1920, 1080))
-		var scene: Control = packed.instantiate()
-		host.add_child(scene)
-		_check(scene.get("placements").size() == 1, "TRAIN s06 phase %d starts from the previous placement" % phase)
-		_check(scene.get("controller") == fl.placing_controller(), "TRAIN s06 phase %d places for the right side" % phase)
-		host.free()
+	var fl := MatchFlow.start_training({"leaders": ["lumia", "lumia"], "decks": [["guardian", "healer", "wizard", "assassin", "archer"], ["slime", "archer", "wizard", "healer", "guardian"]]})
+	fl.train_placements = [[Placement.make(&"guardian", 8, 11)], [Placement.make(&"slime", 4, 11), Placement.make(&"archer", 10, 8)]]
+	var host := _host(Vector2(1920, 1080))
+	var scene: Control = packed.instantiate()
+	host.add_child(scene)
+	_check(scene.get("placements").size() == 1 and scene.get("controller") == fl.controller, "TRAIN s06 starts on my side with my previous placement")
+	scene.call("_set_edit_side", 1)
+	_check(scene.get("placements").size() == 2 and scene.get("controller") == fl.enemy_controller and (scene.get("controller") as MatchController).deck.has(&"slime"),
+		"TRAIN s06 switches the hand and placements to the enemy")
+	_check(not (scene.get("_cost_box") as Control).visible, "TRAIN s06 has no cost limit (cost box hidden)")
+	LayoutAudit.settle(host)
+	var found := LayoutAudit.issues(host).filter(func(m: String) -> bool: return m.contains("grew wider"))
+	_check(found.is_empty(), "LAYOUT training s06: %s" % "; ".join(found.slice(0, 4)))
+	host.free()
+	# S03 をトレーニングの敵の陣営で開いて保存：トレーニングの敵のデッキだけが変わり、自分のデッキの設定は変わらない
+	var save: Node = _root().get_node("SaveData")
+	var my_deck: Array = (save.d.get("deck", []) as Array).duplicate()
+	var st := MatchFlow.training_state()
+	st["decks"][1] = ["guardian", "healer", "wizard", "assassin", "archer"]
+	app.params = {"training_side": 1}
+	var h3 := _host(Vector2(1920, 1080))
+	var s3: Control = (load(app.SCREENS[&"s03"]) as PackedScene).instantiate()
+	h3.add_child(s3)
+	var picked: Array = s3.get("picked")
+	picked[4] = &"slime"
+	var saved_path: String = save.path
+	save.path = "user://layout_test_save.json"
+	s3.call("_save")
+	save.path = saved_path
+	_check((st["decks"][1] as Array).has("slime") and (save.d.get("deck", []) as Array) == my_deck, "TRAIN S03 edits only the training enemy deck")
+	h3.free()
+	app.params = {}
 	app.match_state = saved

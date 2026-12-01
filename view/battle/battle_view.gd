@@ -203,9 +203,15 @@ func show_field(leader_ids: Array) -> void:
 
 
 ## 自陣の配置プレビュー（S06）：placements（マス目）の各ユニットを待機モーションで置く。
-func show_preview(placements: Array, side: int = 0) -> void:
+## others：反対側（1 − side）にも置く配置（トレーニングで両陣営を並べる）。
+func show_preview(placements: Array, side: int = 0, others: Array = []) -> void:
 	_release_units()
 	var n := 0
+	for pass_i in 2:
+		n = _preview_side(placements if pass_i == 0 else others, side if pass_i == 0 else 1 - side, n)
+
+
+func _preview_side(placements: Array, side: int, n: int) -> int:
 	for pl: Placement in placements:
 		var d := data.unit(pl.unit_id)
 		if d == null:
@@ -219,6 +225,7 @@ func show_preview(placements: Array, side: int = 0) -> void:
 			uv.position = world_of(p.x, p.y)
 			_units["P%d" % n] = uv
 			n += 1
+	return n
 
 
 ## world 座標 → このビューポートの画面座標。

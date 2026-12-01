@@ -34,19 +34,28 @@ var _bar: Control                      # デッキの範囲（ここから外へ
 var _strip: ScrollContainer
 
 
+var _train_side: int = -1   # トレーニング（S13）から：その陣営のデッキを編集する（自分のデッキは変えない）
+
 func _build() -> void:
 	AudioBus.play_bgm(&"bgm_deck")
 	var d := U.data()
-	var ld := d.leader(StringName(str(SaveData.d.get("leaderId", "lumia"))))
+	_train_side = int(App.params.get("training_side", -1))
+	var lead_id := str(SaveData.d.get("leaderId", "lumia"))
+	var src: Array = SaveData.d.get("deck", [])
+	if _train_side >= 0:
+		var st := MatchFlow.training_state()
+		lead_id = str(st["leaders"][_train_side])
+		src = st["decks"][_train_side]
+	var ld := d.leader(StringName(lead_id))
 	unit_ids = ld.allowed_unit_ids.duplicate() if ld else d.unit_order.duplicate()
-	for u in SaveData.d.get("deck", []):
+	for u in src:
 		if unit_ids.has(StringName(u)) and not picked.has(StringName(u)) and picked.size() < DECK_SIZE:
 			picked.append(StringName(u))
 	saved = picked.duplicate()
 
 	var bg := U.image(self, "res://assets/ui/bg/bg_deck.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	U.fill(bg)
-	btn_back = U.header(self, "DECK", U.t("s03.title_jp"))
+	btn_back = U.header(self, "DECK", U.t("s13.edit_deck_%d" % _train_side) if _train_side >= 0 else U.t("s03.title_jp"))
 	btn_back.pressed.connect(_cancel)
 
 	# デッキ（上・大きな 5 枠）
@@ -320,6 +329,11 @@ func _save() -> void:
 		AudioBus.play_se(&"ui_denied")
 		return
 	AudioBus.play_se(&"ui_confirm")
+	if _train_side >= 0:
+		MatchFlow.training_state()["decks"][_train_side] = picked.map(func(s: StringName) -> String: return String(s))
+		saved = picked.duplicate()
+		App.back()
+		return
 	SaveData.d["deck"] = picked.map(func(s: StringName) -> String: return String(s))
 	SaveData.save()
 	saved = picked.duplicate()

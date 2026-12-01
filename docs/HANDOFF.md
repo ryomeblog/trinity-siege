@@ -20,7 +20,7 @@
 - S06：選択中のカードをもう一度クリック（同じ数字キー）で選択解除。カード名札の役割アイコンは削除（codex の検討：枠と重なり読めない）。役割アイコン 6 種は codex が作り直し。
 - 戦闘ルール 4：射程内の対象を攻撃・回復中は進まず、対象が射程外へ出るか倒れるまで続ける。交戦中は味方との押し合いで 4 倍の重さ（敵とは通常）。ヒーラーは回復相手が射程内でほかに負傷者がいなければ待機。押し合いの最悪めり込みは 66%（基準 70%、橋の出口で止まった味方の後ろの群れ）。押し合いと対象探索を軽くして最悪ケース 2.3 秒。
 
-- トレーニング（S13、`scenes/s13_training/`）：両陣営のリーダー・デッキ・ラウンドを選び、S06 で自分 → 敵の配置、S07 で戦闘、S08 から S13 へ戻る。`MatchFlow.start_training`／`placing_controller()`、`MatchController.round_override`。テスト `match_training`・`layout_training_s06`。
+- トレーニング（S13、`scenes/s13_training/`）：VS 画面の構図。リーダー → S02、デッキ → S03（`training_side` で陣営だけ編集）。S06 は左のタブで自分／敵を切り替え（カメラ反転、コスト制限なし）、S07 で戦闘、S08 から S13 へ戻る。`MatchFlow.start_training`／`training_state()`、`MatchController.budget()` はトレーニングで 999。テスト `match_training`・`layout_training_s06`。
 - クラス（cards.csv `unit_class`）とクラスアイコン（codex）。ルール 4 改：敵の押し抜け（片方だけ動いていれば横へよけて抜ける）。
 
 ## Claude からの引き継ぎ分

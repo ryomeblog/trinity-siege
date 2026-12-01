@@ -20,6 +20,9 @@ var controller: MatchController
 var data: GameData
 var placements: Array = []        # Array[Placement]（置いた順。group の番号はこの順）
 var selected: int = -1            # 手札の番号 0..4
+var edit_side: int = 0            # トレーニング：配置している陣営（0 = 自分、1 = 敵）。敵はカメラを反転して手前に置く
+var _side_placements: Array = [[], []]
+var _side_tabs: Array = []
 var cursor: Vector2i = Vector2i(9, 8)
 var cursor_visible: bool = false
 var hover: Vector2i = Vector2i(-1, -1)
@@ -61,7 +64,7 @@ func _ready() -> void:
 	if not app.match_state.has("flow"):
 		MatchFlow.start_normal()
 	flow = app.match_state["flow"]
-	controller = flow.placing_controller()   # トレーニングの敵の配置では敵側のデッキ・リーダー
+	controller = flow.controller
 	data = flow.data
 	_restore_draft()
 	_build()
@@ -103,7 +106,7 @@ func _build() -> void:
 	_bv.offset_top = 40
 	_bv.offset_bottom = -64
 	add_child(_bv)
-	_bv.view.show_field([controller.leader_id, controller.lineup.leader_id])
+	_bv.view.show_field([flow.controller.leader_id, flow.controller.lineup.leader_id])
 	_bv.view.show_tower_bars(false)
 	_grid = GridOverlay.new()
 	_grid.screen = self
@@ -120,9 +123,7 @@ func _build() -> void:
 	_battle.title_en = BattleView.txt("s06.battle")
 	_battle.title_jp = BattleView.txt("s06.battle_sub")
 	if _training():
-		# トレーニング：自分の配置 → 敵の配置 → 戦闘
-		_battle.title_en = BattleView.txt("s06.train_next_en") if flow.train_phase == 0 else BattleView.txt("s06.battle")
-		_battle.title_jp = BattleView.txt("s06.train_next") if flow.train_phase == 0 else BattleView.txt("s06.train_battle")
+		_battle.title_jp = BattleView.txt("s06.train_battle")
 	_battle.en_size = 30
 	_battle.jp_size = 36
 	_anchor(_battle, 1, 1, Rect2(-380, -180, 320, 120))
@@ -169,6 +170,9 @@ func _build_left() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 13)
 	panel.add_child(box)
+	if _training():
+		_build_side_tabs(box)
+		return
 	# ROUND
 	var rbox := VBoxContainer.new()
 	rbox.add_theme_constant_override("separation", 0)
@@ -195,12 +199,51 @@ func _build_left() -> void:
 	srow.add_child(_score_col(controller.wins[1], BattleView.txt("s06.rival"), TsColors.ENEMY_SOFT))
 	box.add_child(srow)
 	var rule_key := "s06.rule_normal" if flow.mode == &"normal" else "s06.rule_challenge"
-	if _training():
-		rule_key = "s06.train_phase_%d" % flow.train_phase
-	var rule := TsKit.label(BattleView.txt(rule_key), TsFonts.body_bold() if _training() else TsFonts.body(), 18,
-		(TsColors.ALLY if flow.train_phase == 0 else TsColors.ENEMY_SOFT) if _training() else Color(TsColors.TEXT, 0.7))
+	var rule := TsKit.label(BattleView.txt(rule_key), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
 	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rule)
+
+
+## トレーニング：左の手札を「自分」「敵」で切り替えるタブ。
+func _build_side_tabs(box: VBoxContainer) -> void:
+	var head := TsKit.lbl(BattleView.txt("s06.train_title"))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(head)
+	for side in 2:
+		var b := SlabButton.new()
+		b.variant = &"gold" if side == edit_side else &"dark"
+		b.title_jp = BattleView.txt("s06.train_side_%d" % side)
+		b.jp_size = 26
+		b.custom_minimum_size = Vector2(0, 62)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_set_edit_side.bind(side))
+		box.add_child(b)
+		_side_tabs.append(b)
+
+
+## トレーニング：配置する陣営を切り替える（手札・カメラの向き・マス目が入れ替わる）。
+func _set_edit_side(side: int) -> void:
+	if side == edit_side or not drag.is_empty():
+		return
+	get_node("/root/AudioBus").play_se(&"ui_card_select")
+	_side_placements[edit_side] = placements.duplicate()
+	flow.train_placements[edit_side] = placements.duplicate()
+	edit_side = side
+	controller = flow.controller if side == 0 else flow.enemy_controller
+	placements = (_side_placements[side] as Array).duplicate()
+	for i in _side_tabs.size():
+		(_side_tabs[i] as SlabButton).variant = &"gold" if i == side else &"dark"
+		(_side_tabs[i] as SlabButton).queue_redraw()
+	if _hand:
+		_hand.queue_free()
+	_cards.clear()
+	_build_hand()
+	selected = -1
+	_bv.view.set_flipped(side == 1)
+	_select_first_affordable()
+	if not controller.deck.is_empty():
+		show_unit_info(controller.deck[maxi(selected, 0)])
+	_refresh()
 
 
 func _score_col(v: int, name: String, c: Color) -> VBoxContainer:
@@ -412,6 +455,7 @@ func _build_cost() -> void:
 	_gems.draw.connect(_draw_gems)
 	cbox.add_child(_gems)
 	_cost_box = pc
+	pc.visible = not _training()   # トレーニングはコスト制限なし
 
 
 func _build_hand() -> void:
@@ -653,17 +697,24 @@ func _changed() -> void:
 
 
 func _save_draft() -> void:
-	get_node("/root/App").match_state["s06_draft"] = {"round": controller.current_round(), "phase": flow.train_phase if _training() else 0, "placements": Placement.list_to(placements)}
+	if _training():
+		_side_placements[edit_side] = placements.duplicate()
+		flow.train_placements[edit_side] = placements.duplicate()
+		return
+	get_node("/root/App").match_state["s06_draft"] = {"round": controller.current_round(), "placements": Placement.list_to(placements)}
 
 
 func _restore_draft() -> void:
+	if _training():
+		# トレーニング：前回の配置から始める（デッキにあるものだけ）
+		for side in 2:
+			var deck: Array = (flow.controller if side == 0 else flow.enemy_controller).deck
+			_side_placements[side] = (flow.train_placements[side] as Array).filter(func(pl: Placement) -> bool: return deck.has(pl.unit_id))
+		placements = (_side_placements[0] as Array).duplicate()
+		return
 	var d: Dictionary = get_node("/root/App").match_state.get("s06_draft", {})
-	var phase := flow.train_phase if _training() else 0
-	if int(d.get("round", 0)) == controller.current_round() and int(d.get("phase", 0)) == phase:
+	if int(d.get("round", 0)) == controller.current_round():
 		placements = Placement.list_from(d.get("placements", []))
-	elif _training():
-		# トレーニング：前回の同じ側の配置から始める（デッキにあるものだけ）
-		placements = (flow.train_placements[phase] as Array).filter(func(pl: Placement) -> bool: return controller.deck.has(pl.unit_id))
 
 
 func _refresh() -> void:
@@ -688,7 +739,7 @@ func _update_preview() -> void:
 	if drag.get("active", false) and drag["kind"] == &"field":
 		shown = placements.duplicate()
 		shown.remove_at(int(drag["index"]))
-	_bv.view.show_preview(shown)
+	_bv.view.show_preview(shown, edit_side, _side_placements[1 - edit_side] if _training() else [])
 
 
 # ---------------------------------------------------------------- battle
@@ -696,7 +747,10 @@ func _update_preview() -> void:
 func _on_battle() -> void:
 	if _busy or _dialog != null or (_guide != null and is_instance_valid(_guide)) or not drag.is_empty():
 		return
-	if placements.is_empty():
+	var nothing := placements.is_empty()
+	if _training():
+		nothing = placements.is_empty() and (_side_placements[1 - edit_side] as Array).is_empty()
+	if nothing:
 		_dialog = TsConfirmDialog.new()
 		add_child(_dialog)
 		_dialog.open(BattleView.txt("s06.confirm_empty"))
@@ -713,14 +767,10 @@ func _on_battle() -> void:
 	var app := get_node("/root/App")
 	app.match_state.erase("s06_draft")
 	if _training():
-		flow.train_placements[flow.train_phase] = placements.duplicate()
-		if flow.train_phase == 0:
-			flow.train_phase = 1
-			app.goto(&"s06", {}, false)
-			return
-		flow.train_phase = 0
-		flow.controller.set_opponent_round(flow.controller.current_round(), Placement.list_to(placements))
-		app.match_state["pending_placements"] = (flow.train_placements[0] as Array).duplicate()
+		_side_placements[edit_side] = placements.duplicate()
+		flow.train_placements = [(_side_placements[0] as Array).duplicate(), (_side_placements[1] as Array).duplicate()]
+		flow.controller.set_opponent_round(flow.controller.current_round(), Placement.list_to(_side_placements[1]))
+		app.match_state["pending_placements"] = (_side_placements[0] as Array).duplicate()
 		app.goto(&"s07")
 		return
 	app.match_state["pending_placements"] = placements.duplicate()
@@ -729,7 +779,7 @@ func _on_battle() -> void:
 
 ## 右パネルの相手側デッキの見出し（トレーニングで敵を配置しているときは、相手＝自分）。
 func _other_deck_key() -> String:
-	return "s06.train_my_deck" if _training() and flow.train_phase == 1 else "s06.enemy_deck"
+	return "s06.enemy_deck"
 
 
 func _training() -> bool:
@@ -767,7 +817,7 @@ func field_pressed(cell: Vector2i, button: int, pos: Vector2 = Vector2.ZERO) -> 
 		drag = {"kind": &"field", "index": at, "unit": p.unit_id, "start": get_global_mouse_position(), "active": false, "cell": cell}
 	elif cell.x >= 0 and selected >= 0:
 		var f := fp(controller.deck[selected])
-		var anchor := PlacementGrid.anchor_at_screen(_bv.view.camera, pos, f.x, f.y)
+		var anchor := PlacementGrid.anchor_at_screen(_bv.view.camera, pos, f.x, f.y, edit_side)
 		cursor = anchor
 		try_place(anchor)
 
@@ -839,7 +889,7 @@ func _update_drag(pos: Vector2) -> void:
 func _drop_cell(pos: Vector2) -> Vector2i:
 	var local := _grid.get_global_transform().affine_inverse() * (pos - Vector2(0, DROP_LIFT))
 	var f := fp(drag["unit"]) if not drag.is_empty() else Vector2i.ONE
-	return PlacementGrid.anchor_at_screen(_bv.view.camera, local, f.x, f.y)
+	return PlacementGrid.anchor_at_screen(_bv.view.camera, local, f.x, f.y, edit_side)
 
 
 func _over_hand(pos: Vector2) -> bool:
@@ -890,7 +940,7 @@ func _snap_back(card: GameCard, d: Dictionary) -> void:
 	else:
 		var p: Placement = placements[int(d["index"])] if int(d["index"]) < placements.size() else null
 		var pf := fp(p.unit_id) if p else Vector2i.ONE
-		var sp := _grid.get_global_transform() * (_bv.view.camera.unproject_position(PlacementGrid.footprint_world(p.cx, p.cy, pf.x, pf.y)) if p else Vector2.ZERO)
+		var sp := _grid.get_global_transform() * (_bv.view.camera.unproject_position(PlacementGrid.footprint_world(p.cx, p.cy, pf.x, pf.y, edit_side)) if p else Vector2.ZERO)
 		target = sp - card.size / 2.0
 	get_node("/root/AudioBus").play_se(&"ui_cancel")
 	var tw := card.create_tween()
@@ -1021,7 +1071,7 @@ func ghost_cell() -> Vector2i:
 	if hover.x < 0 or selected < 0:
 		return Vector2i(-1, -1)
 	var f := fp(controller.deck[selected])
-	return PlacementGrid.anchor_at_screen(_bv.view.camera, hover_pos, f.x, f.y)
+	return PlacementGrid.anchor_at_screen(_bv.view.camera, hover_pos, f.x, f.y, edit_side)
 
 
 func ghost_moving() -> int:
@@ -1036,7 +1086,7 @@ func _start_guide() -> void:
 	_guide = GuideOverlay.new()
 	add_child(_guide)
 	var grid_rect := func() -> Rect2:
-		var poly := PlacementGrid.area_polygon(_bv.view.camera)
+		var poly := PlacementGrid.area_polygon(_bv.view.camera, edit_side)
 		var r := Rect2(poly[0], Vector2.ZERO)
 		for p in poly:
 			r = r.expand(p)
@@ -1073,7 +1123,7 @@ class GridOverlay extends Control:
 		if event is InputEventMouseMotion:
 			if not screen.drag.is_empty():
 				return
-			var h: Vector2i = PlacementGrid.cell_at_screen(_cam(), event.position)
+			var h: Vector2i = PlacementGrid.cell_at_screen(_cam(), event.position, screen.edit_side)
 			screen.hover_pos = event.position
 			queue_redraw()
 			if h != screen.hover:
@@ -1084,7 +1134,7 @@ class GridOverlay extends Control:
 					mouse_default_cursor_shape = Control.CURSOR_DRAG
 				queue_redraw()
 		elif event is InputEventMouseButton and event.pressed:
-			var s: Vector2i = PlacementGrid.cell_at_screen(_cam(), event.position)
+			var s: Vector2i = PlacementGrid.cell_at_screen(_cam(), event.position, screen.edit_side)
 			if s.x >= 0:
 				screen.field_pressed(s, event.button_index, event.position)
 				accept_event()
@@ -1102,20 +1152,21 @@ class GridOverlay extends Control:
 		var showing: bool = unit != &""
 		var dragging: bool = screen.drag.get("active", false)
 		# 敵陣：1 枚の半透明の面＋「敵配置は非公開」
-		var enemy := PlacementGrid.area_polygon(cam, 1)
+		var enemy := PlacementGrid.area_polygon(cam, 1 - screen.edit_side)
 		draw_colored_polygon(enemy, Color(TsColors.ENEMY, 0.12))
 		_outline(enemy, Color(TsColors.ENEMY_SOFT, 0.35), 1.5)
 		var ec := (enemy[0] + enemy[1] + enemy[2] + enemy[3]) / 4.0
-		_text(ec, BattleView.txt("s06.enemy_hidden"), 22, Color(1.0, 0.8, 0.85, 0.9))
+		if not screen._training():
+			_text(ec, BattleView.txt("s06.enemy_hidden"), 22, Color(1.0, 0.8, 0.85, 0.9))
 		# 自陣の範囲
-		var area := PlacementGrid.area_polygon(cam)
+		var area := PlacementGrid.area_polygon(cam, screen.edit_side)
 		draw_colored_polygon(area, Color(0.02, 0.06, 0.14, 0.28 if showing else 0.14))
 		_outline(area, Color(TsColors.ALLY, 0.55 if showing else 0.3), 2.0)
 		# マスの状態：置けないマスは赤、ほかのユニットが占有しているマスは金（どれだけ場所を使ったかを読ませる）
 		for cx in BattleGeometry.CELL_COLS:
 			for cy in BattleGeometry.CELL_ROWS:
 				var cell := Vector2i(cx, cy)
-				var poly := PlacementGrid.cell_polygon(cam, cx, cy, 0, 0.04)
+				var poly := PlacementGrid.cell_polygon(cam, cx, cy, screen.edit_side, 0.04)
 				var st: StringName = screen.cell_state(cell, moving if dragging else -1)
 				if st == &"tower":
 					if showing:
@@ -1137,16 +1188,16 @@ class GridOverlay extends Control:
 				continue
 			var p: Placement = screen.placements[i]
 			var f: Vector2i = screen.fp(p.unit_id)
-			_outline(PlacementGrid.footprint_polygon(cam, p.cx, p.cy, f.x, f.y, 0, 0.06), Color(TsColors.GOLD, 0.85), 2.0)
+			_outline(PlacementGrid.footprint_polygon(cam, p.cx, p.cy, f.x, f.y, screen.edit_side, 0.06), Color(TsColors.GOLD, 0.85), 2.0)
 		# マウスのホバー（ドラッグしていない・カードを選んでいないとき）
 		if not dragging and not showing and screen.hover.x >= 0 and not screen.cursor_visible:
 			var hi: int = screen.index_at(screen.hover)
 			if hi >= 0:
 				var hp: Placement = screen.placements[hi]
 				var hf: Vector2i = screen.fp(hp.unit_id)
-				_outline(PlacementGrid.footprint_polygon(cam, hp.cx, hp.cy, hf.x, hf.y), Color(TsColors.LIGHT, 0.9), 2.5)
+				_outline(PlacementGrid.footprint_polygon(cam, hp.cx, hp.cy, hf.x, hf.y, screen.edit_side), Color(TsColors.LIGHT, 0.9), 2.5)
 			else:
-				_outline(PlacementGrid.cell_polygon(cam, screen.hover.x, screen.hover.y), Color(TsColors.LIGHT, 0.9), 2.5)
+				_outline(PlacementGrid.cell_polygon(cam, screen.hover.x, screen.hover.y, screen.edit_side), Color(TsColors.LIGHT, 0.9), 2.5)
 		# 置く予定の占有範囲（w×h マスをすべて：置けるならシアン、1 マスでも不可なら赤）・射程・ゴースト
 		if showing and gcell.x >= 0:
 			var why: StringName = screen.cell_status(gcell, unit, moving)
@@ -1157,12 +1208,12 @@ class GridOverlay extends Control:
 			for c in BattleGeometry.footprint_cells(gcell.x, gcell.y, f2.x, f2.y):
 				if c.x < BattleGeometry.CELL_COLS and c.y < BattleGeometry.CELL_ROWS:
 					var bad: bool = screen.cell_state(c, moving) != &""
-					draw_colored_polygon(PlacementGrid.cell_polygon(cam, c.x, c.y, 0, 0.04), Color(TsColors.ENEMY if bad or not ok else TsColors.ALLY, 0.45 if bad else 0.3))
-			var fpoly := PlacementGrid.footprint_polygon(cam, gcell.x, gcell.y, f2.x, f2.y)
+					draw_colored_polygon(PlacementGrid.cell_polygon(cam, c.x, c.y, screen.edit_side, 0.04), Color(TsColors.ENEMY if bad or not ok else TsColors.ALLY, 0.45 if bad else 0.3))
+			var fpoly := PlacementGrid.footprint_polygon(cam, gcell.x, gcell.y, f2.x, f2.y, screen.edit_side)
 			_outline(fpoly, col, 3.5)
 			if screen.cursor_visible:
-				_outline(PlacementGrid.footprint_polygon(cam, gcell.x, gcell.y, f2.x, f2.y, 0, -0.12), Color(TsColors.GOLD, 0.6), 2.0)
-			var center := PlacementGrid.footprint_world(gcell.x, gcell.y, f2.x, f2.y)
+				_outline(PlacementGrid.footprint_polygon(cam, gcell.x, gcell.y, f2.x, f2.y, screen.edit_side, -0.12), Color(TsColors.GOLD, 0.6), 2.0)
+			var center := PlacementGrid.footprint_world(gcell.x, gcell.y, f2.x, f2.y, screen.edit_side)
 			if u:
 				var rr := float(u.range + u.radius) / 1000.0
 				if u.range > 0 and u.count == 1:
@@ -1176,11 +1227,11 @@ class GridOverlay extends Control:
 				tag += "　" + BattleView.txt("s06.footprint", [f2.x, f2.y])
 			_text(tag_pos, tag, 18, Color(TsColors.LIGHT, 0.95))
 		elif screen.cursor_visible:
-			_outline(PlacementGrid.cell_polygon(cam, screen.cursor.x, screen.cursor.y), TsColors.LIGHT, 4.0)
+			_outline(PlacementGrid.cell_polygon(cam, screen.cursor.x, screen.cursor.y, screen.edit_side), TsColors.LIGHT, 4.0)
 		# 置けなかった理由
 		if not screen.reason.is_empty():
 			var rc: Vector2i = screen.reason["cell"]
-			var rp := PlacementGrid.cell_screen(cam, rc.x, rc.y) + Vector2(0, -90)
+			var rp := PlacementGrid.cell_screen(cam, rc.x, rc.y, screen.edit_side) + Vector2(0, -90)
 			var a := clampf(float(screen.reason["t"]) / 0.3, 0.0, 1.0)
 			_text(rp, str(screen.reason["text"]), 24, Color(1.0, 0.75, 0.8, a), true)
 
@@ -1191,7 +1242,7 @@ class GridOverlay extends Control:
 			return
 		var region := Rect2(0, 0, 256, 256)
 		for sub in u.count:
-			var p := BattleGeometry.spawn_pos(0, cell.x, cell.y, u.footprint_w, u.footprint_h, sub, u.count)
+			var p := BattleGeometry.spawn_pos(screen.edit_side, cell.x, cell.y, u.footprint_w, u.footprint_h, sub, u.count)
 			var w := PlacementGrid.world_of(p.x, p.y)
 			var foot := cam.unproject_position(w)
 			var ppm := PlacementGrid.px_per_m(cam, w)

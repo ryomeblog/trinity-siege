@@ -7,12 +7,16 @@ var btn_back: SlabButton
 var btn_decide: SlabButton
 var leader_buttons: Array[SlabButton] = []
 var selected: StringName = &"lumia"
+var _train_side: int = -1   # トレーニング（S13）から：その陣営のリーダーを選ぶ（自分のリーダー設定は変えない）
 
 
 func _build() -> void:
 	AudioBus.play_bgm(&"bgm_deck")
 	var d := U.data()
 	selected = StringName(str(SaveData.d.get("leaderId", "lumia")))
+	_train_side = int(App.params.get("training_side", -1))
+	if _train_side >= 0:
+		selected = StringName(str(MatchFlow.training_state()["leaders"][_train_side]))
 	if d.leader(selected) == null or not d.leader(selected).enabled:
 		selected = &"lumia"
 
@@ -27,7 +31,7 @@ func _build() -> void:
 	U.pos_bl(art, 730, 0, aw, 970)
 	U.fade_bottom(art, 0.75)
 
-	btn_back = U.header(self, "SELECT LEADER", U.t("s02.title_jp"))
+	btn_back = U.header(self, "SELECT LEADER", U.t("s13.edit_leader_%d" % _train_side) if _train_side >= 0 else U.t("s02.title_jp"))
 	btn_back.pressed.connect(_cancel)
 
 	# リーダー一覧：選べるリーダー（大きく）＋未解放のリーダーは 1 つの小さな枠にまとめる
@@ -185,6 +189,13 @@ func _select(lid: StringName) -> void:
 
 func _decide() -> void:
 	AudioBus.play_se(&"ui_confirm")
+	if _train_side >= 0:
+		var st := MatchFlow.training_state()
+		st["leaders"][_train_side] = String(selected)
+		var ld := U.data().leader(selected)
+		st["decks"][_train_side] = (st["decks"][_train_side] as Array).filter(func(u: Variant) -> bool: return ld != null and ld.allowed_unit_ids.has(StringName(str(u))))
+		App.back()
+		return
 	SaveData.d["leaderId"] = String(selected)
 	SaveData.save()
 	App.goto(&"s03")

@@ -151,21 +151,21 @@ func test_replay_model() -> void:
 	t.check(hp_ok, "T-REPLAY-1 tower hp reconstructed from events")
 
 
-## トレーニング：決めたラウンドのコストで、自分と敵の配置をそのまま戦わせ、何度でも続けられる（終わらない）。
+## トレーニング：コスト制限なしで、自分と敵の配置をそのまま戦わせ、何度でも続けられる（終わらない）。
 func test_match_training() -> void:
 	var enemy := LineupDef.new()
 	enemy.id = &"training"
 	enemy.leader_id = &"lumia"
 	enemy.deck = _deck()
 	var mc := MatchController.new(data, &"training", enemy, _deck(), 7)
-	mc.round_override = 3
-	t.check(mc.current_round() == 3 and mc.budget() == data.round_cost(3), "T-TRAIN-1 the chosen round sets the cost (%d)" % mc.budget())
+	mc.round_override = 1
+	t.check(mc.budget() >= 999, "T-TRAIN-1 no cost limit (%d)" % mc.budget())
 	var mine := [Placement.make(&"guardian", 8, 11)]
 	var theirs := [Placement.make(&"archer", 8, 10)]
-	mc.set_opponent_round(3, Placement.list_to(theirs))
+	mc.set_opponent_round(1, Placement.list_to(theirs))
 	var inp := mc.build_input(mine)
-	t.check(inp.round_index == 3 and inp.placements[0].size() == 1 and inp.placements[1].size() == 1 and (inp.placements[1][0] as Placement).unit_id == &"archer",
+	t.check(inp.placements[0].size() == 1 and inp.placements[1].size() == 1 and (inp.placements[1][0] as Placement).unit_id == &"archer",
 		"T-TRAIN-1 both placements go into the battle input")
 	for _i in 4:
 		mc.play_round(mine)
-	t.check(not mc.is_over() and mc.current_round() == 3, "T-TRAIN-1 training never ends and stays on the chosen round")
+	t.check(not mc.is_over() and mc.current_round() == 1, "T-TRAIN-1 training never ends")
