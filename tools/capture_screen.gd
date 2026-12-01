@@ -12,6 +12,8 @@ var _every: int = 1
 var _saved: int = 0
 
 
+var _modal: String = ""   # --modal rank：途中でランク帯のモーダルを開いてから撮る
+
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var screen: String = "s01"
@@ -25,6 +27,7 @@ func _initialize() -> void:
 			"--wait": _wait = int(args[i + 1])
 			"--params": params = JSON.parse_string(args[i + 1])
 			"--setup": setup = args[i + 1]
+			"--modal": _modal = args[i + 1]
 			"--frames": _frames_n = int(args[i + 1])
 			"--every": _every = maxi(1, int(args[i + 1]))
 			"--size":
@@ -60,6 +63,8 @@ func _initialize() -> void:
 
 func _tick() -> void:
 	_frames += 1
+	if _modal == "rank" and _frames == maxi(1, _wait / 2):
+		load("res://ui/rank_ladder.gd").call("open_modal", current_scene as Control)
 	if _frames_n > 1:
 		# 連番：--wait のコマから --every コマごとに --frames 枚（out の .png を _000.png … に置き換える）
 		if _frames >= _wait and (_frames - _wait) % _every == 0:

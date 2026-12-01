@@ -44,13 +44,13 @@ func _build() -> void:
 
 	var vs := U.label(self, "VS", U.en(), 300, TsColors.LIGHT)
 	U.glow(vs, Color(TsColors.GOLD, 0.6), 30)
-	U.pos_mid(vs, 740, -30, 460, 460)
+	U.pos_mid(vs, 790, -30, 460, 460)
 	vs.pivot_offset = Vector2(230, 230)
 	vs.rotation_degrees = -8.0
 	var vs_shadow := U.label(null, "VS", U.en(), 300, TsColors.NAVY)
 	add_child(vs_shadow)
 	move_child(vs_shadow, vs.get_index())
-	U.pos_mid(vs_shadow, 750, -20, 460, 460)
+	U.pos_mid(vs_shadow, 800, -20, 460, 460)
 	vs_shadow.pivot_offset = Vector2(230, 230)
 	vs_shadow.rotation_degrees = -8.0
 
@@ -59,11 +59,27 @@ func _build() -> void:
 	U.pos_tl(you, 72, 60, 700, 160)
 	U.label(you, "YOU", U.spaced(U.en(500), 7), 22, TsColors.ALLY)
 	U.label(you, U.player_name(), TsFonts.jp_display(), 46)
-	var yr := U.hbox(you, 10)
+	# ランク（押すとランク帯のモーダル）
+	var yrb := Button.new()
+	yrb.flat = true
+	yrb.focus_mode = Control.FOCUS_NONE
+	yrb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	yrb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		yrb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	you.add_child(yrb)
+	var yr := U.hbox(yrb, 10)
+	yr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var band := d.band_of(SaveData.rp())
 	var yb := U.image(yr, U.rank_tex_path(band))
 	yb.custom_minimum_size = Vector2(40, 40)
-	U.label(yr, "%s %s RP" % [String(band).to_upper(), U.num(SaveData.rp())], U.en(500), 22)
+	yb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ylab := U.label(yr, "%s %s RP" % [String(band).to_upper(), U.num(SaveData.rp())], U.en(500), 22)
+	ylab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	yrb.custom_minimum_size = Vector2(yr.get_combined_minimum_size().x, 44)
+	yrb.pressed.connect(func() -> void:
+		AudioBus.play_se(&"ui_confirm")
+		RankLadder.open_modal(self))
 
 	# RIVAL
 	var rv := U.vbox(self, 0)

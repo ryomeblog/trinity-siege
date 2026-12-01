@@ -56,7 +56,7 @@ func _build() -> void:
 
 	var vs := U.label(self, "VS", U.en(), 300, TsColors.LIGHT)
 	U.glow(vs, Color(TsColors.GOLD, 0.6), 30)
-	U.pos_mid(vs, 740, -30, 460, 460)
+	U.pos_mid(vs, 790, -30, 460, 460)
 	vs.pivot_offset = Vector2(230, 230)
 	vs.rotation_degrees = -8.0
 

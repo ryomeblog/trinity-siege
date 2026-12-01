@@ -53,7 +53,7 @@ func _build() -> void:
 	var logo := U.image(self, "res://assets/ui/logo/title_logo_v3.png")
 	U.pos_tl(logo, 52, 48, 540, 80)
 
-	# プレイヤー表示（押すと設定）
+	# プレイヤー表示（押すとランク帯のモーダル）
 	btn_settings = U.slab(self, &"dark")
 	U.pos_tr(btn_settings, 72, 52, 470, 80)
 	var prow := U.hbox(btn_settings, 18)
@@ -68,10 +68,9 @@ func _build() -> void:
 	pcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	U.label(pcol, U.player_name(), TsFonts.body_bold(), 22)
 	U.label(pcol, "%s　%s RP" % [String(band).to_upper(), U.num(SaveData.rp())], U.en(500), 18, TsColors.GOLD)
-	var gear := U.image(prow, "res://assets/ui/icons/settings.svg")
-	gear.custom_minimum_size = Vector2(28, 28)
-	gear.modulate = Color(1, 1, 1, 0.85)
-	btn_settings.pressed.connect(func() -> void: App.goto(&"s10"))
+	btn_settings.pressed.connect(func() -> void:
+		AudioBus.play_se(&"ui_confirm")
+		RankLadder.open_modal(self))
 
 	# BATTLE
 	btn_battle = U.slab(self, &"gold")

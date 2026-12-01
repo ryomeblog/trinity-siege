@@ -19,7 +19,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["layout_unit_detail", "layout_unit_modal", "layout_vs", "layout_title_banner", "layout_screens", "layout_training_s06"]
+	return ["layout_unit_detail", "layout_unit_modal", "layout_rank_modal", "layout_vs", "layout_title_banner", "layout_screens", "layout_training_s06"]
 
 
 func _root() -> Window:
@@ -92,6 +92,18 @@ func _unit_modal() -> void:
 		var host := _host(sz)
 		UnitDetail.open_modal(host, &"slime", "敵のデッキ", TsColors.ENEMY_SOFT)
 		_report("unit modal %dx%d" % [sz.x, sz.y], host)
+		host.free()
+
+
+func test_layout_rank_modal() -> void:
+	_defer(_rank_modal)
+
+
+func _rank_modal() -> void:
+	for sz: Vector2 in SIZES:
+		var host := _host(sz)
+		RankLadder.open_modal(host)
+		_report("rank modal %dx%d" % [sz.x, sz.y], host)
 		host.free()
 
 
