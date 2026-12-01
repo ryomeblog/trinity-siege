@@ -14,6 +14,7 @@ const SCREENS := {
 	&"s10": "res://scenes/s10_settings/s10_settings.tscn",
 	&"s11": "res://scenes/s11_challenge/s11_challenge.tscn",
 	&"s12": "res://scenes/s12_history/s12_history.tscn",
+	&"s13": "res://scenes/s13_training/s13_training.tscn",
 }
 
 var params: Dictionary = {}

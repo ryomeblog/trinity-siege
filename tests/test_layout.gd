@@ -19,7 +19,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["layout_unit_detail", "layout_unit_modal", "layout_vs", "layout_title_banner", "layout_screens"]
+	return ["layout_unit_detail", "layout_unit_modal", "layout_vs", "layout_title_banner", "layout_screens", "layout_training_s06"]
 
 
 func _root() -> Window:
@@ -114,6 +114,21 @@ func _vs() -> void:
 		scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_report("vs %dx%d" % [sz.x, sz.y], host)
 		host.free()
+	# 戦闘 → S08（NEXT はトレーニングへ）→ S12 の今の試合のリプレイ
+	var fl2 := MatchFlow.start_training({"leaders": ["lumia", "lumia"], "decks": [["guardian", "healer", "wizard", "assassin", "archer"], ["slime", "archer", "wizard", "healer", "guardian"]], "round": 2})
+	var mine := [Placement.make(&"guardian", 8, 11)]
+	fl2.controller.set_opponent_round(2, Placement.list_to([Placement.make(&"archer", 8, 10)]))
+	var res := fl2.compute_round(mine)
+	await fl2.commit(mine, res)
+	_check(fl2.controller.rounds.size() == 1 and not fl2.is_over() and fl2.last_input.placements[1].size() == 1, "TRAIN battle uses both placements and the match never ends")
+	for sc: StringName in [&"s08", &"s12"]:
+		app.params = {"current_match": true, "round": 1} if sc == &"s12" else {}
+		var h2 := _host(Vector2(1920, 1080))
+		var sn: Control = (load(app.SCREENS[sc]) as PackedScene).instantiate()
+		h2.add_child(sn)
+		_check(sn.is_inside_tree(), "TRAIN %s opens after a training battle" % sc)
+		h2.free()
+	app.params = {}
 	app.match_state = saved
 
 
@@ -137,7 +152,7 @@ func _banner() -> void:
 
 
 ## 主な画面を丸ごと（試合の準備が要らないもの）。画面の外へのはみ出しも調べる。
-const SCREENS := ["s01", "s02", "s03", "s10", "s11", "s12"]
+const SCREENS := ["s01", "s02", "s03", "s10", "s11", "s12", "s13"]
 
 
 func test_layout_screens() -> void:
@@ -164,3 +179,25 @@ func _screens() -> void:
 			_check(found.is_empty(), "LAYOUT screen %s %dx%d: %s" % [sc, sz.x, sz.y, "; ".join(found.slice(0, 6))])
 			host.free()
 	save.path = saved_path
+
+
+## トレーニングの配置（S06）：自分 → 敵の 2 段階とも崩れずに作れる。
+func test_layout_training_s06() -> void:
+	_defer(_training_s06)
+
+
+func _training_s06() -> void:
+	var app: Node = _root().get_node_or_null("App")
+	var saved: Dictionary = app.match_state
+	var packed: PackedScene = load(app.SCREENS[&"s06"])
+	for phase in 2:
+		var fl := MatchFlow.start_training({"leaders": ["lumia", "lumia"], "decks": [["guardian", "healer", "wizard", "assassin", "archer"], ["slime", "archer", "wizard", "healer", "guardian"]], "round": 3})
+		fl.train_phase = phase
+		fl.train_placements = [[Placement.make(&"guardian", 8, 11)], [Placement.make(&"slime", 4, 11)]]
+		var host := _host(Vector2(1920, 1080))
+		var scene: Control = packed.instantiate()
+		host.add_child(scene)
+		_check(scene.get("placements").size() == 1, "TRAIN s06 phase %d starts from the previous placement" % phase)
+		_check(scene.get("controller") == fl.placing_controller(), "TRAIN s06 phase %d places for the right side" % phase)
+		host.free()
+	app.match_state = saved

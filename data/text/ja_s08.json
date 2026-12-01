@@ -24,6 +24,7 @@
 	"s08.replay": "リプレイ",
 	"s08.to_round": "ROUND %d へ",
 	"s08.to_final": "最終結果へ",
+	"s08.to_training": "トレーニングへ",
 	"s08.resend": "再送する",
 	"s08.report_failed": "ラウンド結果の送信に失敗しました。再送してください",
 	"s08.challenge_invalid": "この挑戦は続けられません：%s",

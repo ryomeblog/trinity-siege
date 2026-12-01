@@ -61,7 +61,7 @@ func _ready() -> void:
 	if not app.match_state.has("flow"):
 		MatchFlow.start_normal()
 	flow = app.match_state["flow"]
-	controller = flow.controller
+	controller = flow.placing_controller()   # トレーニングの敵の配置では敵側のデッキ・リーダー
 	data = flow.data
 	_restore_draft()
 	_build()
@@ -119,6 +119,10 @@ func _build() -> void:
 	_battle.variant = &"gold"
 	_battle.title_en = BattleView.txt("s06.battle")
 	_battle.title_jp = BattleView.txt("s06.battle_sub")
+	if _training():
+		# トレーニング：自分の配置 → 敵の配置 → 戦闘
+		_battle.title_en = BattleView.txt("s06.train_next_en") if flow.train_phase == 0 else BattleView.txt("s06.battle")
+		_battle.title_jp = BattleView.txt("s06.train_next") if flow.train_phase == 0 else BattleView.txt("s06.train_battle")
 	_battle.en_size = 30
 	_battle.jp_size = 36
 	_anchor(_battle, 1, 1, Rect2(-380, -180, 320, 120))
@@ -190,7 +194,11 @@ func _build_left() -> void:
 	srow.add_child(TsKit.en("—", 36, Color(TsColors.TEXT, 0.4)))
 	srow.add_child(_score_col(controller.wins[1], BattleView.txt("s06.rival"), TsColors.ENEMY_SOFT))
 	box.add_child(srow)
-	var rule := TsKit.label(BattleView.txt("s06.rule_normal" if flow.mode == &"normal" else "s06.rule_challenge"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
+	var rule_key := "s06.rule_normal" if flow.mode == &"normal" else "s06.rule_challenge"
+	if _training():
+		rule_key = "s06.train_phase_%d" % flow.train_phase
+	var rule := TsKit.label(BattleView.txt(rule_key), TsFonts.body_bold() if _training() else TsFonts.body(), 18,
+		(TsColors.ALLY if flow.train_phase == 0 else TsColors.ENEMY_SOFT) if _training() else Color(TsColors.TEXT, 0.7))
 	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rule)
 
@@ -214,16 +222,18 @@ func _build_last_round() -> Control:
 	line.color = Color(TsColors.GOLD, 0.25)
 	line.custom_minimum_size = Vector2(0, 1)
 	box.add_child(line)
-	var r := controller.current_round() - 1
-	if r < 1:
+	# 前のラウンド（トレーニングは前回の試行。ラウンドを選んで始めるので current_round とは関係ない）
+	var hist: MatchController = flow.controller
+	var r := hist.rounds.size() if _training() else controller.current_round() - 1
+	if r < 1 or r > hist.rounds.size():
 		var l := TsKit.label(BattleView.txt("s06.first_round"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(260, 0)
 		box.add_child(l)
 		return box
-	var outcome := BattleView.txt("s08.%s_jp" % controller.rounds[r - 1]["result"])
+	var outcome := BattleView.txt("s08.%s_jp" % hist.rounds[r - 1]["result"])
 	box.add_child(TsKit.label(BattleView.txt("s06.last_round_sub", [r, outcome]), TsFonts.body_bold(), 20, TsColors.ENEMY_SOFT))
-	var opp: Array = controller.opponent_placements(r)
+	var opp: Array = Placement.list_from(hist.rounds[r - 1].get("opponentPlacements", [])) if _training() else controller.opponent_placements(r)
 	var mm := MiniMap.new()
 	mm.screen = self
 	mm.placements = opp
@@ -303,7 +313,7 @@ func _build_right() -> void:
 	_panel_info = _info_box.get_parent() as ScrollContainer
 	_set_panel_tab(0)
 	var content := UnitDetail.scroll_box(box)
-	content.add_child(TsKit.label(BattleView.txt("s06.enemy_deck"), TsFonts.body_bold(), 22, TsColors.ENEMY_SOFT))
+	content.add_child(TsKit.label(BattleView.txt(_other_deck_key()), TsFonts.body_bold(), 22, TsColors.ENEMY_SOFT))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
@@ -359,7 +369,7 @@ func show_unit_info(unit: StringName, enemy: bool = false) -> void:
 			_info_box.remove_child(c)
 			c.queue_free()
 		if enemy:
-			_info_box.add_child(TsKit.label(BattleView.txt("s06.enemy_deck"), TsFonts.body_bold(), 18, TsColors.ENEMY_SOFT))
+			_info_box.add_child(TsKit.label(BattleView.txt(_other_deck_key()), TsFonts.body_bold(), 18, TsColors.ENEMY_SOFT))
 		UnitDetail.build(_info_box, unit)
 		_panel_info.scroll_vertical = 0
 	if not _panel_info.visible:
@@ -643,13 +653,17 @@ func _changed() -> void:
 
 
 func _save_draft() -> void:
-	get_node("/root/App").match_state["s06_draft"] = {"round": controller.current_round(), "placements": Placement.list_to(placements)}
+	get_node("/root/App").match_state["s06_draft"] = {"round": controller.current_round(), "phase": flow.train_phase if _training() else 0, "placements": Placement.list_to(placements)}
 
 
 func _restore_draft() -> void:
 	var d: Dictionary = get_node("/root/App").match_state.get("s06_draft", {})
-	if int(d.get("round", 0)) == controller.current_round():
+	var phase := flow.train_phase if _training() else 0
+	if int(d.get("round", 0)) == controller.current_round() and int(d.get("phase", 0)) == phase:
 		placements = Placement.list_from(d.get("placements", []))
+	elif _training():
+		# トレーニング：前回の同じ側の配置から始める（デッキにあるものだけ）
+		placements = (flow.train_placements[phase] as Array).filter(func(pl: Placement) -> bool: return controller.deck.has(pl.unit_id))
 
 
 func _refresh() -> void:
@@ -697,9 +711,29 @@ func _on_battle() -> void:
 	_busy = true
 	get_node("/root/AudioBus").play_se(&"ui_confirm")
 	var app := get_node("/root/App")
-	app.match_state["pending_placements"] = placements.duplicate()
 	app.match_state.erase("s06_draft")
+	if _training():
+		flow.train_placements[flow.train_phase] = placements.duplicate()
+		if flow.train_phase == 0:
+			flow.train_phase = 1
+			app.goto(&"s06", {}, false)
+			return
+		flow.train_phase = 0
+		flow.controller.set_opponent_round(flow.controller.current_round(), Placement.list_to(placements))
+		app.match_state["pending_placements"] = (flow.train_placements[0] as Array).duplicate()
+		app.goto(&"s07")
+		return
+	app.match_state["pending_placements"] = placements.duplicate()
 	app.goto(&"s07")
+
+
+## 右パネルの相手側デッキの見出し（トレーニングで敵を配置しているときは、相手＝自分）。
+func _other_deck_key() -> String:
+	return "s06.train_my_deck" if _training() and flow.train_phase == 1 else "s06.enemy_deck"
+
+
+func _training() -> bool:
+	return flow != null and flow.mode == &"training"
 
 
 # ---------------------------------------------------------------- drag & drop

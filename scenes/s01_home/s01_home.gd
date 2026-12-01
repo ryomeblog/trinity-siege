@@ -4,6 +4,7 @@ extends ScreenBase
 const U = preload("res://scenes/s01_home/ui_build.gd")
 
 var btn_battle: SlabButton
+var btn_training: SlabButton
 var btn_challenge: SlabButton
 var btn_deck: SlabButton
 var btn_history: SlabButton
@@ -20,8 +21,8 @@ func _build() -> void:
 	var leader := d.leader(leader_id)
 	var deck_ok: bool = SaveData.d.get("deck", []).size() == 5
 
-	# 背景（codex 製のキービジュアル背景。assets/ui/bg/bg_home.jpg）。ゆっくり寄るだけ
-	var bg := U.image(self, "res://assets/ui/bg/bg_home.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	# 背景（codex 製のキービジュアル背景。assets/ui/bg/bg_home_v2.jpg）。ゆっくり寄るだけ
+	var bg := U.image(self, "res://assets/ui/bg/bg_home_v2.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	U.fill(bg)
 	bg.pivot_offset = Vector2(576, 300)
 	var bt := bg.create_tween().set_loops()
@@ -32,7 +33,7 @@ func _build() -> void:
 	var art_path := U.leader_asset(leader_id, "keyart")
 	var aw := U.aspect_w(art_path, 960)
 	var art := U.image(self, art_path)
-	U.pos_bl(art, 310, 0, aw, 960)
+	U.pos_bl(art, 544, 0, aw, 960)
 	U.fade_bottom(art, 0.75)
 	# 立ち絵そのものもリーダー変更へ（ホバーで明るく）。フォーカスは下の名札（btn_leader）が受ける。
 	var art_hit := Button.new()
@@ -42,16 +43,13 @@ func _build() -> void:
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 		art_hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	add_child(art_hit)
-	U.pos_bl(art_hit, 310 + aw * 0.22, 140, aw * 0.56, 800)
+	U.pos_bl(art_hit, 544 + aw * 0.22, 140, aw * 0.56, 800)
 	art_hit.pressed.connect(_open_leader)
 
 
 	# ロゴ
-	var emb := U.image(self, "res://assets/ui/emblem.svg")
-	U.pos_tl(emb, 64, 44, 76, 76)
-	var logo := U.label(self, "TRINITY SIEGE", U.spaced(U.serif(), 7), 46, TsColors.LIGHT)
-	U.glow(logo, Color(0.02, 0.03, 0.08, 0.9), 16)
-	U.pos_tl(logo, 158, 50, 700, 64)
+	var logo := U.image(self, "res://assets/ui/logo/title_logo.png")
+	U.pos_tl(logo, 44, 22, 550, 179)
 
 	# プレイヤー表示（押すと設定）
 	btn_settings = U.slab(self, &"dark")
@@ -107,24 +105,29 @@ func _build() -> void:
 	btn_challenge.disabled = not deck_ok
 	btn_challenge.pressed.connect(func() -> void: App.goto(&"s11"))
 
+	btn_training = U.slab(self, &"dark")
+	U.pos_tr(btn_training, 24, 598, 766, 112)
+	U.at(U.label(btn_training, "TRAINING", U.en(), 56, Color("#8EE2DC")), 78, -2)
+	U.at(U.label(btn_training, U.t("s01.training_jp"), U.spaced(TsFonts.jp_display(), 5), 22), 82, 72)
+	btn_training.pressed.connect(func() -> void: App.goto(&"s13"))
+
 	# DECK / HISTORY
 	btn_deck = _small(U.t("s01.deck_en"), U.t("s01.deck_jp"))
-	U.pos_tr(btn_deck, 420, 604, 330, 118)
+	U.pos_tr(btn_deck, 420, 728, 330, 118)
 	btn_deck.pressed.connect(func() -> void: App.goto(&"s03"))
 	btn_history = _small(U.t("s01.history_en"), U.t("s01.history_jp"))
-	U.pos_tr(btn_history, 72, 604, 330, 118)
+	U.pos_tr(btn_history, 72, 728, 330, 118)
 	btn_history.pressed.connect(func() -> void: App.goto(&"s12"))
 
 	# リーダーの名札（立ち絵の下）。押す・立ち絵を押すで S02
 	var plate := LeaderPlate.new()
 	plate.leader_name = leader.name if leader else String(leader_id)
-	plate.leader_en = String(leader_id).to_upper()
 	var title_key := "s02.%s.title" % leader_id
 	var title_txt := U.t(title_key)
 	plate.title = "" if title_txt == title_key else title_txt
 	plate.change_text = U.t("s01.leader_change_short")
 	add_child(plate)
-	U.pos_bl(plate, 310 + aw / 2.0 - 320, 118, 640, 146)
+	U.pos_bl(plate, 544 + aw / 2.0 - 320, 118, 640, 146)
 	plate.pressed.connect(_open_leader)
 	btn_leader = plate
 	var hl := func(on: bool) -> void:
@@ -139,11 +142,11 @@ func _build() -> void:
 
 	# 終了（確認ダイアログは Esc／B と同じ）
 	btn_quit = U.slab_row(self, &"dark", "", U.t("s01.quit_jp"), 46, 20, "res://assets/ui/icons/close.svg")
-	U.pos_tr(btn_quit, 72, 744, 240, 64)
+	U.pos_tr(btn_quit, 72, 866, 240, 64)
 	btn_quit.pressed.connect(_cancel)
 	# 設定（終了と対のシステムボタン）
 	btn_sys_settings = U.slab_row(self, &"dark", "", U.t("s01.settings_jp"), 46, 20, "res://assets/ui/icons/settings.svg")
-	U.pos_tr(btn_sys_settings, 72 + 240 + 18, 744, 240, 64)
+	U.pos_tr(btn_sys_settings, 72 + 240 + 18, 866, 240, 64)
 	btn_sys_settings.pressed.connect(func() -> void: App.goto(&"s10"))
 
 	# 今週のチャンピオン（ティッカー）
@@ -176,12 +179,13 @@ func _build() -> void:
 		dl.text = U.t("s01.deadline", ["%dD %02d:%02d" % [remain / 86400, (remain % 86400) / 3600, (remain % 3600) / 60]])
 		ttxt.text = U.t("s01.ticker", [str(champ.get("name", "—")), int(champ.get("challengers", 0)), int(champ.get("defeatedBy", 0))])
 
-	# フォーカス：BATTLE → CHALLENGE → DECK/HISTORY → リーダー変更（上下）。上端から設定へ。
+	# フォーカス：BATTLE → CHALLENGE → TRAINING → DECK/HISTORY → リーダー変更（上下）。上端から設定へ。
 	U.nb(btn_settings, btn_battle, null, null, btn_battle)
 	U.nb(btn_battle, null, btn_settings, null, btn_challenge)
-	U.nb(btn_challenge, null, btn_battle, null, btn_deck)
-	U.nb(btn_deck, btn_leader, btn_challenge, btn_history, btn_sys_settings)
-	U.nb(btn_history, btn_deck, btn_challenge, null, btn_quit)
+	U.nb(btn_challenge, null, btn_battle, null, btn_training)
+	U.nb(btn_training, null, btn_challenge, null, btn_deck)
+	U.nb(btn_deck, btn_leader, btn_training, btn_history, btn_sys_settings)
+	U.nb(btn_history, btn_deck, btn_training, null, btn_quit)
 	U.nb(btn_sys_settings, btn_leader, btn_deck, btn_quit, btn_settings)
 	U.nb(btn_quit, btn_sys_settings, btn_history, null, btn_settings)
 	U.nb(btn_leader, null, btn_battle, btn_deck, null)
@@ -219,12 +223,10 @@ func _cancel() -> void:
 	U.confirm(self, U.t("s01.quit_confirm"), func() -> void: get_tree().quit())
 
 
-## リーダーの名札：斜めの紺の板＋金の差し色。「LEADER」・名前・称号・右端に「変更」の札。
 ## ホバー・フォーカス・立ち絵のホバー（art_hover）で金に光る。
 class LeaderPlate extends Button:
 	const PLATE := preload("res://assets/ui/frames/nameplate.png")
 	var leader_name := ""
-	var leader_en := ""
 	var title := ""
 	var change_text := ""
 	var art_hover := false:
@@ -249,10 +251,8 @@ class LeaderPlate extends Button:
 		var h := size.y
 		var on := art_hover or has_focus() or is_hovered()
 		draw_texture_rect(PLATE, Rect2(0, 0, w, h), false, Color(1.25, 1.2, 1.1) if on else Color.WHITE)
-		var f_en := preload("res://scenes/s01_home/ui_build.gd").spaced(preload("res://scenes/s01_home/ui_build.gd").en(), 6)
-		draw_string(f_en, Vector2(w * 0.1, h * 0.36), "LEADER  /  " + leader_en, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(TsColors.GOLD, 0.95))
 		var f_jp := TsFonts.jp_display()
-		var by := h * 0.76
+		var by := h * 0.62
 		var nx := w * 0.085
 		draw_string(f_jp, Vector2(nx, by), leader_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, TsColors.LIGHT if on else TsColors.TEXT)
 		if title != "":

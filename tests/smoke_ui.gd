@@ -5,7 +5,7 @@ extends RefCounted
 ## run_tests.gd は SceneTree._initialize の中（ルートがまだツリーに入っておらず autoload の _ready 前）で
 ## テストを呼ぶため、その場合はルートの ready まで遅らせて実行し、失敗があれば終了コードを 1 にする。
 
-const SCREENS := ["s01", "s02", "s03", "s05", "s08", "s09", "s10", "s06", "s07", "s11", "s12"]
+const SCREENS := ["s01", "s02", "s03", "s05", "s08", "s09", "s10", "s06", "s07", "s11", "s12", "s13"]
 ## 試合の準備が要る画面
 const NEED_FLOW := ["s05", "s06", "s07", "s08", "s09"]
 ## 他の担当の画面（シーンが無ければ飛ばす）。結果は警告として表示し、失敗には数えない。
@@ -235,3 +235,7 @@ func test_ui_focus_s11() -> void:
 
 func test_ui_focus_s12() -> void:
 	_run("s12")
+
+
+func test_ui_focus_s13() -> void:
+	_run("s13")

@@ -23,6 +23,11 @@ var finished_record: Dictionary = {}
 var rp_before: int = 0
 var rp_after: int = 0
 var is_first_guide: bool = false     # 初回ガイドを出す試合か
+## トレーニング（S13）：自分と敵の両方の配置をプレイヤーが決めて戦闘を見る。ランク・称号・履歴には残さない。
+var train_phase: int = 0             # 0 = 自分の配置、1 = 敵の配置
+var train_placements: Array = [[], []]
+var enemy_controller: MatchController = null   # 敵の配置用（デッキ・リーダーが敵側）
+var train_setup: Dictionary = {}     # S13 の選択（leaders・decks・round）
 
 
 ## 通常対戦の準備。相手は LineupPicker で選ぶ（「別の相手を探す」は reroll()）。
@@ -49,6 +54,48 @@ static func start_challenge(sess: Object, champion: LineupDef, match_seed: int, 
 		f.controller.set_opponent_round(first_round, first_placements)
 	_n("App").match_state = {"flow": f}
 	return f
+
+
+## トレーニングの準備。setup = {leaders:[自分, 敵], decks:[[5], [5]], round:1..5}。
+static func start_training(setup: Dictionary) -> MatchFlow:
+	var f := MatchFlow.new()
+	f.data = _n("GameDataProvider").data
+	f.mode = &"training"
+	f.train_setup = setup.duplicate(true)
+	var leaders: Array = setup["leaders"]
+	var decks: Array = setup["decks"]
+	var r := int(setup.get("round", 1))
+	var mine: Array[StringName] = []
+	for u in decks[0]:
+		mine.append(StringName(str(u)))
+	var theirs: Array[StringName] = []
+	for u in decks[1]:
+		theirs.append(StringName(str(u)))
+	var seed := int(Time.get_ticks_usec() & 0xFFFFFFFF)
+	if seed == 0:
+		seed = 1
+	f.controller = MatchController.new(f.data, &"training", _training_lineup(StringName(str(leaders[1])), theirs), mine, seed, StringName(str(leaders[0])))
+	f.controller.round_override = r
+	f.enemy_controller = MatchController.new(f.data, &"training", _training_lineup(StringName(str(leaders[0])), mine), theirs, seed, StringName(str(leaders[1])))
+	f.enemy_controller.round_override = r
+	_n("App").match_state = {"flow": f}
+	return f
+
+
+static func _training_lineup(leader: StringName, deck: Array[StringName]) -> LineupDef:
+	var l := LineupDef.new()
+	l.id = &"training"
+	l.name = _n("GameDataProvider").t("s13.enemy_name")
+	l.band = &"beginner"
+	l.leader_id = leader
+	l.deck = deck
+	l.rounds = []
+	return l
+
+
+## S06 が配置に使うコントローラー（トレーニングの敵の配置では敵側）。
+func placing_controller() -> MatchController:
+	return enemy_controller if mode == &"training" and train_phase == 1 and enemy_controller != null else controller
 
 
 func _pick_lineup() -> LineupDef:
@@ -95,6 +142,10 @@ func compute_round(placements: Array) -> BattleResult:
 func commit(placements: Array, res: BattleResult) -> Dictionary:
 	last_result = res
 	controller.commit_round(placements, res)
+	if mode == &"training":
+		# トレーニングは記録・称号・ランクに残さない
+		round_committed.emit(res)
+		return {}
 	_n("Achievements").on_round_end({"mode": String(mode), "result": "win" if res.winner == 0 else ("lose" if res.winner == 1 else "draw"), "reason": String(res.reason)})
 	if res.winner == 0 and res.reason == &"sudden":
 		_n("SaveData").d["stats"]["suddenWins"] = int(_n("SaveData").d["stats"].get("suddenWins", 0)) + 1

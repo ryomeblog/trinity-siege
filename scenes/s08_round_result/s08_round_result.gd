@@ -179,7 +179,9 @@ func _build() -> void:
 	U.pos_br(btn_replay, 72 + 400 + 18, 72, 240, 100)
 	btn_replay.pressed.connect(_replay)
 	var over := flow != null and flow.is_over()
-	btn_next = U.slab_row(self, &"gold", "NEXT", U.t("s08.to_final") if over else U.t("s08.to_round", [round_no + 1]), 46, 18)
+	var training := flow != null and flow.mode == &"training"
+	var next_jp := U.t("s08.to_training") if training else (U.t("s08.to_final") if over else U.t("s08.to_round", [round_no + 1]))
+	btn_next = U.slab_row(self, &"gold", "NEXT", next_jp, 46, 18)
 	U.pos_br(btn_next, 72, 72, 400, 100)
 	btn_next.pressed.connect(_next)
 	# チャレンジ：ラウンド報告の失敗（再送できる／挑戦が無効になった）
@@ -409,7 +411,9 @@ func _next() -> void:
 		return
 	AudioBus.play_se(&"ui_confirm")
 	App.match_state.erase("last_commit")
-	if flow and flow.is_over():
+	if flow and flow.mode == &"training":
+		App.goto(&"s13", {"resume": true}, false)
+	elif flow and flow.is_over():
 		App.goto(&"s09")
 	else:
 		App.goto(&"s06")

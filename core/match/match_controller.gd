@@ -15,6 +15,7 @@ var results: Array = []         # Array[BattleResult]
 var placements_log: Array = []  # 自分の配置（Array[Array[Placement]]）
 var wins: Array[int] = [0, 0]
 var opponent_name: String = ""
+var round_override: int = 0     # トレーニング：何ラウンド目（コスト）として遊ぶか。0 なら通常
 
 
 func _init(d: GameData, mode_: StringName, lineup_: LineupDef, deck_: Array[StringName], seed_: int, leader_: StringName = &"lumia") -> void:
@@ -28,7 +29,7 @@ func _init(d: GameData, mode_: StringName, lineup_: LineupDef, deck_: Array[Stri
 
 
 func current_round() -> int:
-	return rounds.size() + 1
+	return round_override if round_override > 0 else rounds.size() + 1
 
 
 func budget() -> int:
@@ -100,6 +101,8 @@ func play_round(p: Array) -> BattleResult:
 
 
 func is_over() -> bool:
+	if mode == &"training":
+		return false
 	if rounds.size() >= 5:
 		return true
 	if mode == &"challenge":
