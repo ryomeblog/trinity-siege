@@ -501,7 +501,8 @@ func _row(i: int) -> Control:
 			if r < rounds.size():
 				var res := str((rounds[r] as Dictionary).get("result", ""))
 				if r + 1 == sel_round:
-					b.tint = TsColors.ALLY
+					# 選んだラウンドは結果の色で塗りつぶす（勝ち＝青・負け＝赤・引き分け＝白）。選んでいないものは同じ色を薄く
+					b.tint = TsColors.ALLY if res == "win" else (TsColors.ENEMY if res == "lose" else Color(TsColors.TEXT, 0.85))
 					b.fg_override = TsColors.NAVY
 				else:
 					b.tint = Color(TsColors.ALLY, 0.25) if res == "win" else (Color(TsColors.ENEMY, 0.25) if res == "lose" else Color(TsColors.TEXT, 0.12))
