@@ -21,8 +21,8 @@ func _build() -> void:
 	var leader := d.leader(leader_id)
 	var deck_ok: bool = SaveData.d.get("deck", []).size() == 5
 
-	# 背景（codex 製のキービジュアル背景。assets/ui/bg/bg_home_v2.jpg）。ゆっくり寄るだけ
-	var bg := U.image(self, "res://assets/ui/bg/bg_home_v2.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	# 背景（codex 製のキービジュアル背景。assets/ui/bg/bg_home_v3.jpg）。ゆっくり寄るだけ
+	var bg := U.image(self, "res://assets/ui/bg/bg_home_v3.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	U.fill(bg)
 	bg.pivot_offset = Vector2(576, 300)
 	var bt := bg.create_tween().set_loops()
@@ -48,8 +48,10 @@ func _build() -> void:
 
 
 	# ロゴ
-	var logo := U.image(self, "res://assets/ui/logo/title_logo.png")
-	U.pos_tl(logo, 44, 22, 550, 179)
+	var title_shadow := U.radial(self, Color(0.015, 0.025, 0.05, 0.78), 0.30)
+	U.pos_tl(title_shadow, -350, -115, 1250, 430)
+	var logo := U.image(self, "res://assets/ui/logo/title_logo_v3.png")
+	U.pos_tl(logo, 52, 48, 540, 80)
 
 	# プレイヤー表示（押すと設定）
 	btn_settings = U.slab(self, &"dark")
