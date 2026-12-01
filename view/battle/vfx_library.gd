@@ -174,6 +174,10 @@ func spawn(id: StringName, pos: Vector3, params: Dictionary = {}) -> void:
 			var from2: Vector3 = params.get("from", pos)
 			var to2: Vector3 = params.get("to", pos)
 			var dur2: float = float(params.get("dur", 0.15))
+			var arc: float = float(params.get("arc", 0.0))
+			if arc > 0.0:
+				_sky_arrow(from2, to2, dur2, arc)
+				return
 			_trail(from2, to2, 0.14, Color(0.75, 0.95, 1.0), 0.12)
 			var ar := _bill("arrow_bolt", from2, Vector2(2.0, 0.5), Color(0.75, 0.95, 1.0), _screen_angle(from2, to2), 3.0)
 			_fly(ar, from2, to2, dur2)
@@ -459,6 +463,31 @@ func make_glow(col: Color, energy: float = 2.4) -> MeshInstance3D:
 
 
 ## from → to へ dur 秒（実時間）で飛んで消える。
+## 空へ射て、空から落ちて当たる矢（アーチャー）。最初の 35% で弓から真上へ昇って消え、
+## 残りで目標の真上（arc m）から落ちて当たる。落ちる矢は下向きで、短い光の尾を引く。
+func _sky_arrow(from: Vector3, to: Vector3, dur: float, arc: float) -> void:
+	var col := Color(0.75, 0.95, 1.0)
+	var t_up := dur * 0.35
+	var top := from + Vector3(0, arc, 0)
+	var up := _bill("arrow_bolt", from, Vector2(2.0, 0.5), col, _screen_angle(from, top), 3.0)
+	var tw := up.create_tween()
+	tw.tween_property(up, "position", top, maxf(t_up, 0.02)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(up.queue_free)
+	_trail(from, from + Vector3(0, arc * 0.5, 0), 0.12, col, 0.12)
+	var sky := to + Vector3(0, arc, 0)
+	var down := _bill("arrow_bolt", sky, Vector2(2.0, 0.5), col, _screen_angle(sky, to), 3.0)
+	down.visible = false
+	var tw2 := down.create_tween()
+	tw2.tween_interval(maxf(t_up, 0.01))
+	tw2.tween_callback(func() -> void:
+		down.visible = true
+		_trail(sky.lerp(to, 0.35), to, 0.12, col, maxf(dur - t_up, 0.05)))
+	tw2.tween_property(down, "position", to, maxf(dur - t_up, 0.02)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw2.tween_callback(down.queue_free)
+	var sk := _bill("sparkle", from, Vector2(0.9, 0.9), C_ALLY, 0.0, 2.5)
+	_fx(sk, 0.15, 0.6, 1.2, 1.0)
+
+
 func _fly(mi: MeshInstance3D, from: Vector3, to: Vector3, dur: float) -> void:
 	mi.position = from
 	var tw := mi.create_tween()

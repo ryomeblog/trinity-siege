@@ -142,7 +142,7 @@ func test_battle_push_through() -> void:
 ## 射程内の対象を攻撃・回復しているあいだは進まない（ヒーラーは回復を始めたら前へ出ない）。
 func test_battle_engaged_hold() -> void:
 	var sim := BattleSimulator.new(data)
-	sim.setup(BattleInput.make(3, 1, [Placement.make(&"archer", 8, 11), Placement.make(&"healer", 8, 8)], [Placement.make(&"archer", 8, 11)]))
+	sim.setup(BattleInput.make(3, 1, [Placement.make(&"archer", 8, 11), Placement.make(&"healer", 8, 8)], [Placement.make(&"slime", 8, 11)]))
 	var healer: UnitState = sim.units[1]
 	var archer: UnitState = sim.units[0]
 	var first_heal := -1

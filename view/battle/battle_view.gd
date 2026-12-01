@@ -20,7 +20,8 @@ const SE_MIN_GAP := 0.05
 const LOOKAHEAD := 14.0
 ## 遠隔の弾が飛ぶ Tick 数。弓弦・杖先が離れるコマ（モーションの impact）を hit の Tick からこの分だけ前に置き、
 ## 弾が hit の Tick に着く（MOTION_REVIEW_CR：発射フレーム＝発射、被弾と数字は着弾側）。
-const RANGED_FLIGHT := {&"archer": 3.0, &"wizard": 4.0}
+const ARROW_ARC := 9.0   # アーチャーの矢が昇る・落ちてくる高さ（m）
+const RANGED_FLIGHT := {&"archer": 9.0, &"wizard": 4.0}   # アーチャーは空へ射て落とすので長め（先読み LOOKAHEAD 以内）
 
 var data: GameData
 var result: BattleResult
@@ -669,7 +670,7 @@ func _pre_attack(e: BattleEvent) -> void:
 					var bow := _bone_world(u, "wpn", 0.55)
 					vfx.spawn(&"release_flash", bow, {"color": Color(0.8, 0.96, 1.0), "size": 0.8})
 					var to := _pos_at_tick(tg, ta) + Vector3(0, _aim_height(tg), 0)
-					vfx.spawn(&"arrow", to, {"from": bow, "to": to, "dur": _secs(ta - _t)}))
+					vfx.spawn(&"arrow", to, {"from": bow, "to": to, "dur": _secs(ta - _t), "arc": ARROW_ARC}))
 			_at(t_rel, func() -> void: _se(&"sw_arrow_shot"))
 		&"healer":
 			_at(ta - 3.0, func() -> void:

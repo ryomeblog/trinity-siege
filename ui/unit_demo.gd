@@ -146,4 +146,4 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.15, 0.85))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(TsColors.GOLD, 0.25), false, 1.0)
+	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color(TsColors.GOLD, 0.22), false, 2.0)

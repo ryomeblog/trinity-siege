@@ -639,15 +639,20 @@ static func _wizard_cast(t: float, H: float) -> Dictionary:
 
 ## アーチャーの射撃（1 射 29F / 483ms、発射 F13 / 217ms）：F0〜9 で弓手を標的へ 0.10H、引き手を頬まで、肩を 18° 開く →
 ## F10〜12 照準で止まる → 発射（矢が消え、2F で引き手が後ろへ 0.05H・弓先が 7° 跳ねる）→ 復帰。shots は発射の時刻。
+## 空へ射る（矢は空から落ちて当たる）：弓の腕・引く腕を SKY° 上げ、胸を反らせて空を見上げる。
+const ARCHER_SKY := 50.0
+
+
 static func _archer_volley(shots: Array, t: float, H: float) -> Dictionary:
 	var end: float = float(shots[-1]) + 16.0 * F
+	var up := ARCHER_SKY
 	var tr := {
-		"arm_l_up.r": [[0.0, 0.0], [9.0 * F, -72.0, "o"], [end, -72.0], [end + 8.0 * F, 0.0, "io"]],
+		"arm_l_up.r": [[0.0, 0.0], [9.0 * F, -72.0 - up, "o"], [end, -72.0 - up], [end + 8.0 * F, 0.0, "io"]],
 		"arm_l_lo.r": [[0.0, 0.0], [9.0 * F, 40.0, "o"], [end, 40.0], [end + 8.0 * F, 0.0, "io"]],
 		"chest.ry": [[0.0, 0.0], [9.0 * F, -20.0, "o"], [end, -20.0], [end + 8.0 * F, 0.0, "io"]],
-		"chest.r": [[0.0, 0.0], [9.0 * F, -4.0, "o"], [end + 8.0 * F, 0.0, "io"]],
-		"chest.x": [[0.0, 0.0], [9.0 * F, -0.02 * H, "o"], [end + 8.0 * F, 0.0, "io"]],
-		"head.r": [[0.0, 0.0], [9.0 * F, 5.0, "o"], [end, 5.0], [end + 8.0 * F, 0.0, "io"]],
+		"chest.r": [[0.0, 0.0], [9.0 * F, -14.0, "o"], [end + 8.0 * F, 0.0, "io"]],
+		"chest.x": [[0.0, 0.0], [9.0 * F, -0.03 * H, "o"], [end + 8.0 * F, 0.0, "io"]],
+		"head.r": [[0.0, 0.0], [9.0 * F, -16.0, "o"], [end, -16.0], [end + 8.0 * F, 0.0, "io"]],
 		"hip.y": [[0.0, 0.0], [9.0 * F, 0.012 * H, "o"], [end + 8.0 * F, 0.0, "io"]],
 		"ik.leg_l.x": [[0.0, 0.0], [9.0 * F, 0.03 * H, "o"], [end + 8.0 * F, 0.0, "io"]],
 		"wpn.r": [[0.0, 0.0], [9.0 * F, 32.0, "o"]],
@@ -662,7 +667,7 @@ static func _archer_volley(shots: Array, t: float, H: float) -> Dictionary:
 		var t0 := prev + 2.0 * F               # 矢をつがえる（手が弓へ）
 		var td := maxf(t0 + 4.0 * F, s - 4.0 * F)   # 引き切り（照準で止める）
 		# 手を弓の前へ → 頬まで引く → 止める → 放す（2F で後ろへ跳ねる）
-		tr["arm_r_up.r"].append_array([[t0, -60.0, "o"], [td, 47.0, "io"], [s, 48.0, "l"], [s + 2.0 * F, 62.0, "o"]])
+		tr["arm_r_up.r"].append_array([[t0, -60.0 - up, "o"], [td, 47.0 - up, "io"], [s, 48.0 - up, "l"], [s + 2.0 * F, 62.0 - up, "o"]])
 		tr["arm_r_lo.r"].append_array([[t0, -40.0, "o"], [td, -165.0, "io"], [s, -166.0, "l"], [s + 2.0 * F, -150.0, "o"]])
 		tr["arrow.r"].append_array([[t0, 100.0, "o"], [td, 118.0, "io"], [s, 118.0]])
 		tr["arrow.sx"].append_array([[t0, 1.0, "h"], [s, 1.0], [s + 0.002, 0.0, "h"]])

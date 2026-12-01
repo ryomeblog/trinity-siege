@@ -231,8 +231,9 @@ static func _stat_panel() -> PanelContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.08, 0.15, 0.85)
-	sb.border_color = Color(TsColors.GOLD, 0.25)
-	sb.set_border_width_all(1)
+	# 枠は 2px（1px だとウィンドウを縮めたとき 1 画素を割り、スクロール位置によって線が消える）
+	sb.border_color = Color(TsColors.GOLD, 0.22)
+	sb.set_border_width_all(2)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 6
