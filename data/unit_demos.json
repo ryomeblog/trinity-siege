@@ -5,7 +5,7 @@
 		"healer": {"ally": [{"unit": "guardian", "x": 8, "y": 11}, {"unit": "healer", "x": 8, "y": 9}], "enemy": [{"unit": "archer", "x": 8, "y": 11}], "from": 0.0, "to": 12.0, "speed": 1, "view_m": 34},
 		"wizard": {"ally": [{"unit": "wizard", "x": 8, "y": 11}], "enemy": [{"unit": "slime", "x": 7, "y": 11}], "from": 0.0, "to": 6.5, "speed": 1, "view_m": 34},
 		"assassin": {"ally": [{"unit": "assassin", "x": 8, "y": 12}], "enemy": [{"unit": "archer", "x": 8, "y": 11}, {"unit": "healer", "x": 10, "y": 9}], "from": 0.0, "to": 3.5, "speed": 1, "view_m": 34},
-		"archer": {"ally": [{"unit": "archer", "x": 8, "y": 9}], "enemy": [{"unit": "guardian", "x": 5, "y": 11}, {"unit": "guardian", "x": 10, "y": 11}, {"unit": "healer", "x": 7, "y": 8}], "from": 0.0, "to": 12.0, "speed": 1, "view_m": 34},
+		"archer": {"ally": [{"unit": "archer", "x": 6, "y": 9}, {"unit": "archer", "x": 10, "y": 9}], "enemy": [{"unit": "guardian", "x": 8, "y": 11}, {"unit": "healer", "x": 8, "y": 8}], "from": 0.0, "to": 14.5, "speed": 2, "view_m": 34},
 		"slime": {"ally": [{"unit": "slime", "x": 7, "y": 11}], "enemy": [{"unit": "assassin", "x": 8, "y": 12}], "from": 0.0, "to": 4.5, "speed": 1, "view_m": 34}
 	}
 }

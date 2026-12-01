@@ -15,6 +15,7 @@
 	"s07.resume": "再開",
 	"s07.speed_item": "速度　%d×",
 	"s07.surrender": "降参",
+	"s07.abort": "中断",
 	"s07.surrender_confirm": "降参すると、この試合は敗北になります（RP −80）。降参しますか？",
 	"s07.sending": "送信中…",
 	"s07.computing": "準備中…",

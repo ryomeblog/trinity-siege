@@ -443,6 +443,11 @@ func _open_menu() -> void:
 		var sur := _menu_button(BattleView.txt("s07.surrender"), &"red")
 		sur.pressed.connect(_surrender)
 		buttons.append(sur)
+	elif flow.mode == &"training":
+		# トレーニング：降参の代わりに中断（結果を残さずトレーニングの画面へ戻る）
+		var stop := _menu_button(BattleView.txt("s07.abort"), &"red")
+		stop.pressed.connect(_abort_training)
+		buttons.append(stop)
 	for i in buttons.size():
 		box.add_child(buttons[i])
 		var up := buttons[(i - 1 + buttons.size()) % buttons.size()]
@@ -472,6 +477,16 @@ func _close_menu() -> void:
 	_pause_btn.grab_focus()
 	if not _done:
 		_view.pause(false)
+
+
+func _abort_training() -> void:
+	if _done:
+		return
+	_done = true
+	get_node("/root/AudioBus").set_layer(&"bgm_battle_sd", false)
+	get_node("/root/AudioBus").play_se(&"ui_cancel")
+	get_node("/root/App").match_state.erase("pending_placements")
+	get_node("/root/App").goto(&"s13", {}, false)
 
 
 func _surrender() -> void:

@@ -130,6 +130,16 @@ func _build() -> void:
 	add_child(_battle)
 	_battle.focus_mode = Control.FOCUS_NONE
 	_battle.pressed.connect(_on_battle)
+	if _training():
+		# トレーニング：やめる（トレーニングの画面へ戻る。配置は残す）
+		var quit := SlabButton.new()
+		quit.variant = &"dark"
+		quit.title_jp = BattleView.txt("s06.train_quit")
+		quit.jp_size = 26
+		_anchor(quit, 1, 1, Rect2(UnitDetail.PANEL_LEFT, -180, 340, 120))
+		add_child(quit)
+		quit.focus_mode = Control.FOCUS_NONE
+		quit.pressed.connect(_quit_training)
 	_build_cost()
 	_build_hand()
 	var hints := HintBar.new()
@@ -780,6 +790,15 @@ func _on_battle() -> void:
 ## 右パネルの相手側デッキの見出し（トレーニングで敵を配置しているときは、相手＝自分）。
 func _other_deck_key() -> String:
 	return "s06.enemy_deck"
+
+
+func _quit_training() -> void:
+	if _busy or not drag.is_empty():
+		return
+	_busy = true
+	_save_draft()
+	get_node("/root/AudioBus").play_se(&"ui_cancel")
+	get_node("/root/App").goto(&"s13", {}, false)
 
 
 func _training() -> bool:
