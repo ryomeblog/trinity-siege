@@ -63,6 +63,14 @@ func goto(screen: StringName, p: Dictionary = {}, push: bool = true) -> void:
 	_busy = false
 
 
+## 履歴をさかのぼって screen へ戻る（途中の画面は履歴から消す）。履歴に無ければ screen へ移るだけ。
+func back_to(screen: StringName) -> void:
+	var i := history.rfind(screen)
+	if i >= 0:
+		history.resize(i)
+	goto(screen, {}, false)
+
+
 func back() -> void:
 	var prev: StringName = history.pop_back() if not history.is_empty() else &"s01"
 	goto(prev, {}, false)

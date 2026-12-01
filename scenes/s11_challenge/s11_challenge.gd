@@ -97,6 +97,16 @@ func _build() -> void:
 	_place(_portrait, 0.0, 1.0, 0.0, 1.0, 300, -930, 860, 0)
 	# 立ち絵は自分のリーダー（チャンピオンのリーダー・デッキは出さない）
 	_set_portrait(str(_n("SaveData").d.get("leaderId", "lumia")))
+	# 立ち絵を押すとリーダー選択（S02）。決定・戻るでここへ帰る。チャンピオン欄・デッキの帯はこの上に重なる
+	var hit := Button.new()
+	hit.flat = true
+	hit.focus_mode = Control.FOCUS_NONE
+	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	add_child(hit)
+	_place(hit, 0.0, 1.0, 0.0, 1.0, 440, -880, 720, -290)
+	hit.pressed.connect(_edit_leader)
 
 	_build_header()
 	_build_champion()
@@ -284,9 +294,14 @@ func _build_my_deck() -> void:
 		cv.pressed.connect(_edit_deck)
 
 
+func _edit_leader() -> void:
+	_n("AudioBus").play_se(&"ui_confirm")
+	_n("App").goto(&"s02", {"return_to": "s11"})
+
+
 func _edit_deck() -> void:
 	_n("AudioBus").play_se(&"ui_confirm")
-	_n("App").goto(&"s03")
+	_n("App").goto(&"s03", {"return_to": "s11"})
 
 
 func _build_bottom() -> void:

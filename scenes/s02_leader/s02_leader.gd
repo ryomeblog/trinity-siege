@@ -7,6 +7,7 @@ var btn_back: SlabButton
 var btn_decide: SlabButton
 var leader_buttons: Array[SlabButton] = []
 var selected: StringName = &"lumia"
+var _return_to: StringName = &""   # 決定後にデッキ編成を経て戻る画面（S11・S05 から）。空ならホーム
 var _train_side: int = -1   # トレーニング（S13）から：その陣営のリーダーを選ぶ（自分のリーダー設定は変えない）
 
 
@@ -15,6 +16,7 @@ func _build() -> void:
 	var d := U.data()
 	selected = StringName(str(SaveData.d.get("leaderId", "lumia")))
 	_train_side = int(App.params.get("training_side", -1))
+	_return_to = StringName(str(App.params.get("return_to", "")))
 	if _train_side >= 0:
 		selected = StringName(str(MatchFlow.training_state()["leaders"][_train_side]))
 	if d.leader(selected) == null or not d.leader(selected).enabled:
@@ -198,7 +200,7 @@ func _decide() -> void:
 		return
 	SaveData.d["leaderId"] = String(selected)
 	SaveData.save()
-	App.goto(&"s03")
+	App.goto(&"s03", {"return_to": String(_return_to)} if _return_to != &"" else {})
 
 
 func _primary() -> void:

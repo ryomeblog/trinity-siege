@@ -21,6 +21,8 @@ static func defaults() -> Dictionary:
 		"deck": ["guardian", "healer", "wizard", "assassin", "archer"],
 		"rank": {"rp": 0},
 		"recentOpponents": [],
+		# ランク戦の相手選び：バトルするまで同じ相手を保ち（入り直しで選び直せない）、「別の敵を探す」の残り回数を持つ
+		"matchmaking": {"opponent": "", "rerollsLeft": -1},
 		"settings": {"master": 80, "bgm": 70, "se": 90, "muteInactive": true,
 			"windowMode": "fullscreen", "windowSize": [1600, 900], "vsync": true, "fpsCap": 60,
 			"quality": "high", "cutin": true, "shake": "on", "damageNumbers": true, "defaultSpeed": 2},

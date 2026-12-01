@@ -11,7 +11,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["match_validate", "match_normal", "match_challenge", "rank_points", "lineup_picker", "save_roundtrip", "replay_model", "match_training"]
+	return ["match_validate", "match_normal", "match_challenge", "rank_points", "lineup_picker", "save_roundtrip", "replay_model", "match_training", "match_reroll_limit"]
 
 
 func _deck() -> Array[StringName]:
@@ -169,3 +169,36 @@ func test_match_training() -> void:
 	for _i in 4:
 		mc.play_round(mine)
 	t.check(not mc.is_over() and mc.current_round() == 1, "T-TRAIN-1 training never ends")
+
+
+## 「別の敵を探す」は 1 バトルまでに 3 回。VS を抜けて入り直しても相手と回数は変わらず、BATTLE START で戻る。
+func test_match_reroll_limit() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var save: Node = root.get_node_or_null("SaveData")
+	if save == null:
+		t.check(false, "T-MM-1 SaveData autoload is available")
+		return
+	var keep_path: String = save.path
+	var keep_d: Dictionary = save.d.duplicate(true)
+	var keep_ms: Dictionary = root.get_node("App").match_state
+	save.path = "user://test_reroll_save.json"
+	save.d["matchmaking"] = {"opponent": "", "rerollsLeft": -1}
+	var f := MatchFlow.start_normal()
+	var first := f.controller.lineup.id
+	var again := MatchFlow.start_normal()
+	t.check(again.controller.lineup.id == first, "T-MM-1 leaving and re-entering VS keeps the same opponent (%s / %s)" % [first, again.controller.lineup.id])
+	t.check(MatchFlow.rerolls_left() == 3, "T-MM-1 three rerolls before a battle (%d)" % MatchFlow.rerolls_left())
+	for _i in 5:
+		again.reroll()
+	t.check(MatchFlow.rerolls_left() == 0, "T-MM-1 rerolls stop at zero (%d)" % MatchFlow.rerolls_left())
+	var last := again.controller.lineup.id
+	again.reroll()
+	t.check(again.controller.lineup.id == last, "T-MM-1 no reroll after the limit")
+	t.check(MatchFlow.start_normal().controller.lineup.id == last, "T-MM-1 the rerolled opponent is kept on re-entry")
+	MatchFlow.battle_started()
+	t.check(MatchFlow.rerolls_left() == 3, "T-MM-1 a battle refills the rerolls (%d)" % MatchFlow.rerolls_left())
+	if FileAccess.file_exists(save.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save.path))
+	save.path = keep_path
+	save.d = keep_d
+	root.get_node("App").match_state = keep_ms

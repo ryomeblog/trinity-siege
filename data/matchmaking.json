@@ -1,0 +1,4 @@
+{
+	"_note": "ランク戦の相手選び（UI_SPEC S05）。rulesVersion のハッシュには含めない（サーバーと無関係）。",
+	"rerollsPerBattle": 3
+}

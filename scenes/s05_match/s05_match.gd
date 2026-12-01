@@ -18,6 +18,7 @@ var deck_row: HBoxContainer
 var my_row: HBoxContainer
 var _enemy_cards: Array[GameCard] = []
 var _my_cards: Array[GameCard] = []
+var _reroll_gems: Array[TextureRect] = []
 
 
 func _build() -> void:
@@ -27,6 +28,10 @@ func _build() -> void:
 		flow = MatchFlow.start_normal()
 	var challenge := flow.mode == &"challenge"
 	var d := U.data()
+	# ランク戦：リーダー・デッキを編集して戻ってきたら、同じ相手のまま新しい編成で組み直す
+	# （チャレンジは挑戦開始時にサーバーへ編成を登録済みなので、ここでは編集できない）
+	if flow.mode == &"normal" and (flow.controller.deck != SaveData.deck() or String(flow.controller.leader_id) != str(SaveData.d.get("leaderId", "lumia"))):
+		flow._new_controller(flow.controller.lineup)
 
 	# 背景は codex の画像（左＝自陣の氷青、右＝敵陣の薔薇朱、境界の細い光）
 	var bgc := U.image(self, "res://assets/ui/bg/bg_vs.jpg", TextureRect.STRETCH_KEEP_ASPECT_COVERED)
@@ -37,6 +42,17 @@ func _build() -> void:
 	var mw := U.aspect_w(me_path, 960)
 	var me := U.image(self, me_path)
 	U.pos_bl(me, 40, 0, mw, 960)
+	if flow.mode == &"normal":
+		# 自分の立ち絵を押すとリーダー選択（S02 → S03 → ここへ戻る）
+		var hit := Button.new()
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		add_child(hit)
+		U.pos_bl(hit, 40 + mw * 0.2, 300, mw * 0.6, 600)
+		hit.pressed.connect(_edit_leader)
 	rival_art = U.image(self, me_path)
 	U.pos_br(rival_art, 40, 0, mw, 960)
 	rival_art.flip_h = true
@@ -106,6 +122,19 @@ func _build() -> void:
 	U.pos_bl(btn_reroll, 290, 64, 270, 84)
 	btn_reroll.pressed.connect(_reroll)
 	btn_reroll.visible = not challenge
+	var gems := U.hbox(self, 8)
+	gems.alignment = BoxContainer.ALIGNMENT_CENTER
+	U.pos_bl(gems, 290, 26, 270, 30)
+	gems.visible = not challenge
+	for i in MatchFlow.rerolls_per_battle():
+		var g := TextureRect.new()
+		g.texture = GameCard.GEM
+		g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		g.custom_minimum_size = Vector2(26, 26)
+		gems.add_child(g)
+		_reroll_gems.append(g)
+	_refresh_rerolls()
 	btn_start = U.slab_row(self, &"gold", "BATTLE START", "", 60, 20)
 	U.pos_br(btn_start, 72, 56, 620, 116)
 	btn_start.pressed.connect(_start)
@@ -161,6 +190,14 @@ func _deck_band(enemy: bool) -> HBoxContainer:
 	if enemy:
 		rh.alignment = BoxContainer.ALIGNMENT_END
 	U.label(rh, U.t("s05.enemy_deck" if enemy else "s05.my_deck"), TsFonts.body_bold(), 24, col)
+	if not enemy and flow.mode == &"normal":
+		var hint := U.label(rh, U.t("s05.deck_hint"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.85))
+		hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		band_pc.mouse_filter = Control.MOUSE_FILTER_STOP
+		band_pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		band_pc.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				_edit_deck())
 	var row := U.hbox(rd, 12)
 	row.alignment = BoxContainer.ALIGNMENT_END if enemy else BoxContainer.ALIGNMENT_BEGIN
 	return row
@@ -178,9 +215,22 @@ func _fill_row(row: HBoxContainer, deck: Array, enemy: bool) -> Array[GameCard]:
 		row.add_child(cv)
 		cv.bind(uid, &"normal")
 		cv.focus_mode = Control.FOCUS_ALL
-		cv.pressed.connect(_open_info.bind(uid, enemy))
+		if not enemy and flow.mode == &"normal":
+			cv.pressed.connect(_edit_deck)
+		else:
+			cv.pressed.connect(_open_info.bind(uid, enemy))
 		out.append(cv)
 	return out
+
+
+func _edit_leader() -> void:
+	AudioBus.play_se(&"ui_confirm")
+	App.goto(&"s02", {"return_to": "s05"})
+
+
+func _edit_deck() -> void:
+	AudioBus.play_se(&"ui_confirm")
+	App.goto(&"s03", {"return_to": "s05"})
 
 
 func _open_info(uid: StringName, enemy: bool) -> void:
@@ -211,14 +261,28 @@ func _link_focus() -> void:
 func _reroll() -> void:
 	if flow.mode != &"normal":
 		return
+	if MatchFlow.rerolls_left() <= 0:
+		AudioBus.play_se(&"ui_denied")
+		return
 	AudioBus.play_se(&"ui_card_select")
 	flow.reroll()
 	_refresh()
+	_refresh_rerolls()
 	_link_focus()
+
+
+## 「別の敵を探す」の下の青丸（残り回数。使うごとに 1 つ暗くなる）。0 ならボタンを無効にする。
+func _refresh_rerolls() -> void:
+	var left := MatchFlow.rerolls_left()
+	for i in _reroll_gems.size():
+		_reroll_gems[i].modulate = Color.WHITE if i < left else Color(0.25, 0.28, 0.35, 0.45)
+	btn_reroll.disabled = left <= 0
 
 
 func _start() -> void:
 	AudioBus.play_se(&"ui_confirm")
+	if flow.mode == &"normal":
+		MatchFlow.battle_started()
 	App.goto(&"s06")
 
 

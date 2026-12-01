@@ -34,12 +34,14 @@ var _bar: Control                      # デッキの範囲（ここから外へ
 var _strip: ScrollContainer
 
 
+var _return_to: StringName = &""   # 保存後に戻る画面（S11・S05 から）。空ならホーム
 var _train_side: int = -1   # トレーニング（S13）から：その陣営のデッキを編集する（自分のデッキは変えない）
 
 func _build() -> void:
 	AudioBus.play_bgm(&"bgm_deck")
 	var d := U.data()
 	_train_side = int(App.params.get("training_side", -1))
+	_return_to = StringName(str(App.params.get("return_to", "")))
 	var lead_id := str(SaveData.d.get("leaderId", "lumia"))
 	var src: Array = SaveData.d.get("deck", [])
 	if _train_side >= 0:
@@ -338,6 +340,9 @@ func _save() -> void:
 	SaveData.save()
 	saved = picked.duplicate()
 	_refresh()
+	if _return_to != &"":
+		App.back_to(_return_to)
+		return
 	App.home()
 
 

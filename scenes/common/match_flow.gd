@@ -35,7 +35,14 @@ static func start_normal() -> MatchFlow:
 	f.data = _n("GameDataProvider").data
 	f.mode = &"normal"
 	f.rp_before = _n("SaveData").rp()
-	f._new_controller(f._pick_lineup())
+	var mm: Dictionary = _n("SaveData").d["matchmaking"]
+	var kept: LineupDef = f.data.lineup(StringName(str(mm.get("opponent", ""))))
+	var l: LineupDef = kept if kept != null else f._pick_lineup()
+	mm["opponent"] = String(l.id) if l else ""
+	if int(mm.get("rerollsLeft", -1)) < 0:
+		mm["rerollsLeft"] = rerolls_per_battle()
+	_n("SaveData").save()
+	f._new_controller(l)
 	f.is_first_guide = not bool(_n("SaveData").d["flags"].get("guideDone", false))
 	_n("App").match_state = {"flow": f}
 	return f
@@ -116,9 +123,27 @@ func _new_controller(l: LineupDef) -> void:
 	controller = MatchController.new(data, &"normal", l, _n("SaveData").deck(), seed, StringName(_n("SaveData").d["leaderId"]))
 
 
-## S05「別の相手を探す」（通常のみ）。
+## 「別の敵を探す」の 1 バトルあたりの回数（data/matchmaking.json）。
+static func rerolls_per_battle() -> int:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/matchmaking.json"))
+	return int((v as Dictionary).get("rerollsPerBattle", 3)) if v is Dictionary else 3
+
+
+## 「別の敵を探す」の残り回数（ランク戦）。
+static func rerolls_left() -> int:
+	var n := int(_n("SaveData").d["matchmaking"].get("rerollsLeft", -1))
+	return rerolls_per_battle() if n < 0 else n
+
+
+## バトルを始めたら（S05 の BATTLE START）、相手の保持と「別の敵を探す」の回数を戻す。
+static func battle_started() -> void:
+	_n("SaveData").d["matchmaking"] = {"opponent": "", "rerollsLeft": rerolls_per_battle()}
+	_n("SaveData").save()
+
+
+## S05「別の相手を探す」（通常のみ。1 バトルまでに rerolls_per_battle 回）。回数が無ければ何もしない。
 func reroll() -> void:
-	if mode != &"normal":
+	if mode != &"normal" or rerolls_left() <= 0:
 		return
 	var cur := controller.lineup.id
 	var rng := RandomNumberGenerator.new()
@@ -127,6 +152,10 @@ func reroll() -> void:
 	recent.push_front(String(cur))
 	var l := LineupPicker.pick(data, _n("SaveData").rp(), recent, rng)
 	_new_controller(l if l else controller.lineup)
+	var mm: Dictionary = _n("SaveData").d["matchmaking"]
+	mm["opponent"] = String(controller.lineup.id)
+	mm["rerollsLeft"] = rerolls_left() - 1
+	_n("SaveData").save()
 
 
 func opponent() -> LineupDef:
