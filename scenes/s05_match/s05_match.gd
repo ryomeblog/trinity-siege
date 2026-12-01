@@ -145,10 +145,6 @@ func _deck_band(enemy: bool) -> HBoxContainer:
 	if enemy:
 		rh.alignment = BoxContainer.ALIGNMENT_END
 	U.label(rh, U.t("s05.enemy_deck" if enemy else "s05.my_deck"), TsFonts.body_bold(), 24, col)
-	if enemy:
-		var note := U.label(rh, U.t("s05.deck_note"), TsFonts.body(), 18, Color(TsColors.TEXT, 0.85))
-		note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		rh.move_child(note, 0)
 	var row := U.hbox(rd, 12)
 	row.alignment = BoxContainer.ALIGNMENT_END if enemy else BoxContainer.ALIGNMENT_BEGIN
 	return row

@@ -28,6 +28,8 @@ var result: BattleResult
 ## カード詳細の使い方リプレイ専用（ui/unit_demo.gd）。タワーは撃たず、勝敗・サドンデスも判定しない。
 ## 通常の対戦では常に false（ルールには影響しない）。
 var demo: bool = false
+## demo のときもタワーに撃たせる（タワーと一緒に戦う使い方の紹介用）。
+var demo_towers: bool = false
 var _res: Array = []           # 予約（攻撃・回復）
 var _ymin: Array = [0, 0]      # [side] -> 生存ユニットの y の最小（スナップショット）
 var _ymax: Array = [0, 0]
@@ -137,7 +139,7 @@ func step() -> bool:
 				_act_unit(u)
 		# 押し合いは 2 回解く（橋の上など 3 体以上が詰まる場所で、めり込みを半径の和の半分未満に保つ）
 		_separate()
-		if not demo:
+		if not demo or demo_towers:
 			for t: TowerState in towers:
 				if t.alive:
 					_act_tower(t)

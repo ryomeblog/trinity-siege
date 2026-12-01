@@ -1,7 +1,7 @@
 class_name UnitDemo
 extends Control
 ## カード詳細の「使い方リプレイ」（S03・S06・S05 のキャラ情報）。
-## data/unit_demos.json の小さな布陣を戦闘シミュレータで計算し（demo：タワーは撃たない・勝敗なし）、
+## data/unit_demos.json の小さな布陣を戦闘シミュレータで計算し（demo：勝敗なし。タワーは towers: true のときだけ撃つ）、
 ## BattleView で from〜to 秒を繰り返し再生する。カメラは自陣ユニットの中心を追う。表示されたら自動で始まる。
 
 const DEMOS_PATH := "res://data/unit_demos.json"
@@ -37,6 +37,7 @@ static func compute(data: GameData, demo: Dictionary) -> BattleResult:
 	var inp := BattleInput.make(7, 1, demo.get("ally", []), demo.get("enemy", []))
 	var sim := BattleSimulator.new(data)
 	sim.demo = true
+	sim.demo_towers = bool(demo.get("towers", false))
 	sim.setup(inp)
 	var end_t := int(float(demo.get("to", 8.0)) * TPS)
 	while sim.tick < end_t and sim.step():
