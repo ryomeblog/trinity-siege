@@ -11,7 +11,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["battle_grid", "battle_footprint", "battle_push", "battle_engaged_hold", "battle_river", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
+	return ["battle_grid", "battle_footprint", "battle_push", "battle_engaged_hold", "battle_push_through", "battle_river", "battle_damage", "battle_arrows", "battle_slimes", "battle_heal",
 		"battle_teleport", "battle_splash_boundary", "battle_main_draw", "battle_sudden",
 		"det_repeat", "det_mirror", "perf_worst"]
 
@@ -93,9 +93,9 @@ func test_battle_push() -> void:
 					var d := Fx.isqrt(Fx.dist2(a.x, a.y, b.x, b.y))
 					if d < lim:
 						worst = maxi(worst, (lim - d) * 100 / lim)
-	# 1 Tick に 1 回の押し離しなので完全には離れない。橋の縁や岸で押し返せない詰まりでも、半径の和の 70% 以上はめり込まない
-	# （ルール 4 から交戦中のユニットは押されにくいため、橋の出口で止まった味方の後ろに並ぶ群れが少し詰まる。最悪 66%）
-	t.check(worst < 70, "T-BATTLE-2 units never sink more than 70%% into each other (worst %d%%)" % worst)
+	# 1 Tick に 1 回の押し離しなので完全には離れない。橋の縁や岸で押し返せない詰まりでも、半径の和の 75% 以上はめり込まない
+	# （ルール 4 から交戦中のユニットは味方に押されにくく、止まった敵は横へよけて抜けるため、橋の上の群れが少し詰まる。最悪 70%）
+	t.check(worst < 75, "T-BATTLE-2 units never sink more than 75%% into each other (worst %d%%)" % worst)
 	# 速さの違う 2 体を同じ点に置く → 遅い方が大きく動く
 	var sim2 := BattleSimulator.new(data)
 	sim2.setup(BattleInput.make(1, 1, [Placement.make(&"guardian", 4, 7), Placement.make(&"assassin", 8, 7)], []))
@@ -115,6 +115,23 @@ func test_battle_push() -> void:
 	kn.engaged = true
 	sim2._separate()
 	t.check(absi(kn.x) < absi(asn.x - 100), "T-BATTLE-2 an engaged unit is pushed less (knight moved %d, assassin %d)" % [absi(kn.x), absi(asn.x - 100)])
+
+
+## 攻撃中で止まっている敵には、動いている側が横へよけて押し抜ける（ナイトが立ちはだかるアーチャーを抜ける）。
+func test_battle_push_through() -> void:
+	var sim := BattleSimulator.new(data)
+	sim.demo = true   # タワーの射撃を除いて、すれ違いだけを見る
+	sim.setup(BattleInput.make(7, 1, [Placement.make(&"guardian", 8, 11)], [Placement.make(&"archer", 8, 10)]))
+	var kn: UnitState = sim.units[0]
+	var ar: UnitState = sim.units[1]
+	var passed := -1
+	while sim.tick < 400 and sim.step():
+		if passed < 0 and kn.y > ar.y:
+			passed = sim.tick
+	t.check(passed > 0, "T-BATTLE-4 the knight pushes past an archer that stands and shoots (passed at t%d)" % passed)
+	# 正面から動いてぶつかる 2 体は押し合う（向きが逆でなす角 ±30°）
+	t.check(BattleSimulator._head_on(0, 50, 0, -40) and not BattleSimulator._head_on(0, 50, 50, 0) and not BattleSimulator._head_on(0, 50, 0, 40),
+		"T-BATTLE-4 only opposite movement within 30 degrees is a head-on clash")
 
 
 ## 射程内の対象を攻撃・回復しているあいだは進まない（ヒーラーは回復を始めたら前へ出ない）。

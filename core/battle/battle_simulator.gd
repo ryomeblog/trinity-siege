@@ -418,12 +418,18 @@ func _separate() -> int:
 	var ys := PackedInt64Array()
 	var rs := PackedInt64Array()
 	var ws := PackedInt64Array()
+	var eg := PackedByteArray()
+	var vx := PackedInt64Array()   # この Tick の移動（押し合いの前）
+	var vy := PackedInt64Array()
 	var sd := PackedInt64Array()
 	var nm := PackedInt64Array()
 	xs.resize(n)
 	ys.resize(n)
 	rs.resize(n)
 	ws.resize(n)
+	eg.resize(n)
+	vx.resize(n)
+	vy.resize(n)
 	sd.resize(n)
 	nm.resize(n)
 	for i in n:
@@ -431,8 +437,10 @@ func _separate() -> int:
 		xs[i] = u.x
 		ys[i] = u.y
 		rs[i] = u.def.radius
-		# 交戦中（攻撃・回復中）のユニットは押されにくい（ENGAGED_WEIGHT 倍の重さ）。動いている側がよける
-		ws[i] = maxi(1, u.def.speed) * (ENGAGED_WEIGHT if u.engaged else 1)
+		ws[i] = maxi(1, u.def.speed)
+		eg[i] = 1 if u.engaged else 0
+		vx[i] = u.x - u.sx
+		vy[i] = u.y - u.sy
 		sd[i] = u.side
 		nm[i] = u.num
 	# x で並べ、x の差が「半径の和の最大」未満の組だけを調べる（並べ替えは組の判定に影響しない）
@@ -475,14 +483,55 @@ func _separate() -> int:
 				d = 1000
 			var sa: int = ws[i]
 			var sb: int = ws[j]
+			# 交戦中（攻撃・回復中）のユニットは味方に押されにくい（ENGAGED_WEIGHT 倍の重さ。後ろの味方に前へ押し出されない）。
+			# 敵とは通常の速度の比で押し合う（ナイトは立ちはだかる敵を押して進む）
+			if sd[i] == sd[j]:
+				if eg[i] == 1:
+					sa *= ENGAGED_WEIGHT
+				if eg[j] == 1:
+					sb *= ENGAGED_WEIGHT
 			# 1 回で詰まりを解ききれるよう 25% 多めに押す（過緩和）
 			var push: int = overlap * 5 / 4
 			var pa: int = push * sb / (sa + sb)
 			var pb: int = push * sa / (sa + sb)
-			disp[i * 2] += dx * pa / d
-			disp[i * 2 + 1] += dy * pa / d
-			disp[j * 2] -= dx * pb / d
-			disp[j * 2 + 1] -= dy * pb / d
+			var ax2: int = dx * pa / d
+			var ay2: int = dy * pa / d
+			var bx2: int = -dx * pb / d
+			var by2: int = -dy * pb / d
+			if sd[i] != sd[j]:
+				# 敵どうし（ルール 4）：正面からぶつかり合うときだけ速度の比で押し合う。
+				# 片方だけが動いている（相手は攻撃中などで止まっている）なら、動いている側は押し戻されず、
+				# 進む向きの横へ互いによけて（半分ずつ）抜ける。両方動いていて向きが違うなら、互いに後ろへは押さない
+				var ma := vx[i] != 0 or vy[i] != 0
+				var mb := vx[j] != 0 or vy[j] != 0
+				if ma != mb:
+					var m: int = i if ma else j
+					var o: int = j if ma else i
+					var lat := _side_push(vx[m], vy[m], xs[o] - xs[m], ys[o] - ys[m], xs[o], push)
+					# 横へのよけは半分ずつ（止まっている側だけを押すと、群れが橋の縁に押し込まれて詰まる）
+					var hx: int = lat.x / 2
+					var hy: int = lat.y / 2
+					if ma:
+						ax2 = -hx
+						ay2 = -hy
+						bx2 = lat.x - hx
+						by2 = lat.y - hy
+					else:
+						bx2 = -hx
+						by2 = -hy
+						ax2 = lat.x - hx
+						ay2 = lat.y - hy
+				elif ma and not _head_on(vx[i], vy[i], vx[j], vy[j]):
+					var na := _no_back(ax2, ay2, vx[i], vy[i])
+					var nb := _no_back(bx2, by2, vx[j], vy[j])
+					ax2 = na.x
+					ay2 = na.y
+					bx2 = nb.x
+					by2 = nb.y
+			disp[i * 2] += ax2
+			disp[i * 2 + 1] += ay2
+			disp[j * 2] += bx2
+			disp[j * 2 + 1] += by2
 	for i in list.size():
 		var mx: int = disp[i * 2]
 		var my: int = disp[i * 2 + 1]
@@ -496,7 +545,43 @@ func _separate() -> int:
 	return worst
 
 
-const SEP_ORIGIN := 20000        # 並べ替えのキーを正にするための底上げ
+const SEP_ORIGIN := 20000
+const HEAD_ON_TAN := 577          # 正面衝突とみなす角度（±30°、tan×1000）
+
+
+## 動いている側（速度 vx,vy）が、止まっている相手（相対位置 rx,ry、絶対 x = ox）を横へ押しのける量。
+## 相手が進路のどちら側にいるかで向きを決め、ちょうど真正面なら盤面の中央から外側（x ≥ 0 は +x 側）へ。
+static func _side_push(vx: int, vy: int, rx: int, ry: int, ox: int, push: int) -> Vector2i:
+	var px: int = -vy
+	var py: int = vx
+	var side: int = rx * px + ry * py
+	if side == 0:
+		side = 1 if (px > 0 or (px == 0 and py > 0)) == (ox >= 0) else -1
+	if side < 0:
+		px = -px
+		py = -py
+	var l: int = Fx.isqrt(px * px + py * py)
+	if l == 0:
+		return Vector2i.ZERO
+	return Vector2i(px * push / l, py * push / l)
+
+
+## 2 体の移動が正面からぶつかる向き（逆向きで、なす角が 180° ± 30° 以内）か。
+static func _head_on(ax: int, ay: int, bx: int, by: int) -> bool:
+	var dot: int = ax * bx + ay * by
+	if dot >= 0:
+		return false
+	var cross: int = ax * by - ay * bx
+	return absi(cross) * 1000 <= -dot * HEAD_ON_TAN
+
+
+## 押し量 (px,py) から、自分の進む向き (vx,vy) と逆向きの成分を取り除く（後ろへは押されない）。
+static func _no_back(px: int, py: int, vx: int, vy: int) -> Vector2i:
+	var dot: int = px * vx + py * vy
+	if dot >= 0:
+		return Vector2i(px, py)
+	var vv: int = vx * vx + vy * vy
+	return Vector2i(px - vx * dot / vv, py - vy * dot / vv)        # 並べ替えのキーを正にするための底上げ
 
 
 ## 建物にめり込んだ点を建物の外周まで押し出す（建物は動かない）。

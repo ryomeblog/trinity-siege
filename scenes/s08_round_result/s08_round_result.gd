@@ -114,7 +114,7 @@ func _build() -> void:
 	var mvp: Dictionary = res.mvp(0) if res else {}
 	var face := U.image(mrow, U.face_path(StringName(str(mvp.get("unit", "")))) if not mvp.is_empty() else "")
 	face.custom_minimum_size = Vector2(100, 100)
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED   # 切らずに縦横比のまま中央に
 	var mv := U.vbox(mrow, 0)
 	mv.alignment = BoxContainer.ALIGNMENT_CENTER
 	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -124,9 +124,14 @@ func _build() -> void:
 	else:
 		var ud := U.data().unit(StringName(str(mvp["unit"])))
 		U.label(mv, ud.name if ud else str(mvp["unit"]), TsFonts.jp_display(), 28)
-		var role := str(U.data().cards.get(StringName(str(mvp["unit"])), {}).get("role", ""))
-		if role != "":
-			U.label(mv, role, TsFonts.body_bold(), 18, TsColors.GOLD)
+		# クラス（アイコン＋クラス名。カードと同じ）
+		var cls := str(U.data().cards.get(StringName(str(mvp["unit"])), {}).get("class", ""))
+		if cls != "":
+			var crow := U.hbox(mv, 8)
+			var ci := U.image(crow, GameCard.class_icon_path(cls))
+			ci.custom_minimum_size = Vector2(26, 26)
+			var cl := U.label(crow, U.t("class.%s" % cls), TsFonts.body_bold(), 18, TsColors.GOLD)
+			cl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var mr := U.hbox(mv, 10)
 		var healer := ud != null and ud.target_mode == &"allies"
 		U.label(mr, U.t("s08.mvp_heal" if healer else "s08.mvp_dmg"), TsFonts.body(), 18).vertical_alignment = VERTICAL_ALIGNMENT_CENTER

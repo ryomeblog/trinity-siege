@@ -1,7 +1,7 @@
 class_name UnitDetail
 extends RefCounted
 ## S03・S06 共通のユニット詳細欄（DESIGN_REVIEW_CR §3「ユニット詳細欄」）。
-## 上から：カード（大）＋名前・コスト・役割 → 説明 → 使い方リプレイ（UnitDemo）→ ステータスのタイル（アイコン＋項目＋値、最後は占有マス）
+## 上から：カード（大）＋名前・コスト・クラス → 説明 → 使い方リプレイ（UnitDemo）→ ステータスのタイル（アイコン＋項目＋値、最後は占有マス）
 ## → 相性の良いユニット（ミニカード、cards.csv の synergy_units）。
 ## 値は UnitDef の整数を表示単位に戻す（距離 1/1000 タイル、時間 20 Tick/秒）。ヒーラーは回復を先頭、スライムは 1 体あたりと出現数を分ける。
 
@@ -46,7 +46,6 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 	var gc := GameCard.new()
 	gc.focus_mode = Control.FOCUS_NONE
 	gc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gc.show_role = false
 	gc.custom_minimum_size = Vector2(110, 146)
 	head.add_child(gc)
 	gc.bind(uid, &"normal")
@@ -57,9 +56,12 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 	var jn := U.label(names, u.name, TsFonts.jp_display(), 34)
 	jn.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var rrow := U.hbox(names, 10)
-	var ri := U.image(rrow, GameCard.role_icon_path(uid))
-	ri.custom_minimum_size = Vector2(30, 30)
-	var rl := U.label(rrow, str(card.get("role", "")), TsFonts.body_bold(), 22, TsColors.GOLD)
+	# クラス（アイコン＋クラス名）
+	var cls := str(card.get("class", ""))
+	if cls != "":
+		var ri := U.image(rrow, GameCard.class_icon_path(cls))
+		ri.custom_minimum_size = Vector2(32, 32)
+	var rl := U.label(rrow, U.t("class.%s" % cls) if cls != "" else str(card.get("role", "")), TsFonts.body_bold(), 22, TsColors.GOLD)
 	rl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# 説明は RichTextLabel（Label の折り返しは最小幅が本文の幅になり、パネルを押し広げて枠が欠けるため）
 	var desc := RichTextLabel.new()
@@ -121,6 +123,7 @@ static func build(parent: VBoxContainer, uid: StringName) -> void:
 			mc.focus_mode = Control.FOCUS_NONE
 			mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mc.custom_minimum_size = Vector2(86, 114)
+			mc.show_class = false
 			srow.add_child(mc)
 			mc.bind(StringName(str(sid)), &"normal")
 

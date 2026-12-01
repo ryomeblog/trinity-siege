@@ -62,6 +62,7 @@
         {"key": "short_name", "label": "略称", "type": {"kind": "text"}, "hint": "手札・デッキ枠など狭い場所の表示名"},
         {"key": "cost", "label": "コスト", "type": {"kind": "int", "min": 1,"max": 10}, "hint": "ユニットカードのみ。召喚組単位"},
         {"key": "role", "label": "役割", "type": {"kind": "text"}},
+        {"key": "unit_class", "label": "クラス", "type": {"kind": "enum", "values": ["", "knight", "healer", "wizard", "legion", "assassin", "archer"], "labels": {"": "なし", "knight": "ナイト", "healer": "ヒーラー", "wizard": "ウィザード", "legion": "レギオン", "assassin": "アサシン", "archer": "アーチャー"}}, "hint": "ユニットのみ。カードと詳細欄のクラスアイコン（assets/ui/icons/class_<id>.png）と名前（data/text/ja.json の class.<id>）"},
         {"key": "description", "label": "説明文", "type": {"kind": "textarea"}},
         {"key": "strong_against", "label": "得意", "type": {"kind": "text"}},
         {"key": "weak_against", "label": "苦手", "type": {"kind": "text"}},

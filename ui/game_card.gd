@@ -2,7 +2,7 @@
 class_name GameCard
 extends Button
 ## ゲームカード（S03 デッキ・S06 手札・ドラッグ中の札）：codex 製の真鍮の共通枠（assets/ui/cards/frame_gold.png）＋カード絵
-## ＋左上のコスト（どの画面でも同じ位置）＋下部の不透明な帯（日本語名・役割）。DESIGN_REVIEW_CR §3「カード」。
+## ＋左上のコスト（どの画面でも同じ位置）＋絵の左下にクラスアイコン・右下に占有形状＋下部の不透明な帯（正式名）。DESIGN_REVIEW_CR §3「カード」。
 ## 状態の区別：state &"on"＝閲覧中・選択中（明るい外枠）、adopted＝採用済み（チェック）、フォーカス＝外側の二重線、&"off"＝使えない（暗く）。
 ## レアリティのゲーム内定義がないため枠は 1 種で統一し、虹色の発光は使わない。
 
@@ -15,11 +15,6 @@ const CHECK := preload("res://assets/ui/icons/state_adopted.png")
 const WINDOW := Rect2(0.0917, 0.1025, 0.8145, 0.6325)
 const PLATE_BOTTOM := 0.925   # 名札の下端（枠の高さ比）
 const ASPECT := 0.755          # 幅 / 高さ
-## ユニット → 役割アイコン（assets/ui/icons/role_*.png）
-const ROLE_ICON := {
-	&"guardian": "role_tank", &"healer": "role_healer", &"wizard": "role_area",
-	&"assassin": "role_assassin", &"archer": "role_archer", &"slime": "role_swarm",
-}
 
 @export var unit_id: StringName = &"guardian":
 	set(v):
@@ -31,8 +26,9 @@ var empty: bool = false               # 空き枠（slot_empty の板だけ）
 var frame_tint: Color = FRAME_TINT
 var lift: float = 0.0                 # 選択中に上へ浮かせる量（px、描画のみ）
 var adopted: bool = false             # 採用済み（右上にチェック）
-var show_role: bool = true            # 帯に役割の文字（通常サイズのみ。compact は名前だけ）
+var show_class: bool = true           # 絵の左下にクラスアイコン（相性の良いユニットのミニカードは出さない）
 var _tex: Texture2D
+var _class_tex: Texture2D
 var _u: UnitDef
 var _card: Dictionary = {}
 
@@ -68,6 +64,8 @@ func _load() -> void:
 		var gd: GameData = get_node("/root/GameDataProvider").data
 		_u = gd.unit(unit_id)
 		_card = gd.cards.get(unit_id, {})
+	var cp := class_icon_path(str(_card.get("class", "")))
+	_class_tex = load(cp) if cp != "" and ResourceLoader.exists(cp) else null
 	queue_redraw()
 
 
@@ -76,8 +74,9 @@ func _enter_tree() -> void:
 		_load()
 
 
-static func role_icon_path(id: StringName) -> String:
-	return "res://assets/ui/icons/%s.png" % ROLE_ICON.get(id, "role_tank")
+## クラス（cards.csv の unit_class：knight / healer / wizard / legion / assassin / archer）のアイコン。
+static func class_icon_path(class_id: String) -> String:
+	return "res://assets/ui/icons/class_%s.png" % class_id if class_id != "" else ""
 
 
 ## 右下を基準に、占有範囲のマス数ぶんだけ同じ画像を並べる。
@@ -139,9 +138,7 @@ func _draw() -> void:
 	var plate_bot := r.position.y + PLATE_BOTTOM * r.size.y
 	# 名前は常に正式名（同じ略称の別ユニットが増えても区別できるように）。収まらなければ縮める
 	var nm: String = _u.name if _u else str(_card.get("name", String(unit_id)))
-	var role: String = str(_card.get("role", ""))
 	var f := TsFonts.jp_display()
-	var two_lines := show_role and not compact and role != ""
 	var fs := int(clampf(r.size.x * (0.125 if compact else 0.085), 14.0, 34.0))
 	# 小さいカードの名札は正式名だけ（役割アイコンは詳細欄の役割名の横に出す。codex の検討で、名札では枠と重なり読めないため）
 	# 1 行で 12px 未満になる長い名前は、略称の手前で 2 行に分ける（ガーディアン／ナイト）
@@ -158,7 +155,7 @@ func _draw() -> void:
 	else:
 		while lfs > 6 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x > max_w:
 			lfs -= 1
-	var mid := (plate_top + plate_bot) / 2.0 - (r.size.y * 0.022 if two_lines else 0.0)
+	var mid := (plate_top + plate_bot) / 2.0
 	# 行送りは字の高さ（ascent）＋ 2px。ベースラインを帯の中央に対して上下に並べる
 	var lh := f.get_ascent(lfs) + 2.0
 	var base := 0.0
@@ -172,11 +169,6 @@ func _draw() -> void:
 		var pos := Vector2(r.position.x + (r.size.x - tw) / 2.0, base)
 		draw_string_outline(f, pos, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, maxi(2, lfs / 6), Color(0, 0, 0, 0.7))
 		draw_string(f, pos, ln, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, name_col)
-	if two_lines:
-		var rf := TsFonts.body_bold()
-		var rs := int(clampf(r.size.x * 0.058, 12.0, 20.0))
-		var rw := rf.get_string_size(role, HORIZONTAL_ALIGNMENT_LEFT, -1, rs).x
-		draw_string(rf, Vector2(r.position.x + (r.size.x - rw) / 2.0, base + rs + 6.0), role, HORIZONTAL_ALIGNMENT_LEFT, -1, rs, Color(TsColors.GOLD, 0.95 if not dim else 0.5))
 	# コスト（左上、どの画面でも同じ位置）
 	var gs := r.size.x * 0.32
 	var gr := Rect2(r.position + Vector2(-gs * 0.14, -gs * 0.12), Vector2(gs, gs * float(GEM.get_height()) / GEM.get_width()))
@@ -192,6 +184,10 @@ func _draw() -> void:
 		var step := clampf(r.size.x * 0.085, 8.0, 16.0)
 		var corner := wr.end - Vector2(4, 4)
 		draw_footprint(self, _u, corner, step, tint)
+	# クラス（絵の左下。占有形状の反対側）
+	if show_class and _class_tex:
+		var cs2 := clampf(r.size.x * 0.2, 18.0, 44.0)
+		draw_texture_rect(_class_tex, Rect2(Vector2(wr.position.x + 4.0, wr.end.y - cs2 - 4.0), Vector2(cs2, cs2)), false, tint)
 	# 採用済み：右上にチェック
 	if adopted:
 		var cr := r.size.x * 0.22

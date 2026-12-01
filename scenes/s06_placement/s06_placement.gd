@@ -311,7 +311,6 @@ func _build_right() -> void:
 	for unit: StringName in controller.lineup.deck:
 		var card := GameCard.new()
 		card.compact = true
-		card.show_role = false
 		card.frame_tint = TsColors.ENEMY
 		card.custom_minimum_size = HAND_CARD
 		row.add_child(card)

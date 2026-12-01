@@ -124,7 +124,7 @@ static func build_all() -> Dictionary:
 		var k: Dictionary = cards[cid]
 		card_list.append({
 			"id": k["card_id"], "charId": k["char_id"], "type": k["card_type"], "name": k["name"],
-			"short": k.get("short_name", k["name"]), "role": k["role"], "description": k["description"],
+			"short": k.get("short_name", k["name"]), "role": k["role"], "class": k.get("unit_class", ""), "description": k["description"],
 			"strong": k["strong_against"], "weak": k["weak_against"], "combo": k["combo_hint"], "synergy": _split(k.get("synergy_units", "")),
 			"art": k["card_art"], "icon": k["icon"], "enabled": k["enabled"] == "true",
 		})

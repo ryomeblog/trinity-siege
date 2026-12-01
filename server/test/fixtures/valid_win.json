@@ -34,14 +34,14 @@
         "index": 1,
         "placementsA": [
           {
-            "unit": "archer",
-            "x": 14,
-            "y": 7
+            "unit": "guardian",
+            "x": 11,
+            "y": 8
           },
           {
             "unit": "guardian",
-            "x": 9,
-            "y": 9
+            "x": 16,
+            "y": 11
           }
         ],
         "placementsB": [
@@ -66,21 +66,21 @@
             2,
             0
           ],
-          "eventsHash": "77e22ff517dd9bdc115e71eb68e6f2ee5002318b8fa75c096a054c6329ccea12",
+          "eventsHash": "c9215fc5eefd0a4c2cd2cd4fc9606d2844cd33ef74d72c2090636a60979979d9",
           "reason": "sudden",
-          "ticks": 820,
+          "ticks": 1093,
           "towerHp": [
             [
-              48,
-              400,
-              400,
-              2000
+              548,
+              900,
+              856,
+              2500
             ],
             [
-              400,
+              900,
               0,
               0,
-              2000
+              2500
             ]
           ],
           "winner": "A"
@@ -161,24 +161,29 @@
         "index": 3,
         "placementsA": [
           {
-            "unit": "wizard",
-            "x": 7,
-            "y": 8
-          },
-          {
-            "unit": "guardian",
-            "x": 4,
+            "unit": "archer",
+            "x": 3,
             "y": 9
-          },
-          {
-            "unit": "wizard",
-            "x": 11,
-            "y": 2
           },
           {
             "unit": "healer",
             "x": 0,
-            "y": 10
+            "y": 7
+          },
+          {
+            "unit": "healer",
+            "x": 9,
+            "y": 6
+          },
+          {
+            "unit": "wizard",
+            "x": 2,
+            "y": 11
+          },
+          {
+            "unit": "archer",
+            "x": 11,
+            "y": 0
           }
         ],
         "placementsB": [
@@ -215,12 +220,12 @@
         ],
         "result": {
           "destroyed": [
-            4,
+            3,
             0
           ],
-          "eventsHash": "f00ee4c56bc0a718d56735e9e14782f5731a1cd8e0b08b51f4ce1bd52d794dd5",
+          "eventsHash": "32a0832a7d0935c56e69cea8fdd5bbb0aad8f6fb379721308f7f8a22030ff8b0",
           "reason": "main",
-          "ticks": 1096,
+          "ticks": 1492,
           "towerHp": [
             [
               2600,
@@ -231,7 +236,7 @@
             [
               0,
               0,
-              0,
+              2600,
               0
             ]
           ],
@@ -243,38 +248,33 @@
         "placementsA": [
           {
             "unit": "guardian",
-            "x": 12,
-            "y": 8
-          },
-          {
-            "unit": "archer",
-            "x": 14,
-            "y": 10
-          },
-          {
-            "unit": "healer",
-            "x": 9,
+            "x": 15,
             "y": 7
           },
           {
-            "unit": "healer",
+            "unit": "wizard",
+            "x": 5,
+            "y": 10
+          },
+          {
+            "unit": "guardian",
             "x": 10,
             "y": 11
           },
           {
             "unit": "healer",
-            "x": 0,
-            "y": 10
-          },
-          {
-            "unit": "healer",
             "x": 4,
-            "y": 11
+            "y": 6
           },
           {
             "unit": "healer",
+            "x": 16,
+            "y": 9
+          },
+          {
+            "unit": "archer",
             "x": 11,
-            "y": 0
+            "y": 8
           }
         ],
         "placementsB": [
@@ -312,20 +312,20 @@
         "result": {
           "destroyed": [
             3,
-            1
+            0
           ],
-          "eventsHash": "a0c61c304c3666b2419f7c09621244cd6a52983acad5bee0180cc35d7b360549",
+          "eventsHash": "07fa4f50f242629d357a91ffbaa29488ea483cda5cccab815d934c90961439a7",
           "reason": "main",
-          "ticks": 1211,
+          "ticks": 1450,
           "towerHp": [
             [
-              0,
               2600,
               2600,
+              2120,
               4200
             ],
             [
-              2600,
+              2110,
               0,
               0,
               0
@@ -338,39 +338,44 @@
         "index": 5,
         "placementsA": [
           {
+            "unit": "guardian",
+            "x": 12,
+            "y": 8
+          },
+          {
+            "unit": "archer",
+            "x": 14,
+            "y": 10
+          },
+          {
+            "unit": "healer",
+            "x": 9,
+            "y": 7
+          },
+          {
+            "unit": "healer",
+            "x": 10,
+            "y": 11
+          },
+          {
+            "unit": "healer",
+            "x": 0,
+            "y": 10
+          },
+          {
+            "unit": "healer",
+            "x": 4,
+            "y": 11
+          },
+          {
+            "unit": "healer",
+            "x": 11,
+            "y": 0
+          },
+          {
             "unit": "wizard",
             "x": 3,
             "y": 6
-          },
-          {
-            "unit": "assassin",
-            "x": 2,
-            "y": 9
-          },
-          {
-            "unit": "guardian",
-            "x": 14,
-            "y": 6
-          },
-          {
-            "unit": "healer",
-            "x": 12,
-            "y": 6
-          },
-          {
-            "unit": "healer",
-            "x": 5,
-            "y": 2
-          },
-          {
-            "unit": "guardian",
-            "x": 11,
-            "y": 2
-          },
-          {
-            "unit": "wizard",
-            "x": 16,
-            "y": 9
           }
         ],
         "placementsB": [
@@ -417,21 +422,21 @@
         ],
         "result": {
           "destroyed": [
-            3,
-            1
+            4,
+            0
           ],
-          "eventsHash": "199c55b0188df6fab8e50ffac4a4bcf274550c342a94c3e125e8fae9aff9abd3",
+          "eventsHash": "5f04b02862f85f88cbef30e0cfd01f5c7ba5b570f651d5cdaf4446e2788e3f05",
           "reason": "main",
-          "ticks": 1189,
+          "ticks": 1520,
           "towerHp": [
             [
-              0,
+              1421,
               2600,
               2600,
               4200
             ],
             [
-              677,
+              0,
               0,
               0,
               0
@@ -448,14 +453,14 @@
     {
       "placements": [
         {
-          "unit": "archer",
-          "x": 14,
-          "y": 7
+          "unit": "guardian",
+          "x": 11,
+          "y": 8
         },
         {
           "unit": "guardian",
-          "x": 9,
-          "y": 9
+          "x": 16,
+          "y": 11
         }
       ],
       "result": {
@@ -463,21 +468,21 @@
           2,
           0
         ],
-        "eventsHash": "77e22ff517dd9bdc115e71eb68e6f2ee5002318b8fa75c096a054c6329ccea12",
+        "eventsHash": "c9215fc5eefd0a4c2cd2cd4fc9606d2844cd33ef74d72c2090636a60979979d9",
         "reason": "sudden",
-        "ticks": 820,
+        "ticks": 1093,
         "towerHp": [
           [
-            48,
-            400,
-            400,
-            2000
+            548,
+            900,
+            856,
+            2500
           ],
           [
-            400,
+            900,
             0,
             0,
-            2000
+            2500
           ]
         ],
         "winner": "A"
@@ -534,34 +539,39 @@
     {
       "placements": [
         {
-          "unit": "wizard",
-          "x": 7,
-          "y": 8
-        },
-        {
-          "unit": "guardian",
-          "x": 4,
+          "unit": "archer",
+          "x": 3,
           "y": 9
-        },
-        {
-          "unit": "wizard",
-          "x": 11,
-          "y": 2
         },
         {
           "unit": "healer",
           "x": 0,
-          "y": 10
+          "y": 7
+        },
+        {
+          "unit": "healer",
+          "x": 9,
+          "y": 6
+        },
+        {
+          "unit": "wizard",
+          "x": 2,
+          "y": 11
+        },
+        {
+          "unit": "archer",
+          "x": 11,
+          "y": 0
         }
       ],
       "result": {
         "destroyed": [
-          4,
+          3,
           0
         ],
-        "eventsHash": "f00ee4c56bc0a718d56735e9e14782f5731a1cd8e0b08b51f4ce1bd52d794dd5",
+        "eventsHash": "32a0832a7d0935c56e69cea8fdd5bbb0aad8f6fb379721308f7f8a22030ff8b0",
         "reason": "main",
-        "ticks": 1096,
+        "ticks": 1492,
         "towerHp": [
           [
             2600,
@@ -571,6 +581,64 @@
           ],
           [
             0,
+            0,
+            2600,
+            0
+          ]
+        ],
+        "winner": "A"
+      }
+    },
+    {
+      "placements": [
+        {
+          "unit": "guardian",
+          "x": 15,
+          "y": 7
+        },
+        {
+          "unit": "wizard",
+          "x": 5,
+          "y": 10
+        },
+        {
+          "unit": "guardian",
+          "x": 10,
+          "y": 11
+        },
+        {
+          "unit": "healer",
+          "x": 4,
+          "y": 6
+        },
+        {
+          "unit": "healer",
+          "x": 16,
+          "y": 9
+        },
+        {
+          "unit": "archer",
+          "x": 11,
+          "y": 8
+        }
+      ],
+      "result": {
+        "destroyed": [
+          3,
+          0
+        ],
+        "eventsHash": "07fa4f50f242629d357a91ffbaa29488ea483cda5cccab815d934c90961439a7",
+        "reason": "main",
+        "ticks": 1450,
+        "towerHp": [
+          [
+            2600,
+            2600,
+            2120,
+            4200
+          ],
+          [
+            2110,
             0,
             0,
             0
@@ -615,88 +683,30 @@
           "unit": "healer",
           "x": 11,
           "y": 0
-        }
-      ],
-      "result": {
-        "destroyed": [
-          3,
-          1
-        ],
-        "eventsHash": "a0c61c304c3666b2419f7c09621244cd6a52983acad5bee0180cc35d7b360549",
-        "reason": "main",
-        "ticks": 1211,
-        "towerHp": [
-          [
-            0,
-            2600,
-            2600,
-            4200
-          ],
-          [
-            2600,
-            0,
-            0,
-            0
-          ]
-        ],
-        "winner": "A"
-      }
-    },
-    {
-      "placements": [
+        },
         {
           "unit": "wizard",
           "x": 3,
           "y": 6
-        },
-        {
-          "unit": "assassin",
-          "x": 2,
-          "y": 9
-        },
-        {
-          "unit": "guardian",
-          "x": 14,
-          "y": 6
-        },
-        {
-          "unit": "healer",
-          "x": 12,
-          "y": 6
-        },
-        {
-          "unit": "healer",
-          "x": 5,
-          "y": 2
-        },
-        {
-          "unit": "guardian",
-          "x": 11,
-          "y": 2
-        },
-        {
-          "unit": "wizard",
-          "x": 16,
-          "y": 9
         }
       ],
       "result": {
         "destroyed": [
-          3,
-          1
+          4,
+          0
         ],
-        "eventsHash": "199c55b0188df6fab8e50ffac4a4bcf274550c342a94c3e125e8fae9aff9abd3",
+        "eventsHash": "5f04b02862f85f88cbef30e0cfd01f5c7ba5b570f651d5cdaf4446e2788e3f05",
         "reason": "main",
-        "ticks": 1189,
+        "ticks": 1520,
         "towerHp": [
           [
-            0,
+            1421,
             2600,
             2600,
             4200
           ],
           [
-            677,
+            0,
             0,
             0,
             0
