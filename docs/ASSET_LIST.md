@@ -90,7 +90,7 @@
 | 役割・状態アイコン 8（`assets/ui/icons/role_*.png`：盾・癒やしの杖・範囲魔法・短刀・弓・群体、`state_adopted.png`・`state_destroyed.png`） | codex（`docs/art/prompts/role_icons.md`、4×2 シート）→ `process_cards.py` |
 | 戦闘中のユニット一覧で退場（全滅）を示すドクロ `assets/ui/icons/state_dead_skull.png`（256×256） | `image_gen`（`docs/art/prompts/state_dead_skull.md`）→ `process_cards.py` と同じマゼンタのクロマキー処理 |
 | 三角の紋章・ロゴ | 自作 SVG |
-| UI アイコン（戻る・設定・速度・一時停止・再生・ステップ・レーン・列・タワー状態など 約 20） | 自作 SVG |
+| UI アイコン（戻る・設定・速度・一時停止・再生・ステップ・レーン・列・タワー状態・お気に入りのスター・ゴミ箱など 約 23） | 自作 SVG |
 | 魔法陣（地面の魔法）。ホーム・結果・S03・S06 の背景には使わない（背景は codex の画像） | 自作 SVG → テクスチャ化 |
 | 書体 4 種 | Google Fonts（OFL）を同梱 |
 | コントローラーのボタン表示（A/B/X/Y/LB/RB/LT/RT/十字/Start/Select） | `tools/art/make_prompt_icons.py`（PNG） |

@@ -11,7 +11,7 @@
 	"s12.rp": "RP（%s）",
 	"s12.current_match": "対戦中",
 	"s12.empty": "記録がありません",
-	"s12.note": "端末内に直近50試合を保存。チャレンジ挑戦者の記録はサーバーから取得。",
+	"s12.note": "端末内に直近50試合（お気に入りは別枠）を保存。チャレンジ挑戦者の記録はサーバーから取得。",
 	"s12.replay": "REPLAY",
 	"s12.replay_head": "ROUND %d　vs %s",
 	"s12.rules": "ルール %s",
@@ -43,5 +43,15 @@
 	"s12.hint_play": "再生/停止",
 	"s12.hint_step": "ステップ",
 	"s12.hint_view": "視点",
-	"s12.challenger_name": "挑戦者 %s"
+	"s12.challenger_name": "挑戦者 %s",
+	"s12.favorite": "お気に入りに登録",
+	"s12.unfavorite": "お気に入りを解除",
+	"s12.favorited": "お気に入りに登録しました",
+	"s12.unfavorited": "お気に入りを解除しました",
+	"s12.delete": "この試合の履歴を削除",
+	"s12.delete_confirm": "この試合の履歴を削除しますか？
+削除したリプレイは元に戻せません。",
+	"s12.delete_confirm_fav": "お気に入りの試合です。履歴を削除しますか？
+削除したリプレイは元に戻せません。",
+	"s12.deleted": "履歴を削除しました"
 }

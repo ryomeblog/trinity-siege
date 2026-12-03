@@ -94,6 +94,7 @@ func _build_rows() -> void:
 			rn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		3:
 			_choice("defaultSpeed", "s10.default_speed", [[1, "1×"], [2, "2×"], [4, "4×"]])
+			_cache_row()
 		4:
 			_name_row()
 	# フォーカス：上下で項目、先頭の上は戻る、末尾の下は初期値に戻す。左はカテゴリ。
@@ -209,6 +210,30 @@ func _name_row() -> void:
 	var note := U.label(content, U.t("s10.name_note", [NAME_MAX]), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
 	note.custom_minimum_size = Vector2(0, 50)
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
+## キャッシュ削除：お気に入り以外の通常対戦の履歴を消す（確認ダイアログを挟む）。
+func _cache_row() -> void:
+	var h := _row("s10.cache")
+	var b := U.slab_row(h, &"dark", "", U.t("s10.cache_clear"), 30, 22, "res://assets/ui/icons/trash.svg")
+	b.custom_minimum_size = Vector2(300, 64)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_last_row.watch(b)
+	items.append(b)
+	var note := U.label(content, U.t("s10.cache_note", [SaveData.cache_history_count()]), TsFonts.body(), 18, Color(TsColors.TEXT, 0.7))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(0, 50)
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.pressed.connect(func() -> void:
+		var n := SaveData.cache_history_count()
+		if n == 0:
+			Toast.show_message(U.t("s10.cache_empty"))
+			return
+		U.confirm(self, U.t("s10.cache_confirm", [n]), func() -> void:
+			var done := SaveData.clear_history_cache()
+			Toast.show_message(U.t("s10.cache_cleared", [done]))
+			note.text = U.t("s10.cache_note", [SaveData.cache_history_count()])
+			b.grab_focus()))
 
 
 func _reset() -> void:

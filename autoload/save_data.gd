@@ -79,8 +79,17 @@ func save() -> void:
 func add_history(rec: Dictionary) -> void:
 	var h: Array = d["history"]
 	h.push_front(rec)
-	while h.size() > HISTORY_MAX:
-		h.pop_back()
+	# 上限はお気に入り以外で数える（お気に入りは古くても消さない）
+	var plain := 0
+	for i in h.size():
+		if not is_favorite(h[i]):
+			plain += 1
+	var k := h.size() - 1
+	while plain > HISTORY_MAX and k >= 0:
+		if not is_favorite(h[k]):
+			h.remove_at(k)
+			plain -= 1
+		k -= 1
 	var lid: String = str(rec.get("lineupId", ""))
 	if rec.get("mode", "") == "normal" and lid != "":
 		var r: Array = d["recentOpponents"]
@@ -89,6 +98,58 @@ func add_history(rec: Dictionary) -> void:
 		while r.size() > 3:
 			r.pop_back()
 	save()
+
+
+static func is_favorite(rec: Variant) -> bool:
+	return rec is Dictionary and bool((rec as Dictionary).get("favorite", false))
+
+
+## 履歴の 1 試合のお気に入りを切り替える（S12）。
+func set_favorite(index: int, on: bool) -> void:
+	var h: Array = d["history"]
+	if index < 0 or index >= h.size():
+		return
+	if on:
+		h[index]["favorite"] = true
+	else:
+		(h[index] as Dictionary).erase("favorite")
+	save()
+
+
+## 履歴の 1 試合を消す（S12 のゴミ箱）。
+func delete_history(index: int) -> void:
+	var h: Array = d["history"]
+	if index < 0 or index >= h.size():
+		return
+	h.remove_at(index)
+	save()
+
+
+## キャッシュ削除（S10）で消える件数：お気に入り以外の通常対戦の履歴。
+func cache_history_count() -> int:
+	var n := 0
+	for rec in d["history"]:
+		if _is_cache(rec):
+			n += 1
+	return n
+
+
+## お気に入り以外の通常対戦の履歴を消す。消した件数を返す。
+func clear_history_cache() -> int:
+	var keep: Array = []
+	var n := 0
+	for rec in d["history"]:
+		if _is_cache(rec):
+			n += 1
+		else:
+			keep.append(rec)
+	d["history"] = keep
+	save()
+	return n
+
+
+static func _is_cache(rec: Variant) -> bool:
+	return rec is Dictionary and str((rec as Dictionary).get("mode", "")) == "normal" and not is_favorite(rec)
 
 
 func deck() -> Array[StringName]:

@@ -13,6 +13,7 @@ const BOARD_W := 1180.0
 const BOARD_H := 660.0
 const MARKER := preload("res://assets/ui/icons/marker_destroyed.png")
 const STAT_KEYS := ["hand_1", "hand_2", "hand_3", "hand_4", "hand_5"]
+const U = preload("res://scenes/s01_home/ui_build.gd")
 
 var live: LiveStats
 var _stats_tab: LiveStatsPanel.TabStrip
@@ -49,6 +50,7 @@ var _log_events: Array = []      # [{t, text, color}]
 var _job: int = 0
 var initial_focus: Control
 var _tids: Array[int] = []
+var _modal: Control              # 確認ダイアログ（開いている間は画面の操作を止める）
 
 
 func _exit_tree() -> void:
@@ -126,12 +128,20 @@ func _entries_for(t: StringName) -> Array:
 			if not _current.is_empty() and str(_current.get("mode", "")) == String(t):
 				out.append(_current)
 			var h: Array = sd.get("history", [])
+			var favs: Array = []
+			var rest: Array = []
 			for i in h.size():
 				var rec: Dictionary = h[i]
 				if str(rec.get("mode", "")) == String(t):
 					var r2 := rec.duplicate()
 					r2["_index"] = i
-					out.append(r2)
+					# 通常対戦はお気に入りを上に（それぞれ新しい順のまま）
+					if t == &"normal" and SaveData.is_favorite(rec):
+						favs.append(r2)
+					else:
+						rest.append(r2)
+			out.append_array(favs)
+			out.append_array(rest)
 		&"challenger":
 			var incoming_id: String = str(_incoming_replay.get("entryId", ""))
 			if not _incoming_replay.is_empty():
@@ -478,6 +488,11 @@ func _row(i: int) -> Control:
 		TsFonts.body_bold(), 20 if on else 18)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.clip_text = true
+	if SaveData.is_favorite(rec):
+		var st := TsKit.icon("star_filled", 20 if on else 18, TsColors.GOLD)
+		st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(st)
+		top.add_theme_constant_override("separation", 8)
 	top.add_child(nm)
 	var rt := _result_text(rec)
 	top.add_child(TsKit.en(str(rt[0]), 28 if on else 24, rt[1]))
@@ -511,7 +526,81 @@ func _row(i: int) -> Control:
 				b.disabled = true
 				b.modulate.a = 0.35
 			rr.add_child(b)
+		if _can_manage(rec):
+			# R1〜R5 の右：お気に入り（スター）・削除（ゴミ箱）
+			var sp := Control.new()
+			sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rr.add_child(sp)
+			var fav := SaveData.is_favorite(rec)
+			var fb := _sq("", 52, "star_filled" if fav else "star")
+			fb.custom_minimum_size = Vector2(52, 44)
+			fb.active = fav
+			fb.tooltip_text = BattleView.txt("s12.unfavorite" if fav else "s12.favorite")
+			fb.pressed.connect(_toggle_favorite.bind(int(rec["_index"])))
+			rr.add_child(fb)
+			var db := _sq("", 52, "trash")
+			db.custom_minimum_size = Vector2(52, 44)
+			db.tooltip_text = BattleView.txt("s12.delete")
+			db.pressed.connect(_confirm_delete.bind(int(rec["_index"])))
+			rr.add_child(db)
 	return m
+
+
+## お気に入り・削除ができる記録：通常対戦の保存済みの試合（進行中の試合は除く）。
+func _can_manage(rec: Dictionary) -> bool:
+	return TABS[tab] == &"normal" and rec.has("_index") and not rec.get("_current", false)
+
+
+func _toggle_favorite(index: int) -> void:
+	var h: Array = SaveData.d["history"]
+	if index < 0 or index >= h.size():
+		return
+	var on := not SaveData.is_favorite(h[index])
+	SaveData.set_favorite(index, on)
+	Toast.show_message(BattleView.txt("s12.favorited" if on else "s12.unfavorited"))
+	# 並びが変わっても同じ試合・同じラウンドを選んだまま（再生は止めない）
+	entries = _entries_for(TABS[tab])
+	for i in entries.size():
+		if int(entries[i].get("_index", -1)) == index:
+			sel = i
+	_rebuild_list()
+	await get_tree().process_frame
+	if is_inside_tree() and sel < _list_box.get_child_count():
+		_list_scroll.ensure_control_visible(_list_box.get_child(sel))
+
+
+func _confirm_delete(index: int) -> void:
+	if _modal and is_instance_valid(_modal):
+		return
+	var h: Array = SaveData.d["history"]
+	if index < 0 or index >= h.size():
+		return
+	var key := "s12.delete_confirm_fav" if SaveData.is_favorite(h[index]) else "s12.delete_confirm"
+	_modal = U.confirm(self, BattleView.txt(key), func() -> void:
+		_delete(index))
+	_modal.tree_exited.connect(func() -> void:
+		if is_inside_tree() and get_viewport().gui_get_focus_owner() == null:
+			initial_focus.grab_focus())
+
+
+func _delete(index: int) -> void:
+	var was := sel
+	SaveData.delete_history(index)
+	Toast.show_message(BattleView.txt("s12.deleted"))
+	entries = _entries_for(TABS[tab])
+	if entries.is_empty():
+		sel = 0
+		sel_round = 0
+		_rebuild_list()
+		_clear_view(BattleView.txt("s12.empty"))
+	else:
+		# 同じ位置の次の試合を選ぶ（選ぶだけで再生はしない）
+		_job += 1
+		sel = clampi(was, 0, entries.size() - 1)
+		sel_round = 0
+		_rebuild_list()
+		_clear_view(BattleView.txt("s12.select"))
 
 
 func _select(i: int, r: int) -> void:
@@ -777,6 +866,8 @@ func _build_titles() -> void:
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _modal and is_instance_valid(_modal):
+		return
 	if handle_input(event):
 		accept_event()
 

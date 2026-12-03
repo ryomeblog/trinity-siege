@@ -11,7 +11,7 @@ func _init(runner: Object, d: GameData) -> void:
 
 
 func names() -> Array[String]:
-	return ["match_validate", "match_normal", "match_challenge", "rank_points", "lineup_picker", "save_roundtrip", "replay_model", "match_training", "match_reroll_limit"]
+	return ["match_validate", "match_normal", "match_challenge", "rank_points", "lineup_picker", "save_roundtrip", "history_favorite_delete", "replay_model", "match_training", "match_reroll_limit"]
 
 
 func _deck() -> Array[StringName]:
@@ -121,6 +121,36 @@ func test_save_roundtrip() -> void:
 	sd.free()
 	sd2.free()
 	sd3.free()
+
+
+## S12 のお気に入り・削除と S10 のキャッシュ削除。お気に入りは上限で押し出されない。
+func test_history_favorite_delete() -> void:
+	var sd: Node = load("res://autoload/save_data.gd").new()
+	sd.path = "user://test_save_fav.json"
+	if FileAccess.file_exists(sd.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(sd.path))
+	sd.load_or_default()
+	for i in 3:
+		sd.add_history({"id": str(i), "mode": "normal"})
+	sd.add_history({"id": "c", "mode": "challenge"})
+	# 並び：c, 2, 1, 0。最古の "0" をお気に入りに
+	sd.set_favorite(3, true)
+	t.check(sd.is_favorite(sd.d["history"][3]), "T-HIST-1 favorite set")
+	for i in 60:
+		sd.add_history({"id": "n%d" % i, "mode": "normal"})
+	var ids: Array = sd.d["history"].map(func(r: Dictionary) -> String: return str(r["id"]))
+	t.check(ids.has("0") and sd.d["history"].size() == 51, "T-HIST-1 favorite survives the 50 cap (%d)" % sd.d["history"].size())
+	sd.delete_history(0)
+	t.check(str(sd.d["history"][0]["id"]) == "n58", "T-HIST-1 delete one")
+	sd.set_favorite(0, true)
+	sd.set_favorite(0, false)
+	t.check(not sd.d["history"][0].has("favorite"), "T-HIST-1 unfavorite")
+	var n: int = sd.cache_history_count()
+	var done: int = sd.clear_history_cache()
+	ids = sd.d["history"].map(func(r: Dictionary) -> String: return str(r["id"]))
+	t.check(n == done and ids.has("0") and ids.all(func(x: String) -> bool: return x == "0"), "T-HIST-1 cache clear keeps favorites only (%s)" % [ids])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(sd.path))
+	sd.free()
 
 
 func test_replay_model() -> void:

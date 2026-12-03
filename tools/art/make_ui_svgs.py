@@ -74,6 +74,9 @@ icons = {
     "warning": f'<g {S}><path d="M12 3.5 21.5 20h-19z"/><path d="M12 9.5v5"/><circle cx="12" cy="17.2" r=".6" fill="#FFFFFF"/></g>',
     "check": f'<path {S} d="m5 12.5 4.5 4.5L19 7.5"/>',
     "sound": f'<g {S}><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></g>',
+    "star": f'<polygon {S} points="12,3.3 14.35,9.56 21.04,9.86 15.8,14.04 17.58,20.49 12,16.8 6.42,20.49 8.2,14.04 2.96,9.86 9.65,9.56"/>',
+    "star_filled": f'<polygon {F} stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" points="12,3.3 14.35,9.56 21.04,9.86 15.8,14.04 17.58,20.49 12,16.8 6.42,20.49 8.2,14.04 2.96,9.86 9.65,9.56"/>',
+    "trash": f'<g {S}><path d="M4 6.5h16M9.5 6.5V4h5v2.5"/><path d="M6 6.5l1 14h10l1-14"/><path d="M10 10.5v6.5M14 10.5v6.5"/></g>',
 }
 for name, body in icons.items():
     write(os.path.join(UI, "icons", f"{name}.svg"), f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96">{body}</svg>\n')
