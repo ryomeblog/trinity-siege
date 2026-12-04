@@ -1,7 +1,7 @@
 """戦闘画面（塔・アリーナ・VFX）の codex 用プロンプトを書き出す（2026-11 戦闘ビジュアル刷新）。
 
   python -I tools/art/make_battle_prompts.py .cache/prompts_battle
-  codex exec --full-auto --skip-git-repo-check -C . - < .cache/prompts_battle/towers_lane.md
+  codex exec -s workspace-write --skip-git-repo-check -C . - < .cache/prompts_battle/towers_lane.md
 
 生成画像は .cache/gen/<job>/ に保存され、tools/art/process_battle_art.py で assets/ に加工する。
 """

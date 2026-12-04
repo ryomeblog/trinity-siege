@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --path . --resolution 1920x1080 -s res://tools/capture_screen.gd -- --screen s01 --out .cache/shots/s01.png [--wait 90] [--params '{"k":1}']
 ## 連番：--frames N [--every K]（godot_run.ps1 -EngineArgs "--fixed-fps 30" と併用すると実時間に依らず 1 コマ = 1/30 秒）。
 ## --screen は App.SCREENS のキー。--setup normal_match を付けると通常対戦の MatchFlow を用意してから開く（S05〜S09 用）。
+## --setup showcase：同梱編成どうしの 5 ラウンド目を S07 で見せる（README の動画用。--seed で試合シード）。
 
 var _frames: int = 0
 var _wait: int = 90
@@ -10,6 +11,8 @@ var _out: String = "res://.cache/shots/shot.png"
 var _frames_n: int = 1
 var _every: int = 1
 var _saved: int = 0
+var _seed: int = 7          # --seed：showcase の試合シード
+var _name: String = ""      # --name：表示名を差し替えて撮る（README など人に見せる画像用。本番のセーブ（save.json）には書かない）
 
 
 var _modal: String = ""   # --modal rank / tower:<side|center|main> / unit:<id>：途中でモーダルを開いてから撮る
@@ -30,6 +33,8 @@ func _initialize() -> void:
 			"--modal": _modal = args[i + 1]
 			"--frames": _frames_n = int(args[i + 1])
 			"--every": _every = maxi(1, int(args[i + 1]))
+			"--seed": _seed = int(args[i + 1])
+			"--name": _name = args[i + 1]
 			"--size":
 				var dimensions: PackedStringArray = args[i + 1].split("x")
 				if dimensions.size() != 2 or int(dimensions[0]) <= 0 or int(dimensions[1]) <= 0:
@@ -45,6 +50,8 @@ func _initialize() -> void:
 		root.move_to_center()
 	var save: Node = root.get_node("SaveData")
 	save.path = "user://capture_screen.json"
+	if _name != "":
+		save.d["player"]["displayName"] = _name
 	var app: Node = root.get_node("App")
 	if setup == "normal_round2":
 		# 1 ラウンド目を済ませた状態（S06 の LAST ROUND 確認用。相手は全ユニットを並べる）
@@ -57,6 +64,15 @@ func _initialize() -> void:
 		var mine: Array = []
 		var res2: BattleResult = flow2.compute_round(mine)
 		await flow2.commit(mine, res2)
+	if setup == "showcase":
+		# README 用の見せ場：同梱編成どうしの 5 ラウンド目（自分＝master_01、相手＝gold_01）を通常対戦の画面で
+		var gd: GameData = root.get_node("GameDataProvider").get("data")
+		var mine_l := LineupDef.from_dict(JSON.parse_string(FileAccess.get_file_as_string("res://data/lineups/master_01.json")))
+		var opp_l := LineupDef.from_dict(JSON.parse_string(FileAccess.get_file_as_string("res://data/lineups/gold_01.json")))
+		var flow3: MatchFlow = MatchFlow.start_normal()
+		flow3.controller = MatchController.new(gd, &"normal", opp_l, mine_l.deck, _seed, mine_l.leader_id)
+		flow3.controller.round_override = 5
+		app.match_state["pending_placements"] = mine_l.rounds[4]
 	if setup == "normal_match":
 		var flow: MatchFlow = MatchFlow.start_normal()
 		if screen in ["s07", "s08", "s09"]:
