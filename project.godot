@@ -14,7 +14,8 @@ config/name="TrinitySiege"
 config/version="1.0.0"
 run/main_scene="res://scenes/s01_home/s01_home.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://assets/ui/app_icon.png"
+config/windows_native_icon="res://assets/ui/app_icon.ico"
 
 [autoload]
 

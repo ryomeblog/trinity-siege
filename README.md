@@ -1,4 +1,8 @@
+<img src="docs/readme/icon.jpg" alt="Trinity Siege のアイコン" width="96" align="left">
+
 # Trinity Siege
+
+<br clear="left">
 
 ![戦闘の様子](docs/readme/battle.gif)
 

@@ -89,6 +89,7 @@
 | 占有形状の 1 マス `assets/ui/icons/footprint_cell.png` | image_gen で生成した真鍮と濃紺の透過 PNG（`docs/art/prompts/footprint_tile.md`） |
 | 役割・状態アイコン 8（`assets/ui/icons/role_*.png`：盾・癒やしの杖・範囲魔法・短刀・弓・群体、`state_adopted.png`・`state_destroyed.png`） | codex（`docs/art/prompts/role_icons.md`、4×2 シート）→ `process_cards.py` |
 | 戦闘中のユニット一覧で退場（全滅）を示すドクロ `assets/ui/icons/state_dead_skull.png`（256×256） | `image_gen`（`docs/art/prompts/state_dead_skull.md`）→ `process_cards.py` と同じマゼンタのクロマキー処理 |
+| ゲームアイコン `assets/ui/app_icon.png`（1024、ルミアと金の三角の輪）・Windows 用 `app_icon.ico`（16〜256。16/24 は顔に寄せて切り抜き）・README 用 `docs/readme/icon.jpg` | codex（`docs/art/prompts/app_icon.md`）→ `tools/art/make_app_icon.py` |
 | 三角の紋章・ロゴ | 自作 SVG |
 | UI アイコン（戻る・設定・速度・一時停止・再生・ステップ・レーン・列・タワー状態・お気に入りのスター・ゴミ箱など 約 23） | 自作 SVG |
 | 魔法陣（地面の魔法）。ホーム・結果・S03・S06 の背景には使わない（背景は codex の画像） | 自作 SVG → テクスチャ化 |
